@@ -10,7 +10,14 @@ dist/
 # Env
 .env
 .env.*
+.envrc
+.npmrc
 !.env.example
+*.pem
+*.key
+*.p12
+id_rsa
+id_ed25519
 
 # Logs
 *.log
@@ -26,5 +33,4 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 .kiro/
-.github/agents/
 .commandcode/

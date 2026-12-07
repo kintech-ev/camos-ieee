@@ -30,7 +30,7 @@ import { withBase } from '../paths';
           <p class="eyebrow">Welcome to CAMoS 2027</p>
           <h2>A conference built around systems that move, act and connect</h2>
           <p>
-            {conference.summary} The conference is organized and promoted by KINTECH and is planned as a hybrid event in Split, Croatia, from 2 to 6 August 2027.
+            {conference.summary} The conference is organized and promoted by {conference.organizer} and is planned as a {conference.formatShort.toLowerCase()} event in {conference.location}, {conference.dates}.
           </p>
           <p>
             CAMoS is structured around three scientific themes—Connectivity, Automation and Mobile Systems—while also welcoming work at their intersections, including digital twins, cyber-physical systems, intelligent transportation, 5G/6G, V2X, autonomous systems, distributed intelligence, AI, security, sustainability and emerging connected applications.
@@ -46,8 +46,8 @@ import { withBase } from '../paths';
 
         <div class="fact-strip" role="group" aria-label="Conference facts">
           <div class="fact"><strong>{conference.dates}</strong><span>Conference dates</span></div>
-          <div class="fact"><strong>{conference.city}</strong><span>Croatia</span></div>
-          <div class="fact"><strong>Hybrid</strong><span>On-site and online participation planned</span></div>
+          <div class="fact"><strong>{conference.city}</strong><span>{conference.country}</span></div>
+          <div class="fact"><strong>{conference.formatShort}</strong><span>On-site and online participation planned</span></div>
           <div class="fact"><strong>3 themes</strong><span>Connectivity · Automation · Mobile Systems</span></div>
         </div>
       </div>
@@ -157,7 +157,7 @@ import { withBase } from '../paths';
       <div class="split-feature-media">
         <img
           src={withBase('/assets/split-hero.webp')}
-          alt="Split, Croatia coastal view"
+          alt={`${conference.location} coastal view`}
           width="1672"
           height="941"
           loading="lazy"
@@ -165,12 +165,12 @@ import { withBase } from '../paths';
         />
       </div>
       <div class="split-feature-copy">
-        <p class="eyebrow">Split, Croatia</p>
-        <h2>Host city for CAMoS 2027</h2>
+        <p class="eyebrow">{conference.location}</p>
+        <h2>Host city for {conference.shortName}</h2>
         <p>
-          The first CAMoS edition is planned for Split from 2 to 6 August 2027. Local organizational work includes identifying suitable facilities, confirming availability and cost, and preparing the on-site conference infrastructure.
+          The first CAMoS edition is planned for {conference.city}, {conference.dates}. Local organizational work includes identifying suitable facilities, confirming availability and cost, and preparing the on-site conference infrastructure.
         </p>
-        <p>Hybrid participation is planned, enabling both in-person and online presentations.</p>
+        <p>{conference.formatShort} participation is planned, enabling both in-person and online presentations.</p>
         <a href={withBase('/venue-registration')} class="button button-primary">Venue & registration details</a>
       </div>
     </div>

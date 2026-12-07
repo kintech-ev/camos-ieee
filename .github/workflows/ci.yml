@@ -2,9 +2,6 @@ name: CI
 
 on:
   pull_request:
-    branches:
-      - dev
-      - main
   # main is validated by the Deploy GitHub Pages workflow, which runs the same gate.
   push:
     branches-ignore:
@@ -24,10 +21,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -38,17 +37,11 @@ jobs:
       - name: Run mandatory application gate
         run: npm run check
 
+      - name: Scan tracked files for credentials
+        run: npm run scan:secrets
+
       - name: Audit production dependencies
         run: npm audit --audit-level=high
 
-      - name: Check for committed secrets
-        shell: bash
-        run: |
-          set -euo pipefail
-          if git grep -nEI '(^|[[:space:]=])((ghp_[A-Za-z0-9]{30,})|(github_pat_[A-Za-z0-9_]{20,})|(sk-[A-Za-z0-9]{20,})|(CF_API_TOKEN[[:space:]]*[:=][[:space:]]*[^[:space:]]+))' -- . ':!.git/*'; then
-            echo 'Potential credential material found in tracked files.' >&2
-            exit 1
-          fi
-
-      - name: Check workflow and source whitespace
-        run: git diff --check
+      - name: Check whitespace in repository sources
+        run: git log -1 --check --format= -- src scripts public astro.config.mjs package.json .github

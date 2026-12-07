@@ -1,13 +1,20 @@
+const city = 'Split';
+const country = 'Croatia';
+const organizerUrl = 'https://www.kintech-ev.de/';
+
 export const conference = {
   shortName: 'CAMoS 2027',
   name: 'International Conference on Connectivity, Automation and Mobile Systems',
   dates: '2–6 August 2027',
   startDate: '2027-08-02',
   endDate: '2027-08-06',
-  city: 'Split',
-  country: 'Croatia',
+  city,
+  country,
+  location: `${city}, ${country}`,
   format: 'Hybrid conference',
+  formatShort: 'Hybrid',
   organizer: 'KINTECH',
+  organizerUrl,
   submissionUrl: 'https://easychair.org/cfp/camos2027',
   tagline: 'Connecting physical and digital worlds through connectivity, automation and mobile systems.',
   summary:

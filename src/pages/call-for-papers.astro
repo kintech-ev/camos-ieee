@@ -18,7 +18,7 @@ import { withBase } from '../paths';
       <div class="content-column">
         <div class="content-block">
           <p class="eyebrow">Paper submissions</p>
-          <h2>CAMoS 2027 on EasyChair</h2>
+          <h2>{conference.shortName} on EasyChair</h2>
           <p>Read the call for papers and follow the submission instructions on EasyChair. Conference registration is a separate process.</p>
           <a class="button button-primary" href={conference.submissionUrl}>Submit a Paper (EasyChair)</a>
         </div>
@@ -27,7 +27,7 @@ import { withBase } from '../paths';
           <p class="eyebrow">Scope</p>
           <h2>Research spanning physical and digital systems</h2>
           <p>
-            CAMoS 2027 welcomes theory, methods, systems, prototypes, field trials, industrial case studies, datasets, benchmarks, standards, education and interdisciplinary studies across connectivity, automation and mobile systems.
+            {conference.shortName} welcomes theory, methods, systems, prototypes, field trials, industrial case studies, datasets, benchmarks, standards, education and interdisciplinary studies across connectivity, automation and mobile systems.
           </p>
           <p>
             The conference is particularly interested in work that connects physical and digital domains—for example digital twins linked to real systems, connected autonomous mobility, distributed control, intelligent infrastructure, virtual and physical agents, secure communications and AI-enabled cyber-physical ecosystems.
@@ -37,7 +37,7 @@ import { withBase } from '../paths';
         <div class="notice warning">
           <strong>Submission calendar is not yet final</strong>
           <p>
-            CAMoS 2027 is planned around rolling review and notification. The <a href={conference.submissionUrl}>EasyChair CFP</a> is available; formal cut-off dates, page limits and camera-ready instructions are not yet confirmed.
+            {conference.shortName} is planned around rolling review and notification. The <a href={conference.submissionUrl}>EasyChair CFP</a> is available; formal cut-off dates, page limits and camera-ready instructions are not yet confirmed.
           </p>
         </div>
 

@@ -27,6 +27,7 @@ This repository is intentionally small. Do not add architecture unless the activ
 | Archived changes | `openspec/changes/archive/` |
 | Constitution, deployment and design-system docs | `docs/CONSTITUTION.md` |
 | Agent personas | `.agents/personas/` |
+| GitHub Copilot agent profiles | `.github/agents/` |
 
 ## Spec workflow (OpenSpec)
 
@@ -68,6 +69,8 @@ Role definitions live in `.agents/personas/` as self-contained Markdown with YAM
 | qa-release | `.agents/personas/qa-release.md` | reviewer | read-only QA, artifact and GitHub Pages verification |
 
 The Routing column maps to a role in `model-routing.yaml`. Personas inherit the environment's model; never pin a model name inside a persona file.
+
+GitHub Copilot agent profiles in `.github/agents/` mirror this table one-to-one. Each profile restricts the tool allowlist for its role and links back to the canonical persona file; it must not restate the role text. When a persona changes, the GitHub profile needs no edit.
 
 ## Orchestration rules
 

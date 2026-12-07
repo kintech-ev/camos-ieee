@@ -80,9 +80,9 @@ Main specs live in `openspec/specs/<capability>/spec.md`; a change's delta specs
 | Product specs | `openspec/specs/` |
 | Active changes | `openspec/changes/` |
 | Agent entry point | `AGENTS.md` |
-| Harness | `docs/HARNESS.md` |
-| Design system notes | `docs/DESIGN_SYSTEM.md` |
-| Deployment | `docs/DEPLOYMENT.md` |
+| Agent personas | `.agents/personas/` |
+| Harness configuration | `harness.config.yaml` |
+| Design system, deployment and rollback | `docs/CONSTITUTION.md` |
 | Model routing | `model-routing.yaml` |
 
 ## Design reference
@@ -101,4 +101,4 @@ Validate the same gate CI runs:
 npm run check
 ```
 
-`CI` validates pull requests and non-`main` branch pushes. Publishing happens only through the `Deploy GitHub Pages` workflow and requires the manual checkpoints in [DEPLOYMENT.md](docs/DEPLOYMENT.md), which also covers rollback and future custom-domain procedures.
+`CI` validates pull requests and non-`main` branch pushes. Publishing happens only through the `Deploy GitHub Pages` workflow and requires the manual checkpoints in [CAMoS deployment documentation](docs/CONSTITUTION.md), which also covers rollback and future custom-domain procedures.

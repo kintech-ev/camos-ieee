@@ -311,7 +311,7 @@ p:last-child { margin-bottom: 0; }
 .theme-card { display: flex; flex-direction: column; background: #fff; color: var(--ink-700); border: 1px solid var(--line); border-top: 5px solid var(--ieee-blue); padding: 1.45rem; min-height: 100%; box-shadow: var(--shadow-sm); }
 .theme-card.automation { border-top-color: var(--green-600); }
 .theme-card.mobile-systems { border-top-color: var(--orange-600); }
-.theme-card.connectivity { border-top-color: var(--ieee-blue); }
+.theme-card.connectivity { border-top-color: var(--blue-600); }
 .theme-card .theme-number { font-size: var(--text-xs); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-500); }
 .section-navy .theme-card h3, .theme-card h3 { font-size: 1.48rem; margin: .45rem 0 .65rem; color: var(--navy-900); }
 .theme-card p { color: var(--ink-700); }
@@ -357,7 +357,7 @@ p:last-child { margin-bottom: 0; }
   font-weight: 700;
 }
 
-.notice { border-left: 5px solid var(--ieee-blue); background: var(--blue-100); padding: 1rem 1.1rem; }
+.notice { border-left: 5px solid var(--ieee-blue); background: var(--blue-100); padding: 1rem 1.1rem; max-width: calc(var(--readable) + 2.2rem); }
 .notice.warning { border-left-color: var(--orange-600); background: var(--orange-100); }
 .notice.success { border-left-color: var(--green-600); background: var(--green-100); }
 .notice strong { display: block; margin-bottom: .25rem; color: var(--navy-900); }
@@ -423,7 +423,7 @@ p:last-child { margin-bottom: 0; }
 .footer-accent { display: grid; grid-template-columns: 1fr 1fr 1fr; height: 5px; }
 .footer-accent .a { background: var(--green-600); }
 .footer-accent .m { background: var(--orange-600); }
-.footer-accent .c { background: var(--ieee-blue); }
+.footer-accent .c { background: var(--blue-600); }
 .footer-grid { padding-block: 3rem; display: grid; grid-template-columns: 1.4fr .8fr 1fr; gap: 3rem; }
 .footer-brand { display: grid; gap: .45rem; align-content: start; }
 .footer-brand img { width: 260px; max-width: 100%; height: auto; margin-bottom: .5rem; }

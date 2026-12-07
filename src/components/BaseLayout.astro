@@ -1,6 +1,7 @@
 ---
 import '../styles.css';
 import { withBase } from '../paths';
+import { conference } from '../content';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
 
@@ -13,7 +14,7 @@ interface Props {
 
 const {
   title = 'CAMoS 2027',
-  description = 'International Conference on Connectivity, Automation and Mobile Systems — 2–6 August 2027, Split, Croatia.',
+  description = `${conference.name} — ${conference.dates}, ${conference.location}.`,
   active = '',
   noindex = false,
 } = Astro.props;
@@ -40,10 +41,12 @@ const ogImage = Astro.site ? new URL(withBase('/assets/split-hero.webp'), Astro.
     {canonical && <link rel="canonical" href={canonical} />}
     {canonical && <meta property="og:url" content={canonical} />}
     {ogImage && <meta property="og:image" content={ogImage} />}
+    {ogImage && <meta property="og:image:width" content="1672" />}
+    {ogImage && <meta property="og:image:height" content="941" />}
     {ogImage && (
       <meta
         property="og:image:alt"
-        content="Coastal cityscape representing Split, Croatia, host city of CAMoS 2027"
+        content={`Coastal cityscape representing ${conference.location}, host city of ${conference.shortName}`}
       />
     )}
     <title>{fullTitle}</title>

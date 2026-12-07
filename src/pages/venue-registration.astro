@@ -7,9 +7,9 @@ import { withBase } from '../paths';
 ---
 <BaseLayout title="Venue & Registration" active="/venue-registration">
   <PageHero
-    eyebrow="Attend CAMoS 2027"
-    title="Split, Croatia"
-    description="Venue planning, hybrid participation and registration information for 2–6 August 2027."
+    eyebrow={`Attend ${conference.shortName}`}
+    title="Venue & Registration"
+    description={`Venue planning, ${conference.formatShort.toLowerCase()} participation and registration information for ${conference.dates}.`}
     image="/assets/split-hero.webp"
   />
   <nav class="breadcrumbs" aria-label="Breadcrumb"><div class="container"><a href={withBase('/')}>Home</a> / <span aria-current="page">Venue & Registration</span></div></nav>
@@ -25,12 +25,12 @@ import { withBase } from '../paths';
 
         <div class="content-block">
           <p class="eyebrow">Host city</p>
-          <h2>CAMoS 2027 in Split</h2>
+          <h2>{conference.shortName} in {conference.city}</h2>
           <p>
-            The first edition of CAMoS is planned for {conference.dates} in {conference.city}, {conference.country}. The conference is planned in hybrid format, enabling both on-site and online presentations.
+            The first edition of CAMoS is planned for {conference.dates} in {conference.city}, {conference.country}. The conference is planned in {conference.formatShort.toLowerCase()} format, enabling both on-site and online presentations.
           </p>
           <p>
-            Prof. Dr. Ivan Aleksi serves as Local Organizing Chair and will support the verification of suitable facilities, availability and costs in Croatia, together with local organizational preparation. A second Local Organizing Chair is expected to be appointed.
+            Prof. Dr. Ivan Aleksi serves as Local Organizing Chair and will support the verification of suitable facilities, availability and costs in {conference.country}, together with local organizational preparation. A second Local Organizing Chair is expected to be appointed.
           </p>
         </div>
 
@@ -62,10 +62,10 @@ import { withBase } from '../paths';
         </div>
 
         <div class="content-block">
-          <p class="eyebrow">Hybrid participation</p>
+          <p class="eyebrow">{conference.formatShort} participation</p>
           <h2>On-site and online presentations</h2>
           <p>
-            Hybrid participation is planned so accepted presenters can participate either in Split or online. Exact technical requirements, presentation formats, time-zone handling and remote-session procedures will be published with the final conference program and author instructions.
+            {conference.formatShort} participation is planned so accepted presenters can participate either in {conference.city} or online. Exact technical requirements, presentation formats, time-zone handling and remote-session procedures will be published with the final conference program and author instructions.
           </p>
         </div>
       </div>
