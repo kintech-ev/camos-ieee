@@ -36,20 +36,20 @@ GitHub Pages publishes one site per repository. There is no separate preview or 
 
 - Build command: `npm ci && npm run build`
 - Deploy command: `npx wrangler deploy`
-- Build variable `PUBLIC_SITE_URL`: the public URL of the Worker (required; the build fails without it)
+- Build variable `PUBLIC_SITE_URL`: the public URL of the Worker (recommended; without it the build still succeeds at the root but omits canonical and Open Graph URLs)
 
-`WORKERS_CI=1` is injected by Workers Builds. `astro.config.mjs` uses it to serve the site at the zone root instead of the GitHub Pages project path. The GitHub Pages workflow sets `PUBLIC_BASE_PATH=/<repo>` explicitly, so both targets stay correct from the same commit.
+`WORKERS_CI=1` is injected by Workers Builds. `astro.config.mjs` uses it to serve the site at the zone root instead of the GitHub Pages project path, and ignores `PUBLIC_BASE_PATH` there. The GitHub Pages workflow sets `PUBLIC_BASE_PATH=/<repo>` explicitly, so both targets stay correct from the same commit. `npm run dev` also serves at the root (`http://localhost:4321/`).
 
 ## Project-site base path
 
-The repository is not named `<owner>.github.io`, so Pages serves it as a project site under `/<repository>/`. `astro.config.mjs` therefore sets:
+The repository is not named `<owner>.github.io`, so Pages serves it as a project site under `/<repository>/`. `astro.config.mjs` therefore reads two environment values:
 
 - `site` — the Pages origin (`PUBLIC_SITE_URL`).
-- `base` — the repository path (`PUBLIC_BASE_PATH`, default `/camos-ieee`).
+- `base` — the repository path (`PUBLIC_BASE_PATH`).
 
-Every internal link, asset URL, canonical link and Open Graph URL is built through `src/paths.ts`, which reads `import.meta.env.BASE_URL`. Root-absolute paths such as `/call-for-papers` are not written directly in components: they are wrapped in `withBase()` so they resolve under the base path.
+`PUBLIC_BASE_PATH` defaults to `/` for local development and local builds. The Pages workflow always sets it to `/<repo>`, and Workers Builds forces `/`. In the dev server only, a `/camos-ieee` prefix and trailing slashes are rewritten to the root, so old bookmarks keep working. Every internal link, asset URL, canonical link and Open Graph URL is built through `src/paths.ts`, which reads `import.meta.env.BASE_URL`. Root-absolute paths such as `/call-for-papers` are not written directly in components: they are wrapped in `withBase()` so they resolve under the base path.
 
-Consequence: **renaming the repository breaks the deployed site until `base` follows.** Either rename the repository back, or set `PUBLIC_BASE_PATH` to the new repository name. The deploy workflow derives both values from the repository itself, so it stays correct after a rename; a local `npm run build` uses the defaults in `astro.config.mjs`.
+Consequence: **renaming the repository breaks the deployed site until `base` follows.** Either rename the repository back, or set `PUBLIC_BASE_PATH` to the new repository name. The deploy workflow derives both values from the repository itself, so it stays correct after a rename.
 
 ## Manual setup checkpoints
 

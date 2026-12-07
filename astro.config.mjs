@@ -45,29 +45,50 @@ const excludeInternalRoutes = () => ({
 });
 
 // Two hosts publish the same artifact. GitHub Pages serves the repository as a
-// project site under /<repo>/, so that build keeps a base path. Workers Builds
-// serves the zone root and identifies itself with WORKERS_CI=1; it must supply
-// its public URL, because canonical and Open Graph URLs are absolute and cannot
-// be derived from a static build.
+// project site under /<repo>/ and supplies PUBLIC_BASE_PATH; every other mode
+// (local dev, local build, Workers Builds) serves the zone root. Workers Builds
+// identifies itself with WORKERS_CI=1 and must not inherit a stale base path.
 const workersBuild = process.env.WORKERS_CI === '1';
-const site = process.env.PUBLIC_SITE_URL || (workersBuild ? undefined : 'https://kintech-ev.github.io');
-if (workersBuild && !site) {
-  throw new Error(
-    'PUBLIC_SITE_URL is required in Workers Builds (Settings > Build > Build variables and secrets): set it to the public URL of this Worker.',
+const site =
+  process.env.PUBLIC_SITE_URL ||
+  (workersBuild ? undefined : 'https://kintech-ev.github.io');
+if (workersBuild && !process.env.PUBLIC_SITE_URL) {
+  console.warn(
+    '[build] PUBLIC_SITE_URL is not set in Workers Builds, so canonical and Open Graph URLs are omitted. Set it under Settings > Build > Build variables to the public Worker URL.',
   );
 }
+
+// Local development serves the site at the root, but bookmarks, old instructions
+// and copied GitHub Pages URLs use the `/camos-ieee` prefix or a trailing slash.
+// Rewrite both in the dev server only; the build output is untouched.
+const devUrlAliases = () => ({
+  name: 'dev-url-aliases',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url) {
+        const [pathname, query] = req.url.split('?');
+        let target = pathname;
+        if (target === '/camos-ieee') target = '/';
+        else if (target.startsWith('/camos-ieee/')) target = target.slice('/camos-ieee'.length);
+        if (target.length > 1) target = target.replace(/\/+$/, '') || '/';
+        req.url = query ? `${target}?${query}` : target;
+      }
+      next();
+    });
+  },
+});
 
 export default defineConfig({
   output: 'static',
   site,
-  // GitHub Pages serves this repository as a project site under /<repo>/, so the
-  // build base must match it. Internal links go through `src/paths.ts`, which
-  // reads `import.meta.env.BASE_URL`; moving to the conference domain later only
-  // means clearing PUBLIC_BASE_PATH.
-  base: process.env.PUBLIC_BASE_PATH || (workersBuild ? '/' : '/camos-ieee'),
-  trailingSlash: 'never',
+  // Internal links go through `src/paths.ts`, which reads
+  // `import.meta.env.BASE_URL`; the Pages workflow passes /<repo>.
+  base: workersBuild ? '/' : process.env.PUBLIC_BASE_PATH || '/',
+  trailingSlash: 'ignore',
   build: {
     format: 'directory'
   },
-  integrations: [excludeInternalRoutes()]
+  integrations: [excludeInternalRoutes()],
+  vite: { plugins: [devUrlAliases()] }
 });

@@ -12,7 +12,7 @@ The repository SHALL be able to publish the same static build to Cloudflare Work
 #### Scenario: Unknown Worker URL
 
 - **WHEN** a Workers build runs without `PUBLIC_SITE_URL`
-- **THEN** the build fails with a message naming the missing build variable, and no deployment is produced
+- **THEN** the build still succeeds with root-relative links, omits canonical and Open Graph URLs, and logs a warning naming the missing build variable
 
 #### Scenario: Pages unaffected
 

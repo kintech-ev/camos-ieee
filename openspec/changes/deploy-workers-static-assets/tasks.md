@@ -10,5 +10,5 @@
 
 - [x] 2.1 `npm run check` still passes with the GitHub Pages base path
 - [x] 2.2 Workers-mode build emits root-relative links, correct canonical and no `/design-system`
-- [x] 2.3 Workers-mode build without `PUBLIC_SITE_URL` fails with the documented message
+- [x] 2.3 Workers-mode build without `PUBLIC_SITE_URL` still builds at the root, omits canonical/OG and logs the documented warning
 - [x] 2.4 `openspec validate deploy-workers-static-assets --strict` passes
