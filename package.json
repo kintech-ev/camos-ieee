@@ -11,10 +11,10 @@
     "check": "npm run content:check && astro check && astro build"
   },
   "dependencies": {
-    "astro": "^7.2.1"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.6",
+    "@astrojs/check": "^0.9.12",
     "typescript": "^5.9.2"
   },
   "allowScripts": {

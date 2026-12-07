@@ -2,13 +2,62 @@
 
 Astro website for the International Conference on Connectivity, Automation and Mobile Systems — 2–6 August 2027, Split, Croatia.
 
-## Start Here
+## Run locally
 
-1. Install: `npm install`
-2. Run: `npm run dev`
-3. Edit conference facts: `src/content.ts`
-4. Review the live visual system locally: `/design-system` (dev only — excluded from the production build)
-5. Validate everything: `npm run check`
+Requirements: Node.js 22.12 or newer and npm (CI uses Node 22). No environment variables are needed for local development.
+
+```bash
+npm install
+npm run dev
+```
+
+The site is served under the GitHub Pages base path configured in `astro.config.mjs` (`/camos-ieee` by default):
+
+| Target | URL |
+|---|---|
+| Public site | http://localhost:4321/camos-ieee |
+| `/design-system` | http://localhost:4321/camos-ieee/design-system |
+
+Routes use `trailingSlash: 'never'`, so URLs have no trailing slash: `/camos-ieee`, not `/camos-ieee/`.
+
+To serve at the domain root instead of the `/camos-ieee` base path:
+
+```bash
+PUBLIC_BASE_PATH=/ npm run dev
+```
+
+Then open http://localhost:4321 and http://localhost:4321/design-system.
+
+`/design-system` is dev-only: `astro.config.mjs` removes it from the production build, so it is not served by `npm run preview` or the published site.
+
+Preview the production build with the real base path:
+
+```bash
+npm run build
+npm run preview
+```
+
+Open the URL printed by `npm run preview` (port 4321 unless busy), under `/camos-ieee`.
+
+Edit conference facts in `src/content.ts` and validate everything with:
+
+```bash
+npm run check
+```
+
+## Spec workflow
+
+Planning and specs are managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`openspec` CLI):
+
+```bash
+openspec list                    # active changes and task progress
+openspec new change <name>       # scaffold proposal, delta specs, tasks
+openspec status --change <name>  # artifact build order
+openspec validate --all          # validate specs and changes
+openspec archive <name>          # merge deltas into specs and archive
+```
+
+Main specs live in `openspec/specs/<capability>/spec.md`; a change's delta specs live in `openspec/changes/<name>/specs/` and never replace the main spec directly. Project constraints for artifacts are in `openspec/config.yaml`.
 
 ## Public pages
 
@@ -28,7 +77,8 @@ Astro website for the International Conference on Connectivity, Automation and M
 | Shared UI | `src/components/` |
 | Design tokens and CSS | `src/styles.css` |
 | Web artwork | `public/assets/` |
-| Spec Kit files | `specs/001-camos-2027-site/` |
+| Product specs | `openspec/specs/` |
+| Active changes | `openspec/changes/` |
 | Agent entry point | `AGENTS.md` |
 | Harness | `docs/HARNESS.md` |
 | Design system notes | `docs/DESIGN_SYSTEM.md` |

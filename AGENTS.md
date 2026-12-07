@@ -1,14 +1,16 @@
 # AGENTS.md — Start Here
 
-This repository is intentionally small. Do not add architecture unless the active spec requires it.
+This repository is intentionally small. Do not add architecture unless the active OpenSpec change requires it.
 
 ## Read in this order
 
-1. `.specify/memory/constitution.md`
-2. `specs/001-camos-2027-site/spec.md`
-3. `specs/001-camos-2027-site/tasks.md`
-4. `docs/HARNESS.md`
-5. `model-routing.yaml`
+1. `docs/CONSTITUTION.md`
+2. `openspec/config.yaml`
+3. `openspec/specs/camos-2027-site/spec.md`
+4. `openspec/specs/deployment-delivery/spec.md`
+5. `harness.config.yaml`
+6. `model-routing.yaml`
+7. `.agents/personas/`
 
 ## Project map
 
@@ -20,8 +22,23 @@ This repository is intentionally small. Do not add architecture unless the activ
 | Full visual system | `src/styles.css` |
 | Live design reference | `src/pages/design-system.astro` |
 | Assets | `public/assets/` |
-| Active product spec | `specs/001-camos-2027-site/` |
-| Harness, design system and deployment docs | `docs/` |
+| Product specs | `openspec/specs/` |
+| Active changes | `openspec/changes/` |
+| Archived changes | `openspec/changes/archive/` |
+| Constitution, deployment and design-system docs | `docs/CONSTITUTION.md` |
+| Agent personas | `.agents/personas/` |
+
+## Spec workflow (OpenSpec)
+
+```bash
+openspec list                 # active changes and task progress
+openspec new change <name>    # scaffold a change
+openspec status --change <name>
+openspec validate --all       # validate specs and changes
+openspec archive <name>       # archive after implementation
+```
+
+Planning artifacts live in `openspec/changes/<name>/`: `proposal.md`, `specs/<capability>/spec.md` (delta), optional `design.md`, and `tasks.md`. Main specs live in `openspec/specs/<capability>/spec.md` and are updated by archive or `openspec-sync-specs`, never edited as a delta.
 
 ## Mandatory rules
 
@@ -35,6 +52,36 @@ This repository is intentionally small. Do not add architecture unless the activ
 - Do not replace the conference-site design with dashboard, glassmorphism or startup landing-page patterns.
 - `/design-system` and `src/styles.css` are canonical for visual changes.
 - Avoid unrelated refactors.
+
+## Agent personas
+
+Role definitions live in `.agents/personas/` as self-contained Markdown with YAML frontmatter, so Codex, Copilot, Claude Code or any other `AGENTS.md`-aware runner can use them without a harness-specific format. The bodies are written in Portuguese; this section is the English entry point.
+
+| Persona | File | Routing | Use for |
+|---|---|---|---|
+| orchestrator | `.agents/personas/orchestrator.md` | reasoning | planning, delegation, integration, final acceptance |
+| spec-architect | `.agents/personas/spec-architect.md` | reasoning | OpenSpec proposal, delta specs, acceptance criteria |
+| ui-ux-designer | `.agents/personas/ui-ux-designer.md` | reasoning | information architecture, design system, responsive, accessibility |
+| content-seo | `.agents/personas/content-seo.md` | fast | academic content, pending states, editorial and metadata |
+| developer | `.agents/personas/developer.md` | coding | Astro, TypeScript and CSS implementation |
+| security-engineer | `.agents/personas/security-engineer.md` | reviewer | read-only security and workflow review |
+| qa-release | `.agents/personas/qa-release.md` | reviewer | read-only QA, artifact and GitHub Pages verification |
+
+The Routing column maps to a role in `model-routing.yaml`. Personas inherit the environment's model; never pin a model name inside a persona file.
+
+## Orchestration rules
+
+- One writer per file. Parallel delegation is read-only; two agents never edit `src/styles.css` or `src/content.ts`.
+- Delegate only the roles the task needs. Do not delegate recursively or create work to justify delegation.
+- A persona acting without delegation capability returns a plan and results to the orchestrator instead of spawning agents.
+- Requirement or behaviour changes go through OpenSpec; trivial edits may use the reduced flow when the local rules allow it.
+- Do not commit, push, deploy or archive a change without explicit authorization.
+
+## Reporting
+
+- Report every gate as PASS, FAIL or NOT RUN with the command, exit code and evidence. A missing tool is NOT RUN, never PASS.
+- Confirmed critical or high security findings block acceptance.
+- Never claim a manual account checkpoint (Pages enablement, DNS, branch protection) as completed.
 
 ## One release command
 

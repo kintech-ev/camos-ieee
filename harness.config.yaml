@@ -1,7 +1,8 @@
 version: 1
 project: camos-ieee
-active_spec: specs/001-camos-2027-site/spec.md
-constitution: .specify/memory/constitution.md
+active_spec: openspec/specs/camos-2027-site/spec.md
+constitution: docs/CONSTITUTION.md
+openspec: openspec/
 model_routing: model-routing.yaml
 
 entrypoints:
@@ -14,6 +15,8 @@ commands:
   dev: npm run dev
   verify: npm run check
   build: npm run build
+  spec_list: openspec list
+  spec_validate: openspec validate --all
 
 quality_gates:
   - content_guard

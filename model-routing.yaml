@@ -70,9 +70,10 @@ escalation:
 
 context_policy:
   read_first:
-    - .specify/memory/constitution.md
-    - specs/001-camos-2027-site/spec.md
-    - specs/001-camos-2027-site/tasks.md
+    - docs/CONSTITUTION.md
+    - openspec/config.yaml
+    - openspec/specs/camos-2027-site/spec.md
+    - openspec/specs/deployment-delivery/spec.md
   prefer_targeted_reads: true
   reread_unchanged_files: false
   max_parallel_active_tasks: 1

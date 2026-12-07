@@ -1,0 +1,34 @@
+schema: spec-driven
+
+context: |
+  CAMoS 2027 conference website: an Astro static site with no UI framework.
+  src/content.ts is the only source of conference facts. Never invent dates, fees,
+  names, venue details, URLs, IEEE sponsorship or IEEE Xplore guarantees; mark
+  pending details as pending and distinguish confirmed, planned, subject to
+  confirmation, open and to be announced.
+  src/styles.css and the /design-system route are the canonical visual system. The
+  IEEE/NOMS-inspired conference hierarchy (utility bar, masthead, blue navigation,
+  photographic hero, content + sidebar, tables, dark footer) must not be replaced by
+  dashboard, glassmorphism or startup landing-page patterns.
+  Keep the repository shallow and predictable; a new directory needs a demonstrated
+  need; avoid unrelated refactors.
+  Accessibility, keyboard operation, responsive layouts and readable contrast are
+  release requirements.
+  Main navigation stays one level deep; /kintech redirects to https://www.kintech-ev.de/.
+  npm run check is the release gate and must pass before a task is marked complete.
+
+rules:
+  proposal:
+    - State which public route, deployment surface or document the change affects.
+    - State explicitly what is out of scope.
+  specs:
+    - Write requirement text in English using SHALL or MUST, each with at least one scenario.
+    - Do not restate conference facts owned by src/content.ts; reference the source instead.
+  tasks:
+    - End every change with a task that runs npm run check.
+
+operations:
+  apply:
+    guidance:
+      - Do not invent conference facts to satisfy a task; mark them pending instead.
+      - Run npm run check before marking the final task complete.

@@ -1,3 +1,21 @@
+# CAMoS Website Constitution
+
+1. One obvious place for each thing.
+2. Keep the repository shallow and predictable.
+3. `src/content.ts` is the source of truth for conference facts.
+4. `src/styles.css` is the canonical visual system.
+5. `/design-system` is the canonical rendered design reference; it renders in local development (`npm run dev`) and is intentionally excluded from the production build artifact.
+6. Use Astro statically by default; add client JavaScript only for real interaction.
+7. Do not invent conference information to fill layouts.
+8. Pending details must be visibly marked as pending.
+9. The NOMS 2027 website is a UX/information-architecture inspiration, not a source of copied branding or assets.
+10. CAMoS branding and its Connectivity/Automation/Mobile Systems identity remain primary.
+11. Accessibility, keyboard operation, responsive layouts, and readable contrast are release requirements.
+12. Prefer typography and spacing over excessive borders and card grids.
+13. New directories require a demonstrated need.
+14. Every common workflow has one obvious command.
+15. `npm run check` is the release gate.
+
 # CAMoS deployment
 
 This repository deploys the existing static Astro site to GitHub Pages through one GitHub Actions workflow. GitHub is both the source repository and the hosting origin, so no third-party deployment account, token or project is required.
@@ -79,3 +97,101 @@ GitHub Pages keeps a deployment history per environment; a rollback must not edi
 When the conference domain and DNS access are approved, add the approved apex and `www` hostnames as the custom domain for this Pages site and complete the required DNS and TLS verification. Then set `PUBLIC_SITE_URL` to the approved domain, set `PUBLIC_BASE_PATH` to `/`, and redeploy. The base path is the only application configuration that changes; links, assets and canonicals follow `import.meta.env.BASE_URL` automatically.
 
 Do not purchase or register a domain as part of repository automation, and do not remove the `kintech-ev.github.io/camos-ieee` hostname as the deployment verification URL.
+
+# CAMoS 2027 Website Design System
+
+The implemented and authoritative visual reference is available at `/design-system` in local development (`npm run dev`). That route is internal and is excluded from the production build artifact.
+
+## Direction
+
+The requested visual reference is the NOMS 2027 conference site. CAMoS follows that **type of conference hierarchy** rather than copying its identity: institutional top bar, conference masthead, blue navigation, place-based hero, content + sidebar pages, restrained components, administrative tables and a dark footer.
+
+## Tokens
+
+- Institutional navy: `#071B2F`, `#0B2D4D`
+- Conference/IEEE-like blue: `#00629B`
+- Automation: `#13855B`
+- Mobile Systems: `#D86A1F`
+- Connectivity: `#0A73B7`
+- Soft surface: `#F5F8FA`
+- Border: `#D7E0E7`
+- Maximum container: `1180px`
+- Desktop sidebar: `340px`
+- Reading width: `72ch`
+- Default radius: `2–4px`
+- Legibility floor: `--text-xs` (13px) is the smallest rendered text; `--text-sm` (14px) for secondary text; body copy stays at 16px
+
+## Accessibility rules that constrain the visuals
+
+- Links are underlined wherever they appear next to non-link text, so they are never identified by color alone.
+- Links on navy surfaces use `--link-on-dark`; the default link blue reaches only 2.67:1 there.
+- Focus ring color follows the surface the control sits on, not the control's own background, because the outline is drawn outside the element.
+- Tables keep `display: table` at every width and use `scope` on headers; horizontal overflow is handled by a focusable, labelled `.table-scroll` region.
+- Decorative glyphs are hidden from assistive technology or drawn with CSS rather than generated text content.
+- Interactive targets are at least 24x24 CSS px, except links inline within a sentence.
+- One `h1` per page.
+
+## Component vocabulary
+
+Header, masthead, primary navigation, hero/page hero, announcement strip, content/sidebar grid, sidebar panel, notice, theme card, fact strip, tables, status badges, buttons, footer.
+
+Do not create another visual vocabulary without updating the live design-system page and the active spec.
+
+# CAMoS Development Harness
+
+The harness exists to reduce decisions, not create more process.
+
+## Workflow
+
+```text
+openspec list (active change)
+   ↓
+select one unchecked task in openspec/changes/<name>/tasks.md
+   ↓
+route to the smallest capable model
+   ↓
+inspect only relevant files
+   ↓
+implement smallest complete change
+   ↓
+npm run check
+   ↓
+review visual/content risk when required
+   ↓
+mark task complete
+   ↓
+openspec archive <name> once every task is done
+```
+
+Planning lives in OpenSpec: `openspec/changes/<name>/proposal.md`, delta specs, optional `design.md`, and `tasks.md`. Main specs in `openspec/specs/` are the durable contract and are updated by `openspec archive` or the sync workflow, never edited as a delta.
+
+## Quality gates
+
+### Every change
+- source is scoped to the requested task
+- conference facts still come from `src/content.ts`
+- no stale dates or KINTECH route introduced
+
+### UI change
+- compare with `/design-system` (local dev only; excluded from the production build)
+- test desktop and mobile behavior
+- check keyboard focus, heading order, overflow and text wrapping
+
+### Content change
+- distinguish confirmed, planned, pending and open information
+- never turn provisional wording into a guarantee
+
+### Pre-release
+- run `npm run check`
+- review all four public routes
+- verify external links before enabling them
+- deploy preview before production domain attachment
+
+## Agent roles
+
+- **fast**: wording, metadata, small content edits
+- **coding**: Astro/CSS implementation and contained refactors
+- **reasoning**: information architecture, cross-page design, difficult debugging
+- **reviewer**: read-only adversarial review before release or after major visual changes
+
+The reviewer does not edit. It returns concrete evidence and a bounded correction list.
