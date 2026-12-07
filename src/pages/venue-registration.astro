@@ -2,14 +2,23 @@
 import BaseLayout from '../components/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
-import { conference, registrationTiers, statusFacts } from '../content';
+import {
+  conference,
+  formatDeadline,
+  formatFee,
+  registration,
+  registrationCategories,
+  registrationHighlights,
+  registrationPeriods,
+  statusFacts,
+} from '../content';
 import { withBase } from '../paths';
 ---
 <BaseLayout title="Venue & Registration" active="/venue-registration">
   <PageHero
     eyebrow={`Attend ${conference.shortName}`}
     title="Venue & Registration"
-    description={`Venue planning, ${conference.formatShort.toLowerCase()} participation and registration information for ${conference.dates}.`}
+    description={`Venue planning, ${conference.formatShort.toLowerCase()} participation, registration fees and schedule status for ${conference.dates}.`}
     image="/assets/split-hero.webp"
   />
   <nav class="breadcrumbs" aria-label="Breadcrumb"><div class="container"><a href={withBase('/')}>Home</a> / <span aria-current="page">Venue & Registration</span></div></nav>
@@ -18,9 +27,86 @@ import { withBase } from '../paths';
     <div class="container content-with-sidebar">
       <div class="content-column">
         <div class="notice warning">
-          <strong>Conference registration is not yet available</strong>
-          <p>Registration dates, fees and the official registration link have not been announced. Paper submission is separate from conference registration.</p>
+          <strong>{registration.statusLabel}</strong>
+          <p>{registration.paymentNote}</p>
           <p style="margin-top:.75rem"><a class="button button-primary" href={conference.submissionUrl}>Paper submissions: EasyChair CFP</a></p>
+        </div>
+
+        <div class="content-block">
+          <p class="eyebrow">Registration</p>
+          <h2>Registration fees</h2>
+          <p>
+            Five registration categories and four fee periods are listed for {conference.shortName}. {registration.amountNote} The proposed fee amounts and period dates are subject to organizing committee approval; no payment is enabled.
+          </p>
+          <div class="fee-grid">
+            {registrationCategories.map((category) => (
+              <section class="fee-card">
+                <h3>{category.label}</h3>
+                <dl class="fee-list">
+                  {registrationPeriods.map((period) => (
+                    <div>
+                      <dt>{period.label}</dt>
+                      <dd>{formatFee(category.fees[period.id])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        </div>
+
+        <div class="content-block">
+          <h3 id="fee-comparison-heading">Fee comparison by period</h3>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="fee-comparison-heading">
+            <table class="fee-table">
+              <caption class="visually-hidden">Registration fees by category and period, in EUR</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  {registrationPeriods.map((period) => <th scope="col">{period.label}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {registrationCategories.map((category) => (
+                  <tr>
+                    <th scope="row">{category.label}</th>
+                    {registrationPeriods.map((period) => <td>{formatFee(category.fees[period.id])}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="content-block">
+          <p class="eyebrow">Important dates</p>
+          <h2>Registration schedule proposed</h2>
+          <div class="registration-dates">
+            <p class="schedule-disclaimer">
+              <span class="badge badge-pending">Proposed</span>
+              {registration.scheduleDisclaimer}
+            </p>
+            <dl>
+              {registrationPeriods.map((period) => (
+                <div>
+                  <dt>{period.label}</dt>
+                  <dd>{period.until ? `until ${formatDeadline(period.until)}` : conference.dates}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+
+        <div class="content-block">
+          <p class="eyebrow">Pricing principles</p>
+          <h2>What the fee schedule includes</h2>
+          <ul>
+            <li>Maximum registration fee: <strong>{formatFee(registrationHighlights.maxFee)}</strong>.</li>
+            <li>{registration.onlineNote} Super early bird online participation is <strong>{formatFee(registrationHighlights.onlineSuperEarly)}</strong>.</li>
+            <li>{registration.publicationNote}</li>
+          </ul>
+          <h3>First-author fee reduction</h3>
+          <p>{registration.eligibilityNote}</p>
         </div>
 
         <div class="content-block">
@@ -37,22 +123,6 @@ import { withBase } from '../paths';
         <div class="notice warning">
           <strong>Final venue not yet published</strong>
           <p>{statusFacts.venue}. The website will publish the official venue, travel information and accommodation guidance after local verification is complete.</p>
-        </div>
-
-        <div class="content-block">
-          <p class="eyebrow">Registration planning</p>
-          <h2>Three planned registration tiers</h2>
-          <div class="registration-grid">
-            {registrationTiers.map((tier) => (
-              <section class="registration-card">
-                <h3>{tier.name}</h3>
-                <div class="registration-card-body">
-                  <span class="registration-price">{tier.status}</span>
-                  <p>{tier.note}</p>
-                </div>
-              </section>
-            ))}
-          </div>
         </div>
 
         <div class="content-block">
@@ -85,10 +155,10 @@ import { withBase } from '../paths';
         </SidebarPanel>
         <SidebarPanel title="Registration Status" tone="blue">
           <ul>
-            <li>Super Early Bird — planned</li>
-            <li>Early Bird — planned</li>
-            <li>Regular — planned</li>
-            <li>Final rates — pending cost model</li>
+            <li>{registration.statusLabel}</li>
+            <li>{registration.feeStatusLabel}, in {registration.currency}</li>
+            <li>Period dates — {registration.scheduleStatusLabel.toLowerCase()}</li>
+            <li>Payment — {registration.paymentLabel.toLowerCase()}</li>
           </ul>
         </SidebarPanel>
       </div>

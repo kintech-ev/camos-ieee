@@ -14,6 +14,11 @@ The backend SHALL derive amount, currency, category, eligibility and period from
 - **WHEN** selling windows are unresolved, closed or the quote expired
 - **THEN** no payable attempt is created
 
+#### Scenario: Eligibility reduction
+
+- **WHEN** an eligible first author qualifies under the approved reduction policy
+- **THEN** the server quotes the corresponding student (non-author) period fee after approved eligibility verification; unresolved or unapproved stacking or online precedence yields no affected payable quote
+
 #### Scenario: BRL conversion
 
 - **WHEN** Pix is selected

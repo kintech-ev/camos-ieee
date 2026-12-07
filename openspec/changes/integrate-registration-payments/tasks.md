@@ -1,5 +1,5 @@
 ## 1. Prerequisites and architecture
-- [ ] 1.1 Complete and review refresh-registration-ui; confirm approved catalogue, dates/time zone/windows/eligibility, entity, tax/invoice/refund and FX policy.
+- [ ] 1.1 Complete and review refresh-registration-ui; confirm approved catalogue, dates/time zone/windows/eligibility, first-author eligibility verification and online/discount precedence, entity, tax/invoice/refund and FX policy.
 - [ ] 1.2 Verify each merchant account, settlement authorization, country/method support and Wise receiving details; resolve Pix-only and provider test access; record documentary evidence.
 - [ ] 1.3 Approve backend hosting/region and data protection obligations, PCI scope, retention, threat model and operational owners. Keep all methods off.
 ## 2. Backend and order lifecycle
@@ -17,7 +17,7 @@
 - [ ] 4.2 Add secure status/return handling within existing route or explicitly specify any new route; preserve base path, static output and no secrets.
 - [ ] 4.3 Publish approved privacy, terms, refund and payment instructions; maintain disabled fallback when backend unavailable.
 ## 5. Adversarial testing and release
-- [ ] 5.1 Unit/integration tests: all 12 prices, boundary dates, stale quote, decimal rounding, eligibility, tampering, wrong currency/amount/account, expired attempt, concurrent submissions and event ordering.
+- [ ] 5.1 Unit/integration tests: all 20 prices across five categories and four periods, EUR 600 cap, online 50% relationship, first-author reduction and unresolved/unauthorized eligibility or stacking, boundary dates, stale quote, decimal rounding, eligibility, tampering, wrong currency/amount/account, expired attempt, concurrent submissions and event ordering.
 - [ ] 5.2 Provider tests: forged/replayed Stripe signature, fake InfinitePay webhook/return, mismatched transaction, Wise fake receipt, duplicate credits, partial/overpayment, refunds/disputes and outages. Use mocks and actual supported test modes; document unavailable tests.
 - [ ] 5.3 Verify XSS/CSRF/IDOR/SSRF/open redirects/injection, rate limits, staff access/MFA, secret leaks, log redaction and static artifact; use .agents/skills/security-audit and .agents/skills/opengrep per repository instructions; record commands and findings, block high/critical.
 - [ ] 5.4 Run dependency audit, secret scan, SAST, backup/restore and reconciliation drills; ensure backend checks in CI and staging isolated from live.

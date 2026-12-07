@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../components/BaseLayout.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
+import { formatFee, registrationCategories, registrationPeriods } from '../content';
 import { withBase } from '../paths';
 ---
 <BaseLayout title="Website Design System" noindex={true}>
@@ -115,13 +116,20 @@ import { withBase } from '../paths';
         <div class="ds-demo"><h3 id="ds-table-demo">Administrative table</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="ds-table-demo"><table class="organization-table"><thead><tr><th scope="col">Role</th><th scope="col">Name</th><th scope="col">Status</th></tr></thead><tbody><tr><th scope="row">Publication Chair</th><td>Example Name</td><td><span class="badge badge-confirmed">Confirmed</span></td></tr><tr><th scope="row">International Liaison</th><td>To be appointed</td><td><span class="badge badge-open">Open</span></td></tr></tbody></table></div></div>
       </div>
       <div class="ds-demo" style="margin-top:1.25rem">
-        <h3>Registration cards</h3>
-        <div class="registration-grid">
-          <section class="registration-card"><h3>Tier name</h3><div class="registration-card-body"><span class="registration-price">Not yet confirmed</span><p>Descriptive note about what this tier includes.</p></div></section>
-          <section class="registration-card"><h3>Tier name</h3><div class="registration-card-body"><span class="registration-price">Not yet confirmed</span><p>Descriptive note about what this tier includes.</p></div></section>
-          <section class="registration-card"><h3>Tier name</h3><div class="registration-card-body"><span class="registration-price">Not yet confirmed</span><p>Descriptive note about what this tier includes.</p></div></section>
+        <h3 id="ds-fee-cards">Registration fee cards</h3>
+        <div class="fee-grid fee-grid--dense">
+          {registrationCategories.map((category) => (
+            <section class="fee-card">
+              <h3>{category.label}</h3>
+              <dl class="fee-list">
+                {registrationPeriods.map((period) => (
+                  <div><dt>{period.label}</dt><dd>{formatFee(category.fees[period.id])}</dd></div>
+                ))}
+              </dl>
+            </section>
+          ))}
         </div>
-        <p class="ds-description" style="margin:.9rem 0 0">Same bordered, content-first treatment as every other card. Fee amounts and statuses are never invented as visual filler.</p>
+        <p class="ds-description" style="margin:.9rem 0 0">Fees come from the canonical content model, so this reference cannot drift from the page. Period dates stay pending until the Registration Chair confirms them, and there is no payment control.</p>
       </div>
 
     </div>

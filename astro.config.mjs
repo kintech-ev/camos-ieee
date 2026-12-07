@@ -44,14 +44,27 @@ const excludeInternalRoutes = () => ({
   },
 });
 
+// Two hosts publish the same artifact. GitHub Pages serves the repository as a
+// project site under /<repo>/, so that build keeps a base path. Workers Builds
+// serves the zone root and identifies itself with WORKERS_CI=1; it must supply
+// its public URL, because canonical and Open Graph URLs are absolute and cannot
+// be derived from a static build.
+const workersBuild = process.env.WORKERS_CI === '1';
+const site = process.env.PUBLIC_SITE_URL || (workersBuild ? undefined : 'https://kintech-ev.github.io');
+if (workersBuild && !site) {
+  throw new Error(
+    'PUBLIC_SITE_URL is required in Workers Builds (Settings > Build > Build variables and secrets): set it to the public URL of this Worker.',
+  );
+}
+
 export default defineConfig({
   output: 'static',
-  site: process.env.PUBLIC_SITE_URL || 'https://kintech-ev.github.io',
+  site,
   // GitHub Pages serves this repository as a project site under /<repo>/, so the
   // build base must match it. Internal links go through `src/paths.ts`, which
   // reads `import.meta.env.BASE_URL`; moving to the conference domain later only
   // means clearing PUBLIC_BASE_PATH.
-  base: process.env.PUBLIC_BASE_PATH || '/camos-ieee',
+  base: process.env.PUBLIC_BASE_PATH || (workersBuild ? '/' : '/camos-ieee'),
   trailingSlash: 'never',
   build: {
     format: 'directory'

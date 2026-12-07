@@ -18,16 +18,27 @@
 
 # CAMoS deployment
 
-This repository deploys the existing static Astro site to GitHub Pages through one GitHub Actions workflow. GitHub is both the source repository and the hosting origin, so no third-party deployment account, token or project is required.
+This repository publishes the existing static Astro site to GitHub Pages through one GitHub Actions workflow, and can also publish the same artifact to Cloudflare Workers Builds. GitHub remains the source repository and the GitHub Pages origin; Cloudflare is an additional static-assets target that requires its own connected Worker.
 
 ## Environments
 
 | Environment | Source | URL | Purpose |
 |---|---|---|---|
 | Preview | Pull request | n/a — pull requests are validated only | Review an unmerged change before merge |
-| Production | `main` | `https://kintech-ev.github.io/camos-ieee/` | Public release |
+| Production (GitHub Pages) | `main` | `https://kintech-ev.github.io/camos-ieee/` | Public release |
+| Production (Cloudflare Workers) | `main`, Workers Builds | Worker URL, configured in the dashboard | Secondary publication of the same artifact |
 
 GitHub Pages publishes one site per repository. There is no separate preview or staging hostname: an unmerged change is reviewed with `npm run dev` locally, and only `main` is deployed. The `dev` branch, if used, is validated by CI but never published.
+
+## Cloudflare Workers
+
+`wrangler.jsonc` declares an assets-only Worker: `assets.directory` is `./dist` and `not_found_handling` serves the generated `404.html`. Workers Builds stores its own build settings, so the repository cannot configure them:
+
+- Build command: `npm ci && npm run build`
+- Deploy command: `npx wrangler deploy`
+- Build variable `PUBLIC_SITE_URL`: the public URL of the Worker (required; the build fails without it)
+
+`WORKERS_CI=1` is injected by Workers Builds. `astro.config.mjs` uses it to serve the site at the zone root instead of the GitHub Pages project path. The GitHub Pages workflow sets `PUBLIC_BASE_PATH=/<repo>` explicitly, so both targets stay correct from the same commit.
 
 ## Project-site base path
 

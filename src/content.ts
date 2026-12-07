@@ -6,7 +6,12 @@ export {
   themes,
   scopeGroups,
   submissionCategories,
-  registrationTiers,
+  registration,
+  registrationCategories,
+  registrationPeriods,
+  registrationHighlights,
+  formatFee,
+  formatDeadline,
   statusFacts,
 } from './content-strings';
 
@@ -62,4 +67,3 @@ export const operationalRoles = [
     name: 'To be appointed',
   },
 ];
-

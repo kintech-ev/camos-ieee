@@ -412,12 +412,44 @@ p:last-child { margin-bottom: 0; }
 .badge-pending { background: var(--orange-100); color: var(--warning); }
 .badge-open { background: #eef1f4; color: var(--ink-700); }
 
-.registration-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-.registration-card { border: 1px solid var(--line); background: #fff; color: var(--ink-700); min-height: 220px; }
-.registration-card h3 { background: var(--navy-900); color: #fff; padding: .9rem 1rem; margin: 0; }
-.registration-card-body { padding: 1rem; }
-.registration-price { display: block; color: var(--ieee-blue); font-size: 1.1rem; font-weight: 800; margin-bottom: .45rem; }
-.registration-card p { color: var(--ink-700); font-size: .93rem; }
+/* Fee cards summarise one category per period; the fee table is the canonical
+   comparison. Both read the same content model, so a price change propagates.
+   Amounts use tabular numerals so columns of prices align vertically.
+   Five cards split 3 + 2 on desktop: a six-column track lets the first three
+   span two columns and the last two span three, so both rows fill evenly. The
+   reading column is capped at 72ch (641px); the column count drops before the
+   cards get narrower than their labels. */
+.fee-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; }
+.fee-card { grid-column: span 2; border: 1px solid var(--line); border-top: 4px solid var(--navy-900); background: #fff; padding: 1.1rem 1rem; display: flex; flex-direction: column; gap: .8rem; }
+.fee-card:nth-child(n+4) { grid-column: span 3; }
+/* Compact variant for the design-system demo, where the grid sits inside one
+   half-width demo panel. */
+.fee-grid--dense { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.fee-grid--dense .fee-card, .fee-grid--dense .fee-card:nth-child(n+4) { grid-column: auto; }
+.fee-card h3 { margin: 0; font-size: 1.02rem; line-height: 1.3; }
+.fee-list { margin: 0; display: grid; gap: .4rem; }
+.fee-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+.fee-list dt { color: var(--ink-500); font-size: var(--text-sm); }
+.fee-list dd { margin: 0; color: var(--navy-900); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.fee-table { width: 100%; min-width: 600px; border-collapse: collapse; border-top: 3px solid var(--navy-900); }
+.fee-table th, .fee-table td { border-bottom: 1px solid var(--line); padding: .85rem .8rem; text-align: left; vertical-align: top; }
+.fee-table thead th { background: var(--surface-soft); color: var(--navy-900); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: .04em; }
+/* Fee columns are right-aligned, so their headers are too: a left-aligned
+   "Super early bird" over a right-aligned "€400" reads as a misaligned column.
+   The category header stays left with its row labels. */
+.fee-table thead th:not(:first-child) { text-align: right; }
+.fee-table tbody th { font-weight: 700; color: var(--navy-900); }
+.fee-table td { text-align: right; color: var(--ink-700); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Compact pending-dates panel: a definition list, not a table, because there
+   are two columns of plain label/value pairs and no comparison across rows. */
+.registration-dates { border: 1px solid var(--line); background: var(--surface-soft); padding: 1rem 1.1rem; }
+.registration-dates dl { margin: 0; display: grid; gap: .55rem; }
+.registration-dates dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .35rem .9rem; }
+.registration-dates dt { color: var(--ink-700); font-weight: 700; }
+.registration-dates dd { margin: 0; color: var(--ink-700); }
+.registration-dates .schedule-disclaimer { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; margin: 0 0 .9rem; padding-bottom: .85rem; border-bottom: 1px solid var(--line); color: var(--ink-700); font-size: var(--text-sm); }
 
 .site-footer { background: var(--navy-950); color: #dbe8f0; }
 .footer-accent { display: grid; grid-template-columns: 1fr 1fr 1fr; height: 5px; }
@@ -528,7 +560,8 @@ p:last-child { margin-bottom: 0; }
   .masthead-event { font-size: .86rem; }
   .content-with-sidebar { grid-template-columns: 1fr; gap: 2rem; }
   .sidebar-stack { position: static; grid-template-columns: 1fr 1fr; }
-  .theme-grid, .leadership-grid, .registration-grid { grid-template-columns: 1fr 1fr; }
+  .theme-grid, .leadership-grid, .fee-grid { grid-template-columns: 1fr 1fr; }
+  .fee-card, .fee-card:nth-child(n+4) { grid-column: auto; }
   .split-feature { grid-template-columns: 1fr; }
   .split-feature-media { min-height: 300px; }
   .fact-strip { grid-template-columns: 1fr 1fr; }
@@ -567,7 +600,7 @@ p:last-child { margin-bottom: 0; }
   .announcement-link { white-space: normal; }
   .section { padding-block: 3.2rem; }
   .section-heading { display: block; }
-  .theme-grid, .leadership-grid, .registration-grid { grid-template-columns: 1fr; }
+  .theme-grid, .leadership-grid, .fee-grid { grid-template-columns: 1fr; }
   .sidebar-stack { grid-template-columns: 1fr; }
   .scope-grid { grid-template-columns: 1fr; }
   .category-row { grid-template-columns: 1fr; gap: .3rem; }

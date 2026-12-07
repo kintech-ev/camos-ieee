@@ -50,7 +50,7 @@ export const importantUpdates = [
   {
     date: 'Available',
     title: 'Paper submission CFP available',
-    body: 'The EasyChair CFP link is available. Conference registration remains separate; final dates, rates and venue details are still to be announced.',
+    body: 'The EasyChair CFP link is available. Conference registration remains separate; final registration dates, payment arrangements and venue details are still to be announced.',
   },
 ];
 
@@ -190,23 +190,84 @@ export const submissionCategories = [
   },
 ];
 
-export const registrationTiers = [
+// Supplied CAMoS 2027 fee matrix (poster version, supersedes the earlier table).
+// Amounts are integer EUR minor units (cents) so no rounding happens in display
+// code. Category and period IDs are stable: pages, tables and the content guard
+// index them by ID, never by label.
+export const registrationPeriods = [
+  { id: 'superEarlyBird', label: 'Super early bird', until: '2027-03-15' },
+  { id: 'earlyBird', label: 'Early bird', until: '2027-05-10' },
+  { id: 'late', label: 'Late', until: '2027-08-01' },
+  { id: 'onSite', label: 'On-site', until: null },
+] as const;
+
+export const registrationCategories = [
   {
-    name: 'Super Early Bird',
-    status: 'Rate to be announced',
-    note: 'Planned first registration tier. Final fee depends on the approved conference cost model.',
+    id: 'author',
+    label: 'Full author',
+    fees: { superEarlyBird: 40000, earlyBird: 45000, late: 56000, onSite: 60000 },
   },
   {
-    name: 'Early Bird',
-    status: 'Rate to be announced',
-    note: 'Planned reduced-rate period after Super Early Bird registration.',
+    id: 'student-author',
+    label: 'Full student author',
+    fees: { superEarlyBird: 40000, earlyBird: 45000, late: 56000, onSite: 60000 },
   },
   {
-    name: 'Regular Registration',
-    status: 'Rate to be announced',
-    note: 'Standard registration tier. Final dates and fees will be published before registration opens.',
+    id: 'regular',
+    label: 'Full regular',
+    fees: { superEarlyBird: 40000, earlyBird: 45000, late: 56000, onSite: 60000 },
   },
-];
+  {
+    id: 'student',
+    label: 'Student (non-author)',
+    fees: { superEarlyBird: 20000, earlyBird: 23000, late: 28500, onSite: 32500 },
+  },
+  {
+    id: 'online',
+    label: 'Online participation',
+    fees: { superEarlyBird: 20000, earlyBird: 22500, late: 28000, onSite: 30000 },
+  },
+] as const;
+
+// Derived, never typed twice: the cap and the online super-early price are read
+// off the catalogue so a price edit cannot leave the principles out of date.
+const allFees = registrationCategories.flatMap((category) => Object.values(category.fees));
+const onlineCategory = registrationCategories.find((category) => category.id === 'online')!;
+
+export const registrationHighlights = {
+  maxFee: Math.max(...allFees),
+  onlineSuperEarly: onlineCategory.fees.superEarlyBird,
+} as const;
+
+export const registration = {
+  currency: 'EUR',
+  status: 'not-open',
+  statusLabel: 'Registration not open',
+  feeStatusLabel: 'Fees proposed',
+  scheduleStatusLabel: 'Approval pending',
+  paymentLabel: 'Not available',
+  amountNote: 'All amounts in EUR.',
+  scheduleDisclaimer:
+    'Proposed registration periods, subject to organizing committee approval. Conference dates are confirmed; the opening date, exact cutoff times and inclusivity remain to be approved.',
+  paymentNote:
+    'Payment and the official registration link are not available on this site. Paper submission remains separate from conference registration.',
+  onlineNote:
+    'Online participation is priced at 50% of the corresponding full registration fee.',
+  publicationNote:
+    'IEEE publication costs are planned to be included in the registration fees, subject to sponsorship approval. IEEE sponsorship, IEEE Xplore inclusion and publication are not guaranteed.',
+  eligibilityNote:
+    'Women and Ukrainian researchers who are first authors pay the student (non-author) fee for the applicable period, subject to organizing committee approval. No additional discount or stacking is implied, and eligibility is not verified or collected on this site.',
+} as const;
+
+export const formatFee = (minorUnits: number): string => `€${minorUnits / 100}`;
+
+export const formatDeadline = (isoDate: string): string =>
+  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 export const statusFacts = {
   submissionPortal: 'EasyChair CFP available',

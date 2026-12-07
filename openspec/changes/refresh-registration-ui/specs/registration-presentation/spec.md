@@ -7,7 +7,7 @@ The existing venue route SHALL expose registration status, category cards, a sem
 #### Scenario: Registration overview
 
 - **WHEN** a visitor opens the venue route
-- **THEN** registration status and four distinct categories are discoverable, and venue, support and hybrid information remain available
+- **THEN** registration status and five distinct categories and four proposed fee periods are discoverable, and venue, support and hybrid information remain available
 
 #### Scenario: Institutional design
 
@@ -21,7 +21,7 @@ The site SHALL render category and period fees from the canonical conference con
 #### Scenario: Supplied fees
 
 - **WHEN** the fee catalogue is rendered
-- **THEN** all twelve values match the approved input matrix and the student-author category is distinct from student
+- **THEN** all twenty values match the latest proposed input matrix; full student author, student (non-author) and online participation remain distinct
 
 #### Scenario: Fact update
 
@@ -37,10 +37,29 @@ The site SHALL distinguish provisional dates from approved dates and MUST NOT pr
 - **WHEN** the supplied period dates conflict with conference timing or leave an unexplained gap
 - **THEN** the public schedule is marked pending and disputed dates are not published as deadlines
 
+#### Scenario: Proposed schedule is coherent
+
+- **WHEN** the latest proposed schedule is displayed before committee approval
+- **THEN** all four proposed dates appear with explicit approval-pending wording, separately from the confirmed event dates, and no payment is enabled
+
 #### Scenario: Approved schedule
 
 - **WHEN** the organizing authority confirms a complete schedule
 - **THEN** the displayed dates reflect that approved content without activating payment
+
+### Requirement: Pricing principles and eligibility disclosures
+
+The site SHALL present the proposed fee cap, online pricing relationship, super early bird online price, conditional publication-cost inclusion, and first-author reduction from canonical conference content.
+
+#### Scenario: Pricing principles displayed
+
+- **WHEN** a visitor reads the fees
+- **THEN** the maximum fee, online fee relationship and super early bird online fee match the canonical catalogue, and IEEE publication costs are explicitly conditional on sponsorship approval without implying guaranteed publication
+
+#### Scenario: First-author reduction displayed
+
+- **WHEN** a visitor reads the proposed eligibility note
+- **THEN** women and Ukrainian researchers who are first authors are identified as eligible for the student (non-author) fee for the corresponding period, subject to committee approval, without collecting personal data or promising unapproved stacking
 
 ### Requirement: UI-only registration status
 

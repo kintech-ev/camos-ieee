@@ -24,6 +24,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # Two commits so the whitespace gate diffs against a real parent. A
+          # depth-1 clone turns HEAD into a root commit, and `git log --check`
+          # then reports every pre-existing trailing blank line in the tree.
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -44,4 +48,4 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Check whitespace in repository sources
-        run: git log -1 --check --format= -- src scripts public astro.config.mjs package.json .github
+        run: git show --check --format= HEAD -- src scripts public astro.config.mjs package.json .github
