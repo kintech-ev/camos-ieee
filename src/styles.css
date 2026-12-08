@@ -379,7 +379,8 @@ p:last-child { margin-bottom: 0; }
 .info-table th { width: 27%; color: var(--navy-900); background: var(--surface-soft); font-size: .9rem; }
 .info-table tr:last-child th, .info-table tr:last-child td { border-bottom: 0; }
 
-.organization-section + .organization-section { margin-top: 3rem; }
+.organization-section + .organization-section { margin-top: 2rem; }
+.organization-section .eyebrow, .organization-section h2 { text-align: center; }
 /* Horizontal scroll lives on a wrapper, never on the table itself: turning the
    table into a block destroys its row/column semantics for assistive technology.
    The wrapper is focusable so keyboard users can scroll it (WCAG 2.1.1), and
@@ -396,9 +397,9 @@ p:last-child { margin-bottom: 0; }
    keyboard or screen-reader users. Irrelevant on desktop, where the column is far
    wider than 340px. */
 .organization-table { width: 100%; min-width: 340px; border-collapse: collapse; border-top: 3px solid var(--navy-900); }
-.organization-table th, .organization-table td { border-bottom: 1px solid var(--line); padding: .9rem .8rem; text-align: left; vertical-align: top; }
+.organization-table th, .organization-table td { border-bottom: 1px solid var(--line); padding: .6rem .8rem; text-align: left; vertical-align: middle; }
 /* Column headers keep the uppercase administrative treatment. */
-.organization-table thead th { background: var(--surface-soft); color: var(--navy-900); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: .04em; }
+.organization-table thead th { background: var(--surface-soft); color: var(--navy-900); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: .04em; text-align: center; }
 /* Row headers are data labels, so they stay body-sized and sentence case. */
 .organization-table tbody th { font-weight: 700; color: var(--navy-900); }
 .organization-table td { color: var(--ink-700); white-space: pre-line; }

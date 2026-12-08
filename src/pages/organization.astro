@@ -2,7 +2,7 @@
 import BaseLayout from '../components/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
-import { scientificLeadership, operationalRoles, themes } from '../content';
+import { scientificLeadership, operationalRoles, technicalProgramCommittee, themes } from '../content';
 import { withBase } from '../paths';
 ---
 <BaseLayout title="Organization" active="/organization">
@@ -18,7 +18,7 @@ import { withBase } from '../paths';
       <div>
         <section class="organization-section">
           <p class="eyebrow">Scientific direction</p>
-          <h2 id="general-chairs-heading">General Chairs by thematic area</h2>
+          <h2 id="general-chairs-heading">General Chairs and Co-Chairs</h2>
           <p class="readable">The scientific leadership is organized around the three central CAMoS themes, each led by a General Chair.</p>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="general-chairs-heading">
             <table class="organization-table">
@@ -34,7 +34,7 @@ import { withBase } from '../paths';
                   <tr>
                     <th scope="row">{person.area}</th>
                     <td>{person.role}</td>
-                    <td>{person.name}</td>
+                    <td>{person.name.replace(/; /g, '\n')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -57,7 +57,30 @@ import { withBase } from '../paths';
                 {operationalRoles.map((item) => (
                   <tr>
                     <th scope="row">{item.role}</th>
-                    <td>{item.name}</td>
+                    <td>{item.name.replace(/; /g, '\n')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="organization-section">
+          <p class="eyebrow">Technical Program Committee</p>
+          <h2 id="tpc-heading">Technical Program Committee (TPC)</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tpc-heading">
+            <table class="organization-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Name</th>
+                </tr>
+              </thead>
+              <tbody>
+                {technicalProgramCommittee.map((name, index) => (
+                  <tr>
+                    <th scope="row">{index + 1}</th>
+                    <td>{name}</td>
                   </tr>
                 ))}
               </tbody>
