@@ -18,7 +18,7 @@
 
 # CAMoS deployment
 
-This repository publishes the existing static Astro site to GitHub Pages through one GitHub Actions workflow, and can also publish the same artifact to Cloudflare Workers Builds. GitHub remains the source repository and the GitHub Pages origin; Cloudflare is an additional static-assets target that requires its own connected Worker.
+This repository publishes the existing static Astro site to GitHub Pages and Cloudflare Workers from one GitHub Actions workflow. GitHub remains the source repository and the GitHub Pages origin; Cloudflare is an additional static-assets target served by its own Worker.
 
 ## Environments
 
@@ -26,19 +26,22 @@ This repository publishes the existing static Astro site to GitHub Pages through
 |---|---|---|---|
 | Preview | Pull request | n/a — pull requests are validated only | Review an unmerged change before merge |
 | Production (GitHub Pages) | `main` | `https://kintech-ev.github.io/camos-ieee/` | Public release |
-| Production (Cloudflare Workers) | `main`, Workers Builds | Worker URL, configured in the dashboard | Secondary publication of the same artifact |
+| Production (Cloudflare Workers) | `main` | `https://camos-ieee.lpds-cb4.workers.dev` | Secondary publication of the same commit |
 
 GitHub Pages publishes one site per repository. There is no separate preview or staging hostname: an unmerged change is reviewed with `npm run dev` locally, and only `main` is deployed. The `dev` branch, if used, is validated by CI but never published.
 
 ## Cloudflare Workers
 
-`wrangler.jsonc` declares an assets-only Worker: `assets.directory` is `./dist` and `not_found_handling` serves the generated `404.html`. Workers Builds stores its own build settings, so the repository cannot configure them:
+`wrangler.jsonc` declares an assets-only Worker: `assets.directory` is `./dist` and `not_found_handling` serves the generated `404.html`. The `cloudflare` job in `.github/workflows/pages.yml` deploys it automatically on every push to `main`, after the same build job that validates the release gate:
 
-- Build command: `npm ci && npm run build`
-- Deploy command: `npx wrangler deploy`
-- Build variable `PUBLIC_SITE_URL`: the public URL of the Worker (recommended; without it the build still succeeds at the root but omits canonical and Open Graph URLs)
+- Build command: `npm ci` then `npm run build`
+- Deploy command: `npx --yes wrangler@4.172.1 deploy`
+- `PUBLIC_SITE_URL`: `https://camos-ieee.lpds-cb4.workers.dev` by default, overridable with the repository variable `CLOUDFLARE_WORKER_URL`
+- `PUBLIC_BASE_PATH`: empty, so the site is served at the zone root
 
-`WORKERS_CI=1` is injected by Workers Builds. `astro.config.mjs` uses it to serve the site at the zone root instead of the GitHub Pages project path, and ignores `PUBLIC_BASE_PATH` there. The GitHub Pages workflow sets `PUBLIC_BASE_PATH=/<repo>` explicitly, so both targets stay correct from the same commit. `npm run dev` also serves at the root (`http://localhost:4321/`).
+Required repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts edit permission) and `CLOUDFLARE_ACCOUNT_ID`. The job fails with an actionable message when either is missing.
+
+`astro.config.mjs` also supports `WORKERS_CI=1` for Workers Builds, which serves the site at the zone root and ignores `PUBLIC_BASE_PATH`. The `cloudflare` job does not use Workers Builds. The GitHub Pages job sets `PUBLIC_BASE_PATH=/<repo>` explicitly, so both targets stay correct from the same commit. `npm run dev` also serves at the root (`http://localhost:4321/`).
 
 ## Project-site base path
 
@@ -47,7 +50,7 @@ The repository is not named `<owner>.github.io`, so Pages serves it as a project
 - `site` — the Pages origin (`PUBLIC_SITE_URL`).
 - `base` — the repository path (`PUBLIC_BASE_PATH`).
 
-`PUBLIC_BASE_PATH` defaults to `/` for local development and local builds. The Pages workflow always sets it to `/<repo>`, and Workers Builds forces `/`. In the dev server only, a `/camos-ieee` prefix and trailing slashes are rewritten to the root, so old bookmarks keep working. Every internal link, asset URL, canonical link and Open Graph URL is built through `src/paths.ts`, which reads `import.meta.env.BASE_URL`. Root-absolute paths such as `/call-for-papers` are not written directly in components: they are wrapped in `withBase()` so they resolve under the base path.
+`PUBLIC_BASE_PATH` defaults to `/` for local development and local builds. The Pages job always sets it to `/<repo>`, and the `cloudflare` job sets it empty. In the dev server only, a `/camos-ieee` prefix and trailing slashes are rewritten to the root, so old bookmarks keep working. Every internal link, asset URL, canonical link and Open Graph URL is built through `src/paths.ts`, which reads `import.meta.env.BASE_URL`. Root-absolute paths such as `/call-for-papers` are not written directly in components: they are wrapped in `withBase()` so they resolve under the base path.
 
 Consequence: **renaming the repository breaks the deployed site until `base` follows.** Either rename the repository back, or set `PUBLIC_BASE_PATH` to the new repository name. The deploy workflow derives both values from the repository itself, so it stays correct after a rename.
 
@@ -62,8 +65,10 @@ These account actions are intentionally manual and must be completed by an autho
 5. Protect `main` and require the `Deploy GitHub Pages / Build site` check before merge.
 6. Configure the `github-pages` environment. Restrict it to protected branches, and add required reviewers if organizational policy requires approval before publication.
 7. Keep Pages write access out of any workflow other than `.github/workflows/pages.yml`.
+8. Add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` so the `cloudflare` job can deploy. Optionally set the repository variable `CLOUDFLARE_WORKER_URL` when the Worker hostname changes.
+9. Confirm the Worker `camos-ieee` exists in the Cloudflare account and its `workers.dev` route is enabled.
 
-No token, account credential, or private authorization value belongs in this repository, `.env` files, build output, or workflow logs. The deploy workflow uses the automatically provisioned `GITHUB_TOKEN` with the `pages: write` and `id-token: write` permissions only.
+No token, account credential, or private authorization value belongs in this repository, `.env` files, build output, or workflow logs. The Pages deploy job uses the automatically provisioned `GITHUB_TOKEN` with the `pages: write` and `id-token: write` permissions only. The `cloudflare` job reads its credentials exclusively from the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
 
 ## Workflow behavior
 
@@ -71,6 +76,7 @@ No token, account credential, or private authorization value belongs in this rep
 - `Deploy GitHub Pages` runs on `main` and can be started manually with `workflow_dispatch`.
 - The build job runs `npm run check` and the high-severity dependency audit again before publishing, then uploads `dist` as the Pages artifact.
 - The deploy job publishes that artifact to the `github-pages` environment and exposes the resulting URL.
+- The `cloudflare` job rebuilds at the zone root with the Worker URL and runs `wrangler deploy`, then verifies the published Worker routes.
 - Pull requests from forks receive CI without any deployment, because the Pages permissions are not granted to untrusted workflows.
 
 ## Local verification
@@ -87,7 +93,17 @@ To reproduce the deployed build exactly, including the base path:
 PUBLIC_SITE_URL=https://kintech-ev.github.io PUBLIC_BASE_PATH=/camos-ieee npm run build
 ```
 
-Preview the result locally with `npm run preview`. There is no local deploy command: publishing happens only through the workflow.
+Preview the result locally with `npm run preview`.
+
+## Local deploy command
+
+Publishing is automatic: a push to `main` deploys to Cloudflare Workers and GitHub Pages. The local command is only a fallback and a pre-push check.
+
+`npm run deploy` runs the release gate, the secret scan, the dependency audit and the whitespace check, builds for the Workers root, deploys to Cloudflare, verifies the published Worker routes, pushes `main`, waits for the `Deploy GitHub Pages` workflow and verifies the Pages routes. It refuses to run on a dirty tree, off `main`, or when `main` is behind `origin/main`.
+
+The environment is derived locally: `WORKER_URL` (default `https://camos-ieee.lpds-cb4.workers.dev`) is used as `PUBLIC_SITE_URL` for the Worker build, and `PAGES_URL` (default `https://kintech-ev.github.io/camos-ieee`) is used for Pages verification.
+
+`npm run deploy:cloudflare` deploys only the Worker and skips the push. `--dry-run` stops before uploading, `--skip-push` skips the push, and `--no-wait` skips waiting for the Pages workflow.
 
 ## Post-deploy verification
 

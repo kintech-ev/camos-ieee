@@ -10,8 +10,8 @@
     "content:check": "node scripts/check-content.mjs",
     "scan:secrets": "node scripts/check-secrets.mjs",
     "check": "npm run content:check && astro check && astro build",
-    "deploy:cloudflare": "npm run build && npx wrangler deploy",
-    "deploy": "npm run build && npx wrangler deploy && git push origin main"
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:cloudflare": "node scripts/deploy.mjs --skip-push"
   },
   "dependencies": {
     "astro": "^7.4.14"

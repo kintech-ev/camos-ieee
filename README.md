@@ -102,3 +102,5 @@ npm run check
 ```
 
 `CI` validates pull requests and non-`main` branch pushes. Publishing happens only through the `Deploy GitHub Pages` workflow and requires the manual checkpoints in [CAMoS deployment documentation](docs/CONSTITUTION.md), which also covers rollback and future custom-domain procedures.
+
+`npm run deploy` is an optional local fallback: it runs the same gate, publishes to Cloudflare Workers, pushes `main`, and verifies both hosts. Publishing itself is automatic — every push to `main` deploys to Cloudflare Workers and GitHub Pages through `.github/workflows/pages.yml`.

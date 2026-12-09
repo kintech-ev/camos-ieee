@@ -105,3 +105,63 @@ jobs:
             echo "::error::/design-system must not be published, got ${code}"
             exit 1
           fi
+
+  cloudflare:
+    name: Deploy to Cloudflare Workers
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The Worker serves the zone root, so its build differs from the Pages build
+    # in the `build` job: no base path and the Worker URL as the canonical origin.
+    env:
+      PUBLIC_SITE_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://camos-ieee.lpds-cb4.workers.dev' }}
+      PUBLIC_BASE_PATH: ''
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build site for the Worker
+        run: npm run build
+
+      - name: Deploy to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          fi
+          npx --yes wrangler@4.172.1 deploy
+
+      - name: Verify published Worker
+        run: |
+          set -euo pipefail
+          base="${PUBLIC_SITE_URL%/}"
+          for route in "" "call-for-papers" "organization" "venue-registration" "kintech"; do
+            url="$base/${route}"
+            code="$(curl -s -o /dev/null -w '%{http_code}' -L "$url")"
+            echo "/${route} -> ${code}"
+            if [ "$code" != "200" ]; then
+              echo "::error::Published route /${route} returned ${code}"
+              exit 1
+            fi
+          done
+          code="$(curl -s -o /dev/null -w '%{http_code}' "$base/design-system/")"
+          echo "/design-system -> ${code}"
+          if [ "$code" != "404" ]; then
+            echo "::error::/design-system must not be published, got ${code}"
+            exit 1
+          fi
