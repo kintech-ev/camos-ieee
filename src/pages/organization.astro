@@ -4,6 +4,13 @@ import PageHero from '../components/PageHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
 import { scientificLeadership, operationalRoles, technicalProgramCommittee, themes } from '../content';
 import { withBase } from '../paths';
+
+const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typeof scientificLeadership }[]>((groups, person) => {
+  const group = groups.find((entry) => entry.area === person.area);
+  if (group) group.people.push(person);
+  else groups.push({ area: person.area, people: [person] });
+  return groups;
+}, []);
 ---
 <BaseLayout title="Organization" active="/organization">
   <PageHero
@@ -30,13 +37,19 @@ import { withBase } from '../paths';
                 </tr>
               </thead>
               <tbody>
-                {scientificLeadership.map((person) => (
-                  <tr>
-                    <th scope="row">{person.area}</th>
-                    <td>{person.role}</td>
-                    <td>{person.name.replace(/; /g, '\n')}</td>
-                  </tr>
-                ))}
+                {leadershipGroups.map((group) =>
+                  group.people.map((person, index) => (
+                    <tr>
+                      {index === 0 && (
+                        <th scope="row" rowspan={group.people.length} class="organization-area">
+                          {group.area}
+                        </th>
+                      )}
+                      <td>{person.role}</td>
+                      <td>{person.name.replace(/; /g, '\n')}</td>
+                    </tr>
+                  )),
+                )}
               </tbody>
             </table>
           </div>

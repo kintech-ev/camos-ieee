@@ -18,32 +18,32 @@ export {
 export const scientificLeadership = [
   {
     area: 'Connectivity',
-    role: 'General Chair of Connectivity',
+    role: 'General Chair',
     name: 'Prof. Dr.-Ing. João Paulo Javidi da Costa',
   },
   {
     area: 'Connectivity',
-    role: 'General Co-Chair of Connectivity',
+    role: 'General Co-Chair',
     name: 'Prof. Dr. Daniel Alves da Silva; Prof. Dr. Marouan Mizmizi',
   },
   {
     area: 'Automation',
-    role: 'General Chair of Automation',
+    role: 'General Chair',
     name: 'Prof. Dr. Edison Pignaton de Freitas',
   },
   {
     area: 'Automation',
-    role: 'General Co-Chair of Automation',
+    role: 'General Co-Chair',
     name: 'Dr. Rui Fan',
   },
   {
     area: 'Mobile Systems',
-    role: 'General Chair of Mobile Systems',
-    name: 'Prof. Dr. Tai Fei Hella',
+    role: 'General Chair',
+    name: 'Prof. Dr.-Ing. habil. Tai Fei',
   },
   {
     area: 'Mobile Systems',
-    role: 'General Co-Chair of Mobile Systems',
+    role: 'General Co-Chair',
     name: 'Prof. Dr. Tao Huang',
   },
 ];
@@ -54,11 +54,11 @@ export const operationalRoles = [
     name: 'Bruno Justino Garcia Praciano',
   },
   {
-    role: 'Local Organizing Chair',
+    role: 'Local Organizing Chairs',
     name: 'Prof. Dr. Ivan Aleksi; Prof. Dr. Tomislav Matic; Prof. Dr. Vinko Lešić',
   },
   {
-    role: 'Web Chair',
+    role: 'Web Chairs',
     name: 'Prof. Dr. Giovanni Almeida Santos; Alley Pereira',
   },
   {

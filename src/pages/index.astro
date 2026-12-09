@@ -142,9 +142,9 @@ import { withBase } from '../paths';
         <a href={withBase('/organization')} class="button button-outline">Full organization</a>
       </div>
       <div class="leadership-grid">
-        {scientificLeadership.filter((person) => person.role.startsWith('General Chair of')).map((person) => (
+        {scientificLeadership.filter((person) => person.role === 'General Chair').map((person) => (
           <article class="person-card">
-            <span class="role">{person.role}</span>
+            <span class="role">General Chair of {person.area}</span>
             <h3>{person.name}</h3>
           </article>
         ))}

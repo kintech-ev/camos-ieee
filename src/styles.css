@@ -402,6 +402,7 @@ p:last-child { margin-bottom: 0; }
 .organization-table thead th { background: var(--surface-soft); color: var(--navy-900); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: .04em; text-align: center; }
 /* Row headers are data labels, so they stay body-sized and sentence case. */
 .organization-table tbody th { font-weight: 700; color: var(--navy-900); }
+.organization-table tbody th.organization-area { text-align: center; }
 .organization-table td { color: var(--ink-700); white-space: pre-line; }
 .organization-table td strong { color: var(--navy-900); }
 
