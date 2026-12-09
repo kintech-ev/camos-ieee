@@ -379,7 +379,7 @@ p:last-child { margin-bottom: 0; }
 .info-table th { width: 27%; color: var(--navy-900); background: var(--surface-soft); font-size: .9rem; }
 .info-table tr:last-child th, .info-table tr:last-child td { border-bottom: 0; }
 
-.organization-section + .organization-section { margin-top: 2rem; }
+.organization-section + .organization-section { margin-top: var(--space-7); }
 .organization-section .eyebrow, .organization-section h2 { text-align: center; }
 /* Horizontal scroll lives on a wrapper, never on the table itself: turning the
    table into a block destroys its row/column semantics for assistive technology.

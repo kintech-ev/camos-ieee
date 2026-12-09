@@ -39,7 +39,7 @@ export const scientificLeadership = [
   {
     area: 'Mobile Systems',
     role: 'General Chair',
-    name: 'Prof. Dr.-Ing. habil. Tai Fei',
+    name: 'Dr.-Ing. habil. Tai Fei (Interim Professor)',
   },
   {
     area: 'Mobile Systems',
@@ -59,7 +59,7 @@ export const operationalRoles = [
   },
   {
     role: 'Web Chairs',
-    name: 'Prof. Dr. Giovanni Almeida Santos; Alley Pereira',
+    name: 'Alley Pereira; Prof. Dr. Giovanni Almeida Santos',
   },
   {
     role: 'Finance Chair / Treasurer',

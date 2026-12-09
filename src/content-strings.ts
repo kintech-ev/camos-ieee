@@ -81,7 +81,7 @@ export const themes = [
     slug: 'mobile-systems',
     label: 'Mobile Systems',
     accent: 'mobile-systems',
-    chair: 'Prof. Dr.-Ing. habil. Tai Fei',
+    chair: 'Dr.-Ing. habil. Tai Fei (Interim Professor)',
     lead: 'Connected systems operating across physical and virtual environments.',
     description:
       'Mobile systems include connected vehicles, robots and devices operating in physical space, as well as software agents and representations moving through digital twins, immersive environments and telepresence systems.',
