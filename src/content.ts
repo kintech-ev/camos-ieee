@@ -44,7 +44,7 @@ export const scientificLeadership = [
   {
     area: 'Mobile Systems',
     role: 'General Co-Chair',
-    name: 'Prof. Dr. Tao Huang;Prof. Dr. Shengheng Liu',
+    name: 'Prof. Dr. Tao Huang; Prof. Dr. Shengheng Liu',
   },
 ];
 
