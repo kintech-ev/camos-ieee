@@ -46,6 +46,11 @@ export const scientificLeadership = [
     role: 'General Co-Chair',
     name: 'Prof. Dr. Tao Huang',
   },
+    {
+    area: 'Mobile Systems',
+    role: 'General Co-Chair',
+    name: 'Prof. Dr. Shengheng Liu',
+  },
 ];
 
 export const operationalRoles = [
