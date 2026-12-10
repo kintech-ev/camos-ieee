@@ -3,7 +3,7 @@ import BaseLayout from '../components/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
 import { getAuthorTemplateUrl } from '../author-template.mjs';
-import { authorResources, conference, scopeGroups, submissionCategories, statusFacts } from '../content';
+import { authorResources, conference, scopeGroups, submissionCategories, specialSessionInvitation, statusFacts } from '../content';
 import { withBase } from '../paths';
 
 const templateUrl = getAuthorTemplateUrl();
@@ -65,6 +65,7 @@ const templateUrl = getAuthorTemplateUrl();
         <section class="content-block" aria-labelledby="special-sessions">
           <h2 id="special-sessions" tabindex="-1">Special Sessions</h2>
           <p>Details about special sessions and how to take part will be announced here.</p>
+          <p>{specialSessionInvitation} <a href={`mailto:${conference.contactEmail}`}>{conference.contactEmail}</a>.</p>
         </section>
 
         <div class="content-block">

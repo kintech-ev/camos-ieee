@@ -2,6 +2,17 @@ const city = 'Split';
 const country = 'Croatia';
 const organizerUrl = 'https://www.kintech-ev.de/';
 
+export const specialSessionInvitation =
+  'Researchers interested in organizing a Special Session at CAMoS 2027 are invited to submit their proposals by email to';
+
+export const earlyBirdNotice = {
+  title: 'Secure your Super Early Bird rate',
+  beforeEmail:
+    'Authors interested in securing the Super Early Bird registration rate may send their preliminary paper title, abstract and list of authors to',
+  afterEmail:
+    'before the applicable deadline. The title, abstract and list of authors may be updated later.',
+};
+
 export const conference = {
   shortName: 'CAMoS 2027',
   name: 'International Conference on Connectivity, Automation and Mobile Systems',

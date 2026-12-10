@@ -4,6 +4,7 @@ import PageHero from '../components/PageHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
 import {
   conference,
+  earlyBirdNotice,
   formatDeadline,
   formatFee,
   registration,
@@ -95,6 +96,11 @@ import { withBase } from '../paths';
               ))}
             </dl>
           </div>
+        </div>
+
+        <div class="notice success">
+          <strong>{earlyBirdNotice.title}</strong>
+          <p>{earlyBirdNotice.beforeEmail} <a href={`mailto:${conference.contactEmail}`}>{conference.contactEmail}</a> {earlyBirdNotice.afterEmail}</p>
         </div>
 
         <div class="content-block">

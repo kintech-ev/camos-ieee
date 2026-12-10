@@ -15,6 +15,8 @@ export {
   formatFee,
   formatDeadline,
   statusFacts,
+  specialSessionInvitation,
+  earlyBirdNotice,
 } from './content-strings';
 
 export const scientificLeadership = [
