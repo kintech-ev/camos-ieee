@@ -1,5 +1,7 @@
 export {
   conference,
+  supportingInstitutions,
+  authorResources,
   navigation,
   quickLinks,
   importantUpdates,
@@ -59,7 +61,7 @@ export const operationalRoles = [
   },
   {
     role: 'Web Chairs',
-    name: 'Alley Pereira; Prof. Dr. Giovanni Almeida Santos',
+    name: 'Alley Pereira; Prof. Dr. Giovanni Almeida Santos; Átila de Souza Carpaneda',
   },
   {
     role: 'Finance Chair / Treasurer',

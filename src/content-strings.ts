@@ -15,10 +15,25 @@ export const conference = {
   formatShort: 'Hybrid',
   organizer: 'KINTECH',
   organizerUrl,
+  contactEmail: 'camos@kintech-ev.de',
   submissionUrl: 'https://easychair.org/cfp/camos2027',
   tagline: 'Connecting physical and digital worlds through connectivity, automation and mobile systems.',
   summary:
     'CAMoS 2027 brings together research, engineering and practice across connectivity, automation and mobile systems, with a deliberate focus on how physical and digital systems increasingly interact.',
+};
+
+export const supportingInstitutions = [
+  { name: 'IEEE', file: 'ieee_logo.svg' },
+  { name: 'IEEE Croatia Section', file: 'ieee-croatia.jpg' },
+  { name: 'KINTECH', file: 'kintech.png' },
+  { name: 'Universidade Federal do Ceará (UFC)', file: 'ufc.png' },
+  { name: 'Halmstad University', file: 'halmstad-university.svg' },
+  { name: 'Future Industry Research Programme (FIRP)', file: 'future-industry-research-programme.jpeg' },
+];
+
+export const authorResources = {
+  latexTemplatePath: '/assets/conference-latex-template.zip',
+  ieeeTemplatesUrl: 'https://www.ieee.org/conferences/publishing/templates.html',
 };
 
 export const navigation = [
@@ -34,24 +49,6 @@ export const quickLinks = [
   { label: 'Scientific Themes', href: '/#themes' },
   { label: 'Organization', href: '/organization' },
   { label: 'Venue & Registration', href: '/venue-registration' },
-];
-
-export const importantUpdates = [
-  {
-    date: 'September 2026',
-    title: 'CAMoS 2027 planning',
-    body: 'The conference is being structured for 2–6 August 2027 in Split, Croatia, with hybrid participation planned.',
-  },
-  {
-    date: 'Planning phase',
-    title: 'Rolling review and notification',
-    body: 'Submissions are planned to be evaluated continuously, with decisions communicated as reviews are completed.',
-  },
-  {
-    date: 'Available',
-    title: 'Paper submission CFP available',
-    body: 'The EasyChair CFP link is available. Conference registration remains separate; final registration dates, payment arrangements and venue details are still to be announced.',
-  },
 ];
 
 export const themes = [
@@ -254,7 +251,7 @@ export const registration = {
   onlineNote:
     'Online participation is priced at 50% of the corresponding full registration fee.',
   publicationNote:
-    'IEEE publication costs are planned to be included in the registration fees, subject to sponsorship approval. IEEE sponsorship, IEEE Xplore inclusion and publication are not guaranteed.',
+    'IEEE publication costs are planned to be included in the registration fees, subject to sponsorship approval.',
   eligibilityNote:
     'Women and Ukrainian researchers who are first authors pay the student (non-author) fee for the applicable period, subject to organizing committee approval. No additional discount or stacking is implied, and eligibility is not verified or collected on this site.',
 } as const;
@@ -273,11 +270,36 @@ export const statusFacts = {
   submissionPortal: 'EasyChair CFP available',
   venue: 'Final venue under local verification',
   review: 'Rolling review / notification planned',
+  publicationTitle: 'IEEE Xplore Publication',
   publication:
-    'Accepted conference papers are planned for preparation toward IEEE Xplore submission, subject to the required approvals, agreements and publication requirements.',
+    'Accepted papers will be submitted for inclusion in IEEE Xplore, subject to meeting IEEE Xplore’s scope and quality requirements.',
   awards: 'Best Paper Awards are planned across thematic areas.',
   support:
     'Registration-fee reductions of up to 50% may be granted to objectively justified and demonstrably under-represented groups. Eligibility, scope and evidence requirements will be documented and published transparently before registration opens. Discounts will not be cumulative.',
   journal:
     'Selected CAMoS papers of particularly high scientific quality may be invited to submit a substantially extended version to the separate KINTECH Journal initiative. Any associated registration-fee waiver or reimbursement will be governed by the final published rules.',
 };
+
+export const importantUpdates = [
+  {
+    date: 'December 2026',
+    title: statusFacts.publicationTitle,
+    body: statusFacts.publication,
+  },
+  {
+    date: 'December 2026',
+    title: 'IEEE Conference Paper Template',
+    body: 'The official IEEE Conference LaTeX template is available in the Call for Papers section.',
+    requiresTemplate: true,
+  },
+  {
+    date: 'Planning phase',
+    title: 'Rolling review and notification',
+    body: 'Submissions are planned to be evaluated continuously, with decisions communicated as reviews are completed.',
+  },
+  {
+    date: 'Available',
+    title: 'Paper submission CFP available',
+    body: 'The EasyChair CFP link is available. Conference registration remains separate; final registration dates, payment arrangements and venue details are still to be announced.',
+  },
+];

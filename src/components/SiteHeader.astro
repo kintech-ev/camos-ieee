@@ -8,6 +8,7 @@ const { active = '' } = Astro.props;
   <div class="utility-bar">
     <div class="container utility-inner">
       <span>Organized and promoted by <a href="https://www.kintech-ev.de/"><strong>{conference.organizer}</strong></a></span>
+      <a class="utility-contact" href={`mailto:${conference.contactEmail}`}>{conference.contactEmail}</a>
       <div class="utility-meta" role="group" aria-label="Conference quick information">
         <span>{conference.dates}</span>
         <span>{conference.city}, {conference.country}</span>

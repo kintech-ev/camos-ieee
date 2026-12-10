@@ -2,6 +2,7 @@
 import BaseLayout from '../components/BaseLayout.astro';
 import HomeHero from '../components/HomeHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
+import { getAuthorTemplateUrl } from '../author-template.mjs';
 import {
   conference,
   importantUpdates,
@@ -9,8 +10,12 @@ import {
   themes,
   scientificLeadership,
   statusFacts,
+  supportingInstitutions,
 } from '../content';
 import { withBase } from '../paths';
+
+const templateUrl = getAuthorTemplateUrl();
+const updates = importantUpdates.filter((item) => !item.requiresTemplate || templateUrl);
 ---
 <BaseLayout active="/">
   <HomeHero />
@@ -55,7 +60,7 @@ import { withBase } from '../paths';
       <div class="sidebar-stack">
         <SidebarPanel title="Important Updates" tone="navy">
           <ul class="update-list">
-            {importantUpdates.map((item) => (
+            {updates.map((item) => (
               <li>
                 <span class="update-date">{item.date}</span>
                 <strong>{item.title}</strong>
@@ -119,7 +124,7 @@ import { withBase } from '../paths';
         </div>
         <div class="theme-card">
           <span class="theme-number">Publication</span>
-          <h3>IEEE Xplore pathway</h3>
+          <h3>{statusFacts.publicationTitle}</h3>
           <p>{statusFacts.publication}</p>
         </div>
         <div class="theme-card">
@@ -149,6 +154,19 @@ import { withBase } from '../paths';
           </article>
         ))}
       </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="supporting-institutions">
+    <div class="container">
+      <div class="section-heading">
+        <h2 id="supporting-institutions">Supporting institutions</h2>
+      </div>
+      <ul class="supporting-institutions" role="list">
+        {supportingInstitutions.map(({ name, file }) => (
+          <li><img src={withBase(`/assets/${file}`)} alt={name} loading="lazy" decoding="async" /></li>
+        ))}
+      </ul>
     </div>
   </section>
 

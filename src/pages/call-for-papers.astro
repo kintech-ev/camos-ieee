@@ -2,8 +2,11 @@
 import BaseLayout from '../components/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
-import { conference, scopeGroups, submissionCategories, statusFacts } from '../content';
+import { getAuthorTemplateUrl } from '../author-template.mjs';
+import { authorResources, conference, scopeGroups, submissionCategories, statusFacts } from '../content';
 import { withBase } from '../paths';
+
+const templateUrl = getAuthorTemplateUrl();
 ---
 <BaseLayout title="Call for Papers" active="/call-for-papers">
   <PageHero
@@ -52,8 +55,17 @@ import { withBase } from '../paths';
               </div>
             ))}
           </div>
-          <p class="small muted" style="margin-top:.8rem">Final page limits and formatting instructions will be published with the author guidelines.</p>
         </div>
+
+        <section class="content-block" aria-labelledby="author-guidelines">
+          <h2 id="author-guidelines" tabindex="-1">Author Guidelines</h2>
+          <p>Detailed guidance on manuscript preparation and submission will be announced here.</p>
+        </section>
+
+        <section class="content-block" aria-labelledby="special-sessions">
+          <h2 id="special-sessions" tabindex="-1">Special Sessions</h2>
+          <p>Details about special sessions and how to take part will be announced here.</p>
+        </section>
 
         <div class="content-block">
           <p class="eyebrow">Topics of interest</p>
@@ -68,14 +80,13 @@ import { withBase } from '../paths';
           </div>
         </div>
 
-        <div class="content-block">
-          <p class="eyebrow">Review and publication</p>
-          <h2>Rolling review, awards and publication preparation</h2>
+        <section class="content-block" aria-labelledby="review-and-publication">
+          <h2 id="review-and-publication" tabindex="-1">Review and publication</h2>
           <p>{statusFacts.review}. Submitted work is expected to undergo peer review appropriate to its category.</p>
           <p>{statusFacts.publication}</p>
           <p>{statusFacts.awards}</p>
           <p>{statusFacts.journal}</p>
-        </div>
+        </section>
       </div>
 
       <div class="sidebar-stack">
@@ -94,8 +105,10 @@ import { withBase } from '../paths';
         <SidebarPanel title="Author Links" tone="blue">
           <ul>
             <li><a href={conference.submissionUrl}>Paper submissions (EasyChair CFP) <span aria-hidden="true">→</span></a></li>
-            <li><span class="placeholder-link">Author guidelines — coming later</span></li>
-            <li><span class="placeholder-link">Paper templates — coming later</span></li>
+            <li><a href="#author-guidelines">Author Guidelines</a></li>
+            <li><a href="#special-sessions">Special Sessions</a></li>
+            {templateUrl && <li><a href={templateUrl} download>IEEE Conference LaTeX template (ZIP)</a></li>}
+            <li><a href={authorResources.ieeeTemplatesUrl}>Official IEEE conference templates</a></li>
             <li><a href={withBase('/organization')}>Conference organization <span aria-hidden="true">→</span></a></li>
           </ul>
         </SidebarPanel>
