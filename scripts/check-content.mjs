@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const contentFiles = [
   new URL('../src/content.ts', import.meta.url),
   new URL('../src/content-strings.ts', import.meta.url),
@@ -23,7 +24,7 @@ const forbiddenInContent = [
 // silently, so the guard scans every page and component except the redirect
 // interstitial, which is not conference content.
 const templateDirs = ['src/pages', 'src/components'];
-const skippedTemplates = new Set(['src/pages/kintech.astro']);
+const skippedTemplates = new Set([path.join('src', 'pages', 'kintech.astro')]);
 const forbiddenInTemplates = ['Split', 'Croatia', '2–6 August 2027', '2 to 6 August 2027', 'Hybrid', 'KINTECH', 'Super Early Bird', 'Regular Registration', 'Rate to be announced', 'Three planned registration tiers', 'Full student registration'];
 const literalDate = /(\d{1,2})\s*(?:–|-|to)\s*(\d{1,2})\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d{2}/;
 // Prices are formatted from integer minor units in the content module. A euro

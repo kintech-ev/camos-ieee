@@ -153,6 +153,7 @@ p:last-child { margin-bottom: 0; }
   justify-content: space-between;
   gap: 1rem;
 }
+.utility-bar .utility-contact { margin-inline-start: auto; }
 .utility-meta { display: flex; align-items: center; gap: 1rem; }
 .utility-meta span + span::before {
   content: '';
@@ -308,6 +309,34 @@ p:last-child { margin-bottom: 0; }
 .update-list strong { color: var(--navy-900); }
 
 .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.supporting-institutions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.supporting-institutions li {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 8.5rem;
+}
+.supporting-institutions img {
+  max-block-size: 6rem;
+  object-fit: contain;
+}
+/* The original IEEE artwork has white lettering and a transparent background. */
+.supporting-institutions img[src$="/ieee_logo.svg"] {
+  inline-size: 100%;
+  padding: .625rem;
+  background: var(--navy-950);
+  border-radius: var(--radius-sm);
+}
+.supporting-institutions img[src$="/future-industry-research-programme.jpeg"] {
+  max-block-size: 8.5rem;
+}
 .theme-card { display: flex; flex-direction: column; background: #fff; color: var(--ink-700); border: 1px solid var(--line); border-top: 5px solid var(--ieee-blue); padding: 1.45rem; min-height: 100%; box-shadow: var(--shadow-sm); }
 .theme-card.automation { border-top-color: var(--green-600); }
 .theme-card.mobile-systems { border-top-color: var(--orange-600); }
@@ -555,8 +584,9 @@ p:last-child { margin-bottom: 0; }
 .breakpoint-table tbody th { background: var(--surface-soft); font-weight: 700; color: var(--navy-900); white-space: nowrap; }
 
 @media (max-width: 960px) {
-  .utility-inner { align-items: start; padding-block: .5rem; }
+  .utility-inner { align-items: start; padding-block: .5rem; flex-wrap: wrap; gap: 0 1rem; }
   .utility-meta { display: none; }
+  .supporting-institutions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .masthead-inner { min-height: 92px; }
   .brand-mark { width: 210px; flex-basis: 210px; }
   .masthead-event { font-size: .86rem; }
@@ -576,6 +606,7 @@ p:last-child { margin-bottom: 0; }
 }
 
 @media (max-width: 760px) {
+  .supporting-institutions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .container { width: min(calc(100% - 1.4rem), var(--container)); }
   .masthead-inner { min-height: 78px; }
   .brand { gap: .75rem; }
