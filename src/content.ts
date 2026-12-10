@@ -23,7 +23,7 @@ export const scientificLeadership = [
   },
   {
     area: 'Connectivity',
-    role: 'General Co-Chair',
+    role: 'General Co-Chairs',
     name: 'Prof. Dr. Daniel Alves da Silva; Prof. Dr. Marouan Mizmizi',
   },
   {
@@ -43,7 +43,7 @@ export const scientificLeadership = [
   },
   {
     area: 'Mobile Systems',
-    role: 'General Co-Chair',
+    role: 'General Co-Chairs',
     name: 'Prof. Dr. Tao Huang; Prof. Dr. Shengheng Liu',
   },
 ];
