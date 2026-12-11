@@ -82,17 +82,15 @@ const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typ
           <p class="eyebrow">Technical Program Committee</p>
           <h2 id="tpc-heading">Technical Program Committee (TPC)</h2>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tpc-heading">
-            <table class="organization-table">
+            <table class="organization-table tpc-table">
               <thead>
                 <tr>
-                  <th scope="col">#</th>
                   <th scope="col">Name</th>
                 </tr>
               </thead>
               <tbody>
-                {technicalProgramCommittee.map((name, index) => (
+                {technicalProgramCommittee.map((name) => (
                   <tr>
-                    <th scope="row">{index + 1}</th>
                     <td>{name}</td>
                   </tr>
                 ))}

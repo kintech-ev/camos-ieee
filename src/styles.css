@@ -309,16 +309,22 @@ p:last-child { margin-bottom: 0; }
 .update-list strong { color: var(--navy-900); }
 
 .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.organizer-section { padding-block-end: 0; }
+.organizer-logo { width: min(13rem, 100%); height: auto; margin-inline: auto; }
 .supporting-institutions {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1.5rem;
+  --supporter-columns: 5;
+  --supporter-gap: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--supporter-gap);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .supporting-institutions li {
   display: grid;
+  flex: 0 0 calc((100% + var(--supporter-gap)) / var(--supporter-columns) - var(--supporter-gap));
   place-items: center;
   min-inline-size: 0;
   min-block-size: 8.5rem;
@@ -426,6 +432,7 @@ p:last-child { margin-bottom: 0; }
    keyboard or screen-reader users. Irrelevant on desktop, where the column is far
    wider than 340px. */
 .organization-table { width: 100%; min-width: 340px; border-collapse: collapse; border-top: 3px solid var(--navy-900); }
+.organization-table.tpc-table { min-width: 0; }
 .organization-table th, .organization-table td { border-bottom: 1px solid var(--line); padding: .6rem .8rem; text-align: left; vertical-align: middle; }
 /* Column headers keep the uppercase administrative treatment. */
 .organization-table thead th { background: var(--surface-soft); color: var(--navy-900); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: .04em; text-align: center; }
@@ -586,7 +593,7 @@ p:last-child { margin-bottom: 0; }
 @media (max-width: 960px) {
   .utility-inner { align-items: start; padding-block: .5rem; flex-wrap: wrap; gap: 0 1rem; }
   .utility-meta { display: none; }
-  .supporting-institutions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .supporting-institutions { --supporter-columns: 3; }
   .masthead-inner { min-height: 92px; }
   .brand-mark { width: 210px; flex-basis: 210px; }
   .masthead-event { font-size: .86rem; }
@@ -606,7 +613,7 @@ p:last-child { margin-bottom: 0; }
 }
 
 @media (max-width: 760px) {
-  .supporting-institutions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .supporting-institutions { --supporter-columns: 2; }
   .container { width: min(calc(100% - 1.4rem), var(--container)); }
   .masthead-inner { min-height: 78px; }
   .brand { gap: .75rem; }

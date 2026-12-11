@@ -2,8 +2,33 @@ const city = 'Split';
 const country = 'Croatia';
 const organizerUrl = 'https://www.kintech-ev.de/';
 
-export const specialSessionInvitation =
-  'Researchers interested in organizing a Special Session at CAMoS 2027 are invited to submit their proposals by email to';
+export const authorGuidelines = {
+  introduction: [
+    'Authors are invited to submit original research papers within the scientific scope of CAMoS 2027.',
+    'Manuscripts should be prepared using the standard IEEE conference paper format. Authors using LaTeX should select the conference mode of the IEEE template and follow the formatting instructions provided by IEEE.',
+    "Authors should preserve the template's formatting, including margins, fonts, column layout, headings and references, and remove all instructional placeholder text before submission.",
+  ],
+  templateDownloadLabel: 'Download IEEE Conference LaTeX Template (.zip)',
+  officialTemplatesLabel: 'Official IEEE Conference Templates and Authoring Instructions',
+  submission: 'Papers should be submitted through the CAMoS 2027 EasyChair platform:',
+};
+
+export const specialSessions = {
+  title: 'Call for Special Sessions',
+  introduction: 'CAMoS 2027 invites researchers and professionals to propose Special Sessions addressing emerging research topics related to Connectivity, Automation and Mobile Systems.',
+  requirementsLead: 'Special Session proposals should include:',
+  requirements: [
+    'Proposed session title;',
+    'Names, affiliations and contact details of the organizers;',
+    'Description, objectives and scientific scope of the session;',
+    'List of topics of interest;',
+    'Expected number of contributions, preferably five or more papers;',
+    'Preliminary list of expected contributions, if available;',
+    'Short biographies of the organizers.',
+  ],
+  submission: 'Proposals should be submitted by email to:',
+  review: 'All papers submitted to Special Sessions will be subject to the conference peer-review process.',
+};
 
 export const earlyBirdNotice = {
   title: 'Secure your Super Early Bird rate',
@@ -25,6 +50,7 @@ export const conference = {
   format: 'Hybrid conference',
   formatShort: 'Hybrid',
   organizer: 'KINTECH',
+  organizerLogoPath: '/assets/kintech.png',
   organizerUrl,
   contactEmail: 'camos@kintech-ev.de',
   submissionUrl: 'https://easychair.org/cfp/camos2027',
@@ -36,7 +62,6 @@ export const conference = {
 export const supportingInstitutions = [
   { name: 'IEEE', file: 'ieee_logo.svg' },
   { name: 'IEEE Croatia Section', file: 'ieee-croatia.jpg' },
-  { name: 'KINTECH', file: 'kintech.png' },
   { name: 'Universidade Federal do Ceará (UFC)', file: 'ufc.png' },
   { name: 'Halmstad University', file: 'halmstad-university.svg' },
   { name: 'Future Industry Research Programme (FIRP)', file: 'future-industry-research-programme.jpeg' },
@@ -280,7 +305,9 @@ export const formatDeadline = (isoDate: string): string =>
 export const statusFacts = {
   submissionPortal: 'EasyChair CFP available',
   venue: 'Final venue under local verification',
-  review: 'Rolling review / notification planned',
+  reviewLabel: 'Rolling review and notification',
+  reviewProcess: 'CAMoS 2027 adopts a rolling review and notification process.',
+  reviewEstimate: 'Authors can expect to receive a decision approximately one month after submission.',
   publicationTitle: 'IEEE Xplore Publication',
   publication:
     'Accepted papers will be submitted for inclusion in IEEE Xplore, subject to meeting IEEE Xplore’s scope and quality requirements.',
@@ -304,9 +331,9 @@ export const importantUpdates = [
     requiresTemplate: true,
   },
   {
-    date: 'Planning phase',
-    title: 'Rolling review and notification',
-    body: 'Submissions are planned to be evaluated continuously, with decisions communicated as reviews are completed.',
+    date: 'Confirmed',
+    title: statusFacts.reviewLabel,
+    body: `${statusFacts.reviewProcess} ${statusFacts.reviewEstimate}`,
   },
   {
     date: 'Available',

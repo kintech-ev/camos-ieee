@@ -3,7 +3,7 @@ import BaseLayout from '../components/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import SidebarPanel from '../components/SidebarPanel.astro';
 import { getAuthorTemplateUrl } from '../author-template.mjs';
-import { authorResources, conference, scopeGroups, submissionCategories, specialSessionInvitation, statusFacts } from '../content';
+import { authorGuidelines, authorResources, conference, scopeGroups, specialSessions, statusFacts, submissionCategories } from '../content';
 import { withBase } from '../paths';
 
 const templateUrl = getAuthorTemplateUrl();
@@ -40,7 +40,7 @@ const templateUrl = getAuthorTemplateUrl();
         <div class="notice warning">
           <strong>Submission calendar is not yet final</strong>
           <p>
-            {conference.shortName} is planned around rolling review and notification. The <a href={conference.submissionUrl}>EasyChair CFP</a> is available; formal cut-off dates, page limits and camera-ready instructions are not yet confirmed.
+            {statusFacts.reviewProcess} The <a href={conference.submissionUrl}>EasyChair CFP</a> is available; formal cut-off dates, page limits and camera-ready instructions are not yet confirmed.
           </p>
         </div>
 
@@ -59,13 +59,33 @@ const templateUrl = getAuthorTemplateUrl();
 
         <section class="content-block" aria-labelledby="author-guidelines">
           <h2 id="author-guidelines" tabindex="-1">Author Guidelines</h2>
-          <p>Detailed guidance on manuscript preparation and submission will be announced here.</p>
+          {authorGuidelines.introduction.map((paragraph) => <p>{paragraph}</p>)}
+
+          <h3>Paper Templates</h3>
+          <ul>
+            {templateUrl && <li><a href={templateUrl} download>{authorGuidelines.templateDownloadLabel}</a></li>}
+            <li><a href={authorResources.ieeeTemplatesUrl}>{authorGuidelines.officialTemplatesLabel}</a></li>
+          </ul>
+
+          <h3>Paper Submission</h3>
+          <p>{authorGuidelines.submission}</p>
+          <p><a href={conference.submissionUrl}>{conference.submissionUrl}</a></p>
+
+          <h3>Review and Notification</h3>
+          <p>{statusFacts.reviewProcess} {statusFacts.reviewEstimate}</p>
+
+          <h3>Publication</h3>
+          <p>{statusFacts.publication}</p>
         </section>
 
         <section class="content-block" aria-labelledby="special-sessions">
-          <h2 id="special-sessions" tabindex="-1">Special Sessions</h2>
-          <p>Details about special sessions and how to take part will be announced here.</p>
-          <p>{specialSessionInvitation} <a href={`mailto:${conference.contactEmail}`}>{conference.contactEmail}</a>.</p>
+          <h2 id="special-sessions" tabindex="-1">{specialSessions.title}</h2>
+          <p>{specialSessions.introduction}</p>
+          <p>{specialSessions.requirementsLead}</p>
+          <ul>{specialSessions.requirements.map((item) => <li>{item}</li>)}</ul>
+          <p>{specialSessions.submission}</p>
+          <p><a href={`mailto:${conference.contactEmail}`}>{conference.contactEmail}</a></p>
+          <p>{specialSessions.review}</p>
         </section>
 
         <div class="content-block">
@@ -83,7 +103,7 @@ const templateUrl = getAuthorTemplateUrl();
 
         <section class="content-block" aria-labelledby="review-and-publication">
           <h2 id="review-and-publication" tabindex="-1">Review and publication</h2>
-          <p>{statusFacts.review}. Submitted work is expected to undergo peer review appropriate to its category.</p>
+          <p>{statusFacts.reviewProcess} Submitted work is expected to undergo peer review appropriate to its category.</p>
           <p>{statusFacts.publication}</p>
           <p>{statusFacts.awards}</p>
           <p>{statusFacts.journal}</p>
@@ -98,7 +118,7 @@ const templateUrl = getAuthorTemplateUrl();
               <tr><th scope="row">Conference</th><td>{conference.dates}</td></tr>
               <tr><th scope="row">Location</th><td>{conference.city}, {conference.country}</td></tr>
               <tr><th scope="row">Format</th><td>{conference.format}</td></tr>
-              <tr><th scope="row">Review</th><td>Rolling review planned</td></tr>
+              <tr><th scope="row">Review</th><td>{statusFacts.reviewLabel}</td></tr>
               <tr><th scope="row">Submission</th><td><a href={conference.submissionUrl}>{statusFacts.submissionPortal}</a></td></tr>
             </tbody>
           </table>
@@ -107,7 +127,7 @@ const templateUrl = getAuthorTemplateUrl();
           <ul>
             <li><a href={conference.submissionUrl}>Paper submissions (EasyChair CFP) <span aria-hidden="true">→</span></a></li>
             <li><a href="#author-guidelines">Author Guidelines</a></li>
-            <li><a href="#special-sessions">Special Sessions</a></li>
+            <li><a href="#special-sessions">{specialSessions.title}</a></li>
             {templateUrl && <li><a href={templateUrl} download>IEEE Conference LaTeX template (ZIP)</a></li>}
             <li><a href={authorResources.ieeeTemplatesUrl}>Official IEEE conference templates</a></li>
             <li><a href={withBase('/organization')}>Conference organization <span aria-hidden="true">→</span></a></li>

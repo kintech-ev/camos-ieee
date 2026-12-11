@@ -15,7 +15,8 @@ export {
   formatFee,
   formatDeadline,
   statusFacts,
-  specialSessionInvitation,
+  authorGuidelines,
+  specialSessions,
   earlyBirdNotice,
 } from './content-strings';
 
