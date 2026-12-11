@@ -38,6 +38,13 @@ Organization SHALL list Technical Program Committee members in a single Name col
 - **WHEN** a visitor opens Organization on desktop or mobile
 - **THEN** the table fits its container and shows every member in the existing order with the original names and honors
 
+### Requirement: Special Session Chair appointment
+Organization SHALL list Dr. Kevin Herman Muraro Gularte as Special Session Chair and retain his Registration Chair appointment.
+
+#### Scenario: Visitor checks the operational roles
+- **WHEN** a visitor opens Organization on desktop or mobile
+- **THEN** the Administrative and operational roles table shows Dr. Kevin Herman Muraro Gularte once as Registration Chair and once as Special Session Chair, in consecutive rows in that order
+
 ### Requirement: Scientific themes sentence punctuation
 Home SHALL use commas around the names of the three scientific themes in the introductory sentence.
 

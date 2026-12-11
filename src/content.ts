@@ -75,6 +75,10 @@ export const operationalRoles = [
     name: 'Dr. Kevin Herman Muraro Gularte',
   },
   {
+    role: 'Special Session Chair',
+    name: 'Dr. Kevin Herman Muraro Gularte',
+  },
+  {
     role: 'Publicity Chair',
     name: 'To be appointed',
   },

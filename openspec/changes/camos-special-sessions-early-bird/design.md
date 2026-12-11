@@ -9,3 +9,5 @@ Keep the organizer logo with the organizer's conference data. Reuse the original
 Keep both existing Call for Papers fragment identifiers. Reuse the sanitized ZIP availability check for its two links, the shared IEEE template and submission URLs, and the existing publication statement and email.
 
 Reuse a single rolling review label, process statement and decision estimate. Kevin confirmed the process and requested that the timing remain an estimate. Keep the separate caveats about unconfirmed operational dates and author requirements.
+
+Place the Special Session Chair entry immediately after Registration Chair in the shared operational roles data. Render both appointments through the existing Administrative and operational roles table.
