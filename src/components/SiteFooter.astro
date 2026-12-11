@@ -1,5 +1,5 @@
 ---
-import { conference, navigation } from '../content';
+import { conference, navigation, statusFacts } from '../content';
 import { withBase } from '../paths';
 ---
 <footer class="site-footer">
@@ -29,7 +29,7 @@ import { withBase } from '../paths';
       <h2 class="footer-title">Status</h2>
       <ul class="footer-links footer-static">
         <li><a href={conference.submissionUrl}>Paper submissions (EasyChair CFP)</a></li>
-        <li>Rolling review planned</li>
+        <li>{statusFacts.reviewLabel}</li>
         <li><a href={withBase('/call-for-papers#review-and-publication')}>IEEE Xplore submission</a></li>
       </ul>
     </div>

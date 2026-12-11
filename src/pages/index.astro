@@ -38,14 +38,14 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
             {conference.summary} The conference is organized and promoted by {conference.organizer} and is planned as a {conference.formatShort.toLowerCase()} event in {conference.location}, {conference.dates}.
           </p>
           <p>
-            CAMoS is structured around three scientific themes—Connectivity, Automation and Mobile Systems—while also welcoming work at their intersections, including digital twins, cyber-physical systems, intelligent transportation, 5G/6G, V2X, autonomous systems, distributed intelligence, AI, security, sustainability and emerging connected applications.
+            CAMoS is structured around three scientific themes, Connectivity, Automation and Mobile Systems, while also welcoming work at their intersections, including digital twins, cyber-physical systems, intelligent transportation, 5G/6G, V2X, autonomous systems, distributed intelligence, AI, security, sustainability and emerging connected applications.
           </p>
         </div>
 
         <div class="notice success">
-          <strong>Rolling review and notification</strong>
+          <strong>{statusFacts.reviewLabel}</strong>
           <p>
-            CAMoS 2027 plans to use a continuous review and notification process so that submitted work can be assessed in a timely manner and decisions can be communicated as reviews are completed.
+            {statusFacts.reviewProcess} {statusFacts.reviewEstimate}
           </p>
         </div>
 
@@ -119,8 +119,8 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
       <div class="theme-grid">
         <div class="theme-card">
           <span class="theme-number">Review</span>
-          <h3>Rolling notification</h3>
-          <p>{statusFacts.review}. Exact operational dates and service-level targets are not yet confirmed.</p>
+          <h3>{statusFacts.reviewLabel}</h3>
+          <p>{statusFacts.reviewProcess} Exact operational dates are not yet confirmed.</p>
         </div>
         <div class="theme-card">
           <span class="theme-number">Publication</span>
@@ -154,6 +154,15 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
           </article>
         ))}
       </div>
+    </div>
+  </section>
+
+  <section class="section organizer-section" aria-labelledby="organizer">
+    <div class="container">
+      <div class="section-heading">
+        <h2 id="organizer">Organizer</h2>
+      </div>
+      <img class="organizer-logo" src={withBase(conference.organizerLogoPath)} alt={conference.organizer} width="2172" height="724" loading="lazy" decoding="async" />
     </div>
   </section>
 

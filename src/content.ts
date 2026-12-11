@@ -15,6 +15,9 @@ export {
   formatFee,
   formatDeadline,
   statusFacts,
+  authorGuidelines,
+  specialSessions,
+  earlyBirdNotice,
 } from './content-strings';
 
 export const scientificLeadership = [
@@ -69,6 +72,10 @@ export const operationalRoles = [
   },
   {
     role: 'Registration Chair',
+    name: 'Dr. Kevin Herman Muraro Gularte',
+  },
+  {
+    role: 'Special Session Chair',
     name: 'Dr. Kevin Herman Muraro Gularte',
   },
   {
