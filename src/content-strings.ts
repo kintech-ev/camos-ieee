@@ -65,6 +65,7 @@ export const supportingInstitutions = [
   { name: 'Universidade Federal do Ceará (UFC)', file: 'ufc.png' },
   { name: 'Halmstad University', file: 'halmstad-university.svg' },
   { name: 'Future Industry Research Programme (FIRP)', file: 'future-industry-research-programme.jpeg' },
+  { name: 'Politecnico di Milano', file: 'politecnico-di-milano.png' },
 ];
 
 export const authorResources = {

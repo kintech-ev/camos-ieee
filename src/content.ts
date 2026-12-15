@@ -71,11 +71,7 @@ export const operationalRoles = [
     name: 'Antonio Santos da Silva',
   },
   {
-    role: 'Registration Chair',
-    name: 'Dr. Kevin Herman Muraro Gularte',
-  },
-  {
-    role: 'Special Session Chair',
+    role: 'Registration and Special Session Chair',
     name: 'Dr. Kevin Herman Muraro Gularte',
   },
   {
