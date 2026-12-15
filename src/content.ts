@@ -84,7 +84,11 @@ export const operationalRoles = [
   },
   {
     role: 'International Liaison Chair',
-    name: 'To be appointed',
+    name: 'Markus Gardill',
+  },
+  {
+    role: 'Liaison Chair for Latin America',
+    name: 'Prof. Dante Augusto Couto Barone',
   },
 ];
 
