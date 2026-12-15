@@ -84,7 +84,7 @@ export const operationalRoles = [
   },
   {
     role: 'International Liaison Chair',
-    name: 'Markus Gardill',
+    name: 'Prof. Dr.-Ing. Markus Gardill',
   },
   {
     role: 'Liaison Chair for Latin America',
