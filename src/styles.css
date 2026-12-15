@@ -312,7 +312,7 @@ p:last-child { margin-bottom: 0; }
 .organizer-section { padding-block-end: 0; }
 .organizer-logo { width: min(13rem, 100%); height: auto; margin-inline: auto; }
 .supporting-institutions {
-  --supporter-columns: 5;
+  --supporter-columns: 3;
   --supporter-gap: 1.5rem;
   display: flex;
   flex-wrap: wrap;
