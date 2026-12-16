@@ -4,11 +4,13 @@ Organization currently separates scientific and operational leadership, making t
 
 ## What Changes
 
-- Combine the leadership and operational tables under `Scientific, Administrative and Operational Roles`, with Role, Person and Area columns.
+- Combine the leadership and operational tables under `Scientific, Administrative and Operational Roles`, with Role and Person columns.
+- Include each scientific area in its leadership role label, retaining the approved shared area data for other consumers.
 - Present General Chairs, General Co-Chairs, the Cross-Chair and then operational roles, using the approved roster in `src/content.ts`.
-- Add the approved appointments and retain the vacant general Publicity Chair.
+- Remove Olga's Lecturer title, add the Women in Engineering Chair and Honorary Chairs, remove the vacant general Publicity Chair and the superseded TPC notice.
+- Publish the confirmed Radisson Blu Resort & Spa, Split venue and address on Venue & Registration.
 - Keep the TPC in its independent, unnumbered Name table and add the approved member once.
-- Preserve keyboard-accessible scrolling and readable text on narrow screens.
+- Keep the two-column table readable on narrow screens without horizontal scrolling at the reviewed mobile widths.
 
 ## Capabilities
 

@@ -22,6 +22,11 @@ export {
 
 export const scientificLeadership = [
   {
+    area: 'All Areas',
+    role: 'Honorary Chairs',
+    name: 'Prof. Dr. Ricardo Zelenovsky; Prof. Dr. Rafael Timóteo de Sousa Jr.',
+  },
+  {
     area: 'Connectivity',
     role: 'General Chair',
     name: 'Prof. Dr.-Ing. João Paulo Javidi da Costa',
@@ -54,11 +59,11 @@ export const scientificLeadership = [
   {
     area: 'All Areas',
     role: 'Cross-Chair in Cybersecurity',
-    name: 'Lecturer Olga Torstensson',
+    name: 'Olga Torstensson',
   },
 ];
 
-const priscilaDePaulaSilva = 'Priscila de Paula Silva';
+const priscilaDePaulaSilva = 'Prof. Priscila de Paula Silva';
 
 export const operationalRoles = [
   {
@@ -82,8 +87,8 @@ export const operationalRoles = [
     name: 'Dr. Kevin Herman Muraro Gularte',
   },
   {
-    role: 'Publicity Chair',
-    name: 'To be appointed',
+    role: 'Women in Engineering Chair',
+    name: 'Dr. Elena Javidi da Costa',
   },
   {
     role: 'Publicity Chair for North America',
@@ -95,7 +100,7 @@ export const operationalRoles = [
   },
   {
     role: 'Liaison Chair for Latin America',
-    name: 'Prof. Dante Augusto Couto Barone',
+    name: 'Prof. Dr. Dante Augusto Couto Barone',
   },
 ];
 

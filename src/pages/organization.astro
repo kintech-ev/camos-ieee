@@ -6,12 +6,23 @@ import { scientificLeadership, operationalRoles, technicalProgramCommittee, them
 import { withBase } from '../paths';
 
 const orderedLeadership = [
+  ...scientificLeadership.filter(({ role }) => role === 'Honorary Chairs'),
   ...scientificLeadership.filter(({ role }) => role === 'General Chair'),
   ...scientificLeadership.filter(({ role }) => role.startsWith('General Co-Chair')),
   ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair')),
 ];
 const organizationRoles = [
-  ...orderedLeadership,
+  ...orderedLeadership.map((item) => ({
+    ...item,
+    role:
+      item.role === 'General Chair'
+        ? `${item.role} of ${item.area}`
+        : item.role.startsWith('General Co-Chair')
+          ? `${item.role} of ${item.area}`
+          : item.role === 'Cross-Chair in Cybersecurity'
+            ? item.role
+            : item.role,
+  })),
   ...operationalRoles.map((item) => ({ ...item, area: '—' })),
 ];
 ---
@@ -28,19 +39,12 @@ const organizationRoles = [
       <div>
         <section class="organization-section">
           <h2 id="organization-roles-heading">Scientific, Administrative and Operational Roles</h2>
-          <div class="table-scroll roles-table-scroll" tabindex="0" role="region" aria-labelledby="organization-roles-heading" aria-describedby="roles-scroll-hint">
-            <p class="roles-scroll-hint" id="roles-scroll-hint">Swipe horizontally to view all columns.</p>
+          <div class="table-scroll roles-table-scroll" tabindex="0" role="region" aria-labelledby="organization-roles-heading">
             <table class="organization-table unified-roles-table">
-              <colgroup>
-                <col class="role-column" />
-                <col class="person-column" />
-                <col class="area-column" />
-              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Role</th>
                   <th scope="col">Person</th>
-                  <th scope="col">Area</th>
                 </tr>
               </thead>
               <tbody>
@@ -48,7 +52,6 @@ const organizationRoles = [
                   <tr>
                     <th scope="row">{item.role}</th>
                     <td>{item.name.replace(/; /g, '\n')}</td>
-                    <td>{item.area}</td>
                   </tr>
                 ))}
               </tbody>
@@ -57,7 +60,6 @@ const organizationRoles = [
         </section>
 
         <section class="organization-section">
-          <p class="eyebrow">Technical Program Committee</p>
           <h2 id="tpc-heading">Technical Program Committee (TPC)</h2>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tpc-heading">
             <table class="organization-table tpc-table">
@@ -77,10 +79,6 @@ const organizationRoles = [
           </div>
         </section>
 
-        <div class="notice" style="margin-top:2rem">
-          <strong>Appointments still in progress</strong>
-          <p>Additional functions and Co-Chairs may be created or appointed as scientific, administrative and operational needs evolve. Planned appointments become final only after the respective person confirms acceptance.</p>
-        </div>
       </div>
 
       <div class="sidebar-stack">
