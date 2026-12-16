@@ -23,6 +23,7 @@ export {
 const priscilaDePaulaSilva = 'Prof. Priscila de Paula Silva';
 const alexandreDosSantosRoque = 'Dr. Alexandre dos Santos Roque';
 const alfinHikmaturokhman = 'Dr. Alfin Hikmaturokhman';
+const charlesSteinmetz = 'Dr. Charles Steinmetz';
 
 export const scientificLeadership = [
   {
@@ -127,4 +128,5 @@ export const technicalProgramCommittee = [
   priscilaDePaulaSilva,
   alexandreDosSantosRoque,
   alfinHikmaturokhman,
+  charlesSteinmetz,
 ];
