@@ -6,7 +6,6 @@ import { scientificLeadership, operationalRoles, technicalProgramCommittee, them
 import { withBase } from '../paths';
 
 const orderedLeadership = [
-  ...scientificLeadership.filter(({ role }) => role === 'Honorary Chairs'),
   ...scientificLeadership.filter(({ role }) => role === 'General Chair'),
   ...scientificLeadership.filter(({ role }) => role.startsWith('General Co-Chair')),
   ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair')),
@@ -24,6 +23,7 @@ const organizationRoles = [
             : item.role,
   })),
   ...operationalRoles.map((item) => ({ ...item, area: '—' })),
+  ...scientificLeadership.filter(({ role }) => role === 'Honorary Chairs'),
 ];
 ---
 <BaseLayout title="Organization" active="/organization">
