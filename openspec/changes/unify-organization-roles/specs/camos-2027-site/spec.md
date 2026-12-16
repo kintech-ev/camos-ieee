@@ -9,7 +9,7 @@ Organization SHALL present scientific, administrative and operational roles in o
 - **AND** operational role labels do not gain an unassigned scientific area
 
 ### Requirement: Cross-area and regional appointments
-Organization SHALL include the approved cybersecurity Cross-Chair and North America publicity appointment from the conference content source, display Olga Torstensson without the Lecturer title, add the Women in Engineering Chair, display Priscila de Paula Silva with the confirmed `Prof.` title in both the regional publicity role and TPC, add Dr. Alfin Hikmaturokhman as Liaison Chair for South Asia, group Dr. Alexandre dos Santos Roque with Dr. Rui Fan as General Co-Chairs of Automation, omit the vacant general Publicity Chair and appointment notice, and place Honorary Chairs as the final row before the independent TPC section.
+Organization SHALL include the approved cybersecurity Cross-Chair and North America publicity appointment from the conference content source, display Olga Torstensson without the Lecturer title, add the Women in Engineering Chair, display Priscila de Paula Silva with the confirmed `Prof.` title in both the regional publicity role and TPC, add Dr. Alfin Hikmaturokhman as Liaison Chair for South Asia, group Dr. Alexandre dos Santos Roque with Dr. Rui Fan as General Co-Chairs of Automation, add Olaf Krause as Industry Chair of Connectivity before the cybersecurity Cross-Chair without adding him to the TPC, omit the vacant general Publicity Chair and appointment notice, and place Honorary Chairs as the final row before the independent TPC section.
 
 #### Scenario: Visitor reviews appointments
 - **WHEN** the unified table is displayed

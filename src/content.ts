@@ -61,6 +61,11 @@ export const scientificLeadership = [
     name: 'Prof. Dr. Tao Huang; Prof. Dr. Shengheng Liu',
   },
   {
+    area: 'Connectivity',
+    role: 'Industry Chair of Connectivity',
+    name: 'Olaf Krause',
+  },
+  {
     area: 'All Areas',
     role: 'Cross-Chair in Cybersecurity',
     name: 'Olga Torstensson',
