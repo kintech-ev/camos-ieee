@@ -51,7 +51,14 @@ export const scientificLeadership = [
     role: 'General Co-Chairs',
     name: 'Prof. Dr. Tao Huang; Prof. Dr. Shengheng Liu',
   },
+  {
+    area: 'All Areas',
+    role: 'Cross-Chair in Cybersecurity',
+    name: 'Lecturer Olga Torstensson',
+  },
 ];
+
+const priscilaDePaulaSilva = 'Priscila de Paula Silva';
 
 export const operationalRoles = [
   {
@@ -79,6 +86,10 @@ export const operationalRoles = [
     name: 'To be appointed',
   },
   {
+    role: 'Publicity Chair for North America',
+    name: priscilaDePaulaSilva,
+  },
+  {
     role: 'International Liaison Chair',
     name: 'Prof. Dr.-Ing. Markus Gardill',
   },
@@ -97,4 +108,5 @@ export const technicalProgramCommittee = [
   'Prof. Dr. Juliano Melquiades Vianello',
   'Prof. Dr. Juliano Zaiden Benvindo',
   'Prof. Dr. Sebastien Roland Marie Joseph Rondineau',
+  priscilaDePaulaSilva,
 ];

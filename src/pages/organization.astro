@@ -5,12 +5,15 @@ import SidebarPanel from '../components/SidebarPanel.astro';
 import { scientificLeadership, operationalRoles, technicalProgramCommittee, themes } from '../content';
 import { withBase } from '../paths';
 
-const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typeof scientificLeadership }[]>((groups, person) => {
-  const group = groups.find((entry) => entry.area === person.area);
-  if (group) group.people.push(person);
-  else groups.push({ area: person.area, people: [person] });
-  return groups;
-}, []);
+const orderedLeadership = [
+  ...scientificLeadership.filter(({ role }) => role === 'General Chair'),
+  ...scientificLeadership.filter(({ role }) => role.startsWith('General Co-Chair')),
+  ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair')),
+];
+const organizationRoles = [
+  ...orderedLeadership,
+  ...operationalRoles.map((item) => ({ ...item, area: '—' })),
+];
 ---
 <BaseLayout title="Organization" active="/organization">
   <PageHero
@@ -24,53 +27,28 @@ const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typ
     <div class="container content-with-sidebar">
       <div>
         <section class="organization-section">
-          <p class="eyebrow">Scientific direction</p>
-          <h2 id="general-chairs-heading">General Chairs and Co-Chairs</h2>
-          <p class="readable">The scientific leadership is organized around the three central CAMoS themes, each led by a General Chair.</p>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="general-chairs-heading">
-            <table class="organization-table">
-              <thead>
-                <tr>
-                  <th scope="col">Area</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Name</th>
-                </tr>
-              </thead>
-              <tbody>
-                {leadershipGroups.map((group) =>
-                  group.people.map((person, index) => (
-                    <tr>
-                      {index === 0 && (
-                        <th scope="row" rowspan={group.people.length} class="organization-area">
-                          {group.area}
-                        </th>
-                      )}
-                      <td>{person.role}</td>
-                      <td>{person.name.replace(/; /g, '\n')}</td>
-                    </tr>
-                  )),
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="organization-section">
-          <p class="eyebrow">Conference operations</p>
-          <h2 id="operational-roles-heading">Administrative and operational roles</h2>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="operational-roles-heading">
-            <table class="organization-table">
+          <h2 id="organization-roles-heading">Scientific, Administrative and Operational Roles</h2>
+          <div class="table-scroll roles-table-scroll" tabindex="0" role="region" aria-labelledby="organization-roles-heading" aria-describedby="roles-scroll-hint">
+            <p class="roles-scroll-hint" id="roles-scroll-hint">Swipe horizontally to view all columns.</p>
+            <table class="organization-table unified-roles-table">
+              <colgroup>
+                <col class="role-column" />
+                <col class="person-column" />
+                <col class="area-column" />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Role</th>
                   <th scope="col">Person</th>
+                  <th scope="col">Area</th>
                 </tr>
               </thead>
               <tbody>
-                {operationalRoles.map((item) => (
+                {organizationRoles.map((item) => (
                   <tr>
                     <th scope="row">{item.role}</th>
                     <td>{item.name.replace(/; /g, '\n')}</td>
+                    <td>{item.area}</td>
                   </tr>
                 ))}
               </tbody>
