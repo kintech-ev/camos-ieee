@@ -433,19 +433,14 @@ p:last-child { margin-bottom: 0; }
    wider than 340px. */
 .organization-table { width: 100%; min-width: 340px; border-collapse: collapse; border-top: 3px solid var(--navy-900); }
 .organization-table.tpc-table { min-width: 0; }
-.unified-roles-table { min-width: 560px; }
+.unified-roles-table { min-width: 0; }
 .unified-roles-table th, .unified-roles-table td { overflow-wrap: break-word; }
-.unified-roles-table td:last-child, .unified-roles-table thead th:last-child { min-width: 8rem; }
-.roles-table-scroll { container-type: inline-size; container-name: roles-table; }
-.roles-scroll-hint { display: none; }
-@container roles-table (max-width: 559px) {
-  .roles-scroll-hint { display: block; margin: 0 0 .5rem; color: var(--ink-500); font-size: var(--text-sm); }
-}
-@media (max-width: 760px) {
-  .unified-roles-table { table-layout: fixed; }
-  .unified-roles-table .role-column { width: 35%; }
-  .unified-roles-table .person-column { width: 41%; }
-  .unified-roles-table .area-column { width: 24%; }
+.unified-roles-table { table-layout: fixed; }
+.unified-roles-table th:first-child { width: 46%; }
+.unified-roles-table td { width: 54%; }
+@media (min-width: 761px) {
+  .unified-roles-table { table-layout: auto; }
+  .unified-roles-table th:first-child, .unified-roles-table td { width: auto; }
 }
 .organization-table th, .organization-table td { border-bottom: 1px solid var(--line); padding: .6rem .8rem; text-align: left; vertical-align: middle; }
 /* Column headers keep the uppercase administrative treatment. */

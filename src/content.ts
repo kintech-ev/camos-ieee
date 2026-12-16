@@ -20,7 +20,16 @@ export {
   earlyBirdNotice,
 } from './content-strings';
 
+const priscilaDePaulaSilva = 'Prof. Priscila de Paula Silva';
+const alexandreDosSantosRoque = 'Dr. Alexandre dos Santos Roque';
+const alfinHikmaturokhman = 'Dr. Alfin Hikmaturokhman';
+
 export const scientificLeadership = [
+  {
+    area: 'All Areas',
+    role: 'Honorary Chairs',
+    name: 'Prof. Dr. Ricardo Zelenovsky; Prof. Dr. Rafael Timóteo de Sousa Jr.',
+  },
   {
     area: 'Connectivity',
     role: 'General Chair',
@@ -38,8 +47,8 @@ export const scientificLeadership = [
   },
   {
     area: 'Automation',
-    role: 'General Co-Chair',
-    name: 'Dr. Rui Fan',
+    role: 'General Co-Chairs',
+    name: `Dr. Rui Fan; ${alexandreDosSantosRoque}`,
   },
   {
     area: 'Mobile Systems',
@@ -52,13 +61,16 @@ export const scientificLeadership = [
     name: 'Prof. Dr. Tao Huang; Prof. Dr. Shengheng Liu',
   },
   {
+    area: 'Connectivity',
+    role: 'Industry Chair of Connectivity',
+    name: 'Olaf Krause',
+  },
+  {
     area: 'All Areas',
     role: 'Cross-Chair in Cybersecurity',
-    name: 'Lecturer Olga Torstensson',
+    name: 'Olga Torstensson',
   },
 ];
-
-const priscilaDePaulaSilva = 'Priscila de Paula Silva';
 
 export const operationalRoles = [
   {
@@ -82,8 +94,8 @@ export const operationalRoles = [
     name: 'Dr. Kevin Herman Muraro Gularte',
   },
   {
-    role: 'Publicity Chair',
-    name: 'To be appointed',
+    role: 'Women in Engineering Chair',
+    name: 'Dr. Elena Javidi da Costa',
   },
   {
     role: 'Publicity Chair for North America',
@@ -95,7 +107,11 @@ export const operationalRoles = [
   },
   {
     role: 'Liaison Chair for Latin America',
-    name: 'Prof. Dante Augusto Couto Barone',
+    name: 'Prof. Dr. Dante Augusto Couto Barone',
+  },
+  {
+    role: 'Liaison Chair for South Asia',
+    name: alfinHikmaturokhman,
   },
 ];
 
@@ -109,4 +125,6 @@ export const technicalProgramCommittee = [
   'Prof. Dr. Juliano Zaiden Benvindo',
   'Prof. Dr. Sebastien Roland Marie Joseph Rondineau',
   priscilaDePaulaSilva,
+  alexandreDosSantosRoque,
+  alfinHikmaturokhman,
 ];

@@ -126,9 +126,11 @@ import { withBase } from '../paths';
           </p>
         </div>
 
-        <div class="notice warning">
-          <strong>Final venue not yet published</strong>
-          <p>{statusFacts.venue}. The website will publish the official venue, travel information and accommodation guidance after local verification is complete.</p>
+        <div class="content-block">
+          <p class="eyebrow">Venue</p>
+          <h2>Radisson Blu Resort &amp; Spa, {conference.city}</h2>
+          <address>Put Trstenika 19, 21000 {conference.city}, {conference.country}</address>
+          <p><a href="https://www.radissonhotels.com/en-us/hotels/radisson-blu-resort-split-spa" rel="noopener noreferrer">Official hotel website</a></p>
         </div>
 
         <div class="content-block">
@@ -155,7 +157,7 @@ import { withBase } from '../paths';
               <tr><th scope="row">City</th><td>{conference.city}</td></tr>
               <tr><th scope="row">Country</th><td>{conference.country}</td></tr>
               <tr><th scope="row">Format</th><td>{conference.format}</td></tr>
-              <tr><th scope="row">Venue</th><td>To be announced</td></tr>
+              <tr><th scope="row">Venue</th><td>Radisson Blu Resort &amp; Spa, {conference.city}</td></tr>
             </tbody>
           </table>
         </SidebarPanel>
