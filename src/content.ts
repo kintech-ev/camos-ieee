@@ -20,6 +20,10 @@ export {
   earlyBirdNotice,
 } from './content-strings';
 
+const priscilaDePaulaSilva = 'Prof. Priscila de Paula Silva';
+const alexandreDosSantosRoque = 'Dr. Alexandre dos Santos Roque';
+const alfinHikmaturokhman = 'Dr. Alfin Hikmaturokhman';
+
 export const scientificLeadership = [
   {
     area: 'All Areas',
@@ -43,8 +47,8 @@ export const scientificLeadership = [
   },
   {
     area: 'Automation',
-    role: 'General Co-Chair',
-    name: 'Dr. Rui Fan',
+    role: 'General Co-Chairs',
+    name: `Dr. Rui Fan; ${alexandreDosSantosRoque}`,
   },
   {
     area: 'Mobile Systems',
@@ -62,8 +66,6 @@ export const scientificLeadership = [
     name: 'Olga Torstensson',
   },
 ];
-
-const priscilaDePaulaSilva = 'Prof. Priscila de Paula Silva';
 
 export const operationalRoles = [
   {
@@ -102,6 +104,10 @@ export const operationalRoles = [
     role: 'Liaison Chair for Latin America',
     name: 'Prof. Dr. Dante Augusto Couto Barone',
   },
+  {
+    role: 'Liaison Chair for South Asia',
+    name: alfinHikmaturokhman,
+  },
 ];
 
 export const technicalProgramCommittee = [
@@ -114,4 +120,6 @@ export const technicalProgramCommittee = [
   'Prof. Dr. Juliano Zaiden Benvindo',
   'Prof. Dr. Sebastien Roland Marie Joseph Rondineau',
   priscilaDePaulaSilva,
+  alexandreDosSantosRoque,
+  alfinHikmaturokhman,
 ];
