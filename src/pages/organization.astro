@@ -8,6 +8,7 @@ import { withBase } from '../paths';
 const orderedLeadership = [
   ...scientificLeadership.filter(({ role }) => role === 'General Chair'),
   ...scientificLeadership.filter(({ role }) => role.startsWith('General Co-Chair')),
+  ...scientificLeadership.filter(({ role }) => role === 'Industry Chair of Connectivity'),
   ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair')),
 ];
 const organizationRoles = [
