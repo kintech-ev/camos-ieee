@@ -51,7 +51,7 @@ const excludeInternalRoutes = () => ({
 const workersBuild = process.env.WORKERS_CI === '1';
 const site =
   process.env.PUBLIC_SITE_URL ||
-  (workersBuild ? undefined : 'https://kintech-ev.github.io');
+  (workersBuild ? undefined : 'https://camos.ieee.org');
 if (workersBuild && !process.env.PUBLIC_SITE_URL) {
   console.warn(
     '[build] PUBLIC_SITE_URL is not set in Workers Builds, so canonical and Open Graph URLs are omitted. Set it under Settings > Build > Build variables to the public Worker URL.',
@@ -84,7 +84,7 @@ export default defineConfig({
   site,
   // Internal links go through `src/paths.ts`, which reads
   // `import.meta.env.BASE_URL`; the Pages workflow passes /<repo>.
-  base: workersBuild ? '/' : process.env.PUBLIC_BASE_PATH || '/',
+  base: '/',
   trailingSlash: 'ignore',
   build: {
     format: 'directory'

@@ -5,12 +5,27 @@ import SidebarPanel from '../components/SidebarPanel.astro';
 import { scientificLeadership, operationalRoles, technicalProgramCommittee, themes } from '../content';
 import { withBase } from '../paths';
 
-const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typeof scientificLeadership }[]>((groups, person) => {
-  const group = groups.find((entry) => entry.area === person.area);
-  if (group) group.people.push(person);
-  else groups.push({ area: person.area, people: [person] });
-  return groups;
-}, []);
+const orderedLeadership = [
+  ...scientificLeadership.filter(({ role }) => role === 'General Chair'),
+  ...scientificLeadership.filter(({ role }) => role.startsWith('General Co-Chair')),
+  ...scientificLeadership.filter(({ role }) => role === 'Industry Chair of Connectivity'),
+  ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair')),
+];
+const organizationRoles = [
+  ...orderedLeadership.map((item) => ({
+    ...item,
+    role:
+      item.role === 'General Chair'
+        ? `${item.role} of ${item.area}`
+        : item.role.startsWith('General Co-Chair')
+          ? `${item.role} of ${item.area}`
+          : item.role === 'Cross-Chair in Cybersecurity'
+            ? item.role
+            : item.role,
+  })),
+  ...operationalRoles.map((item) => ({ ...item, area: '—' })),
+  ...scientificLeadership.filter(({ role }) => role === 'Honorary Chairs'),
+];
 ---
 <BaseLayout title="Organization" active="/organization">
   <PageHero
@@ -24,42 +39,9 @@ const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typ
     <div class="container content-with-sidebar">
       <div>
         <section class="organization-section">
-          <p class="eyebrow">Scientific direction</p>
-          <h2 id="general-chairs-heading">General Chairs and Co-Chairs</h2>
-          <p class="readable">The scientific leadership is organized around the three central CAMoS themes, each led by a General Chair.</p>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="general-chairs-heading">
-            <table class="organization-table">
-              <thead>
-                <tr>
-                  <th scope="col">Area</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Name</th>
-                </tr>
-              </thead>
-              <tbody>
-                {leadershipGroups.map((group) =>
-                  group.people.map((person, index) => (
-                    <tr>
-                      {index === 0 && (
-                        <th scope="row" rowspan={group.people.length} class="organization-area">
-                          {group.area}
-                        </th>
-                      )}
-                      <td>{person.role}</td>
-                      <td>{person.name.replace(/; /g, '\n')}</td>
-                    </tr>
-                  )),
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="organization-section">
-          <p class="eyebrow">Conference operations</p>
-          <h2 id="operational-roles-heading">Administrative and operational roles</h2>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="operational-roles-heading">
-            <table class="organization-table">
+          <h2 id="organization-roles-heading">Scientific, Administrative and Operational Roles</h2>
+          <div class="table-scroll roles-table-scroll" tabindex="0" role="region" aria-labelledby="organization-roles-heading">
+            <table class="organization-table unified-roles-table">
               <thead>
                 <tr>
                   <th scope="col">Role</th>
@@ -67,7 +49,7 @@ const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typ
                 </tr>
               </thead>
               <tbody>
-                {operationalRoles.map((item) => (
+                {organizationRoles.map((item) => (
                   <tr>
                     <th scope="row">{item.role}</th>
                     <td>{item.name.replace(/; /g, '\n')}</td>
@@ -79,20 +61,17 @@ const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typ
         </section>
 
         <section class="organization-section">
-          <p class="eyebrow">Technical Program Committee</p>
           <h2 id="tpc-heading">Technical Program Committee (TPC)</h2>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tpc-heading">
-            <table class="organization-table">
+            <table class="organization-table tpc-table">
               <thead>
                 <tr>
-                  <th scope="col">#</th>
                   <th scope="col">Name</th>
                 </tr>
               </thead>
               <tbody>
-                {technicalProgramCommittee.map((name, index) => (
+                {technicalProgramCommittee.map((name) => (
                   <tr>
-                    <th scope="row">{index + 1}</th>
                     <td>{name}</td>
                   </tr>
                 ))}
@@ -101,10 +80,6 @@ const leadershipGroups = scientificLeadership.reduce<{ area: string; people: typ
           </div>
         </section>
 
-        <div class="notice" style="margin-top:2rem">
-          <strong>Appointments still in progress</strong>
-          <p>Additional functions and Co-Chairs may be created or appointed as scientific, administrative and operational needs evolve. Planned appointments become final only after the respective person confirms acceptance.</p>
-        </div>
       </div>
 
       <div class="sidebar-stack">

@@ -1,5 +1,7 @@
 export {
   conference,
+  supportingInstitutions,
+  authorResources,
   navigation,
   quickLinks,
   importantUpdates,
@@ -14,9 +16,22 @@ export {
   formatFee,
   formatDeadline,
   statusFacts,
+  authorGuidelines,
+  specialSessions,
+  earlyBirdNotice,
 } from './content-strings';
 
+const priscilaDePaulaSilva = 'Prof. Priscila de Paula Silva';
+const alexandreDosSantosRoque = 'Dr. Alexandre dos Santos Roque';
+const alfinHikmaturokhman = 'Dr. Alfin Hikmaturokhman';
+const charlesSteinmetz = 'Dr. Charles Steinmetz';
+
 export const scientificLeadership = [
+  {
+    area: 'All Areas',
+    role: 'Honorary Chairs',
+    name: 'Prof. Dr. Ricardo Zelenovsky; Prof. Dr. Rafael Timóteo de Sousa Jr.',
+  },
   {
     area: 'Connectivity',
     role: 'General Chair',
@@ -24,7 +39,7 @@ export const scientificLeadership = [
   },
   {
     area: 'Connectivity',
-    role: 'General Co-Chair',
+    role: 'General Co-Chairs',
     name: 'Prof. Dr. Daniel Alves da Silva; Prof. Dr. Marouan Mizmizi',
   },
   {
@@ -34,8 +49,8 @@ export const scientificLeadership = [
   },
   {
     area: 'Automation',
-    role: 'General Co-Chair',
-    name: 'Dr. Rui Fan',
+    role: 'General Co-Chairs',
+    name: `Dr. Rui Fan; ${alexandreDosSantosRoque}`,
   },
   {
     area: 'Mobile Systems',
@@ -44,8 +59,18 @@ export const scientificLeadership = [
   },
   {
     area: 'Mobile Systems',
-    role: 'General Co-Chair',
-    name: 'Prof. Dr. Tao Huang',
+    role: 'General Co-Chairs',
+    name: 'Prof. Dr. Tao Huang; Prof. Dr. Shengheng Liu',
+  },
+  {
+    area: 'Connectivity',
+    role: 'Industry Chair of Connectivity',
+    name: 'Olaf Krause',
+  },
+  {
+    area: 'All Areas',
+    role: 'Cross-Chair in Cybersecurity',
+    name: 'Olga Torstensson',
   },
 ];
 
@@ -60,23 +85,35 @@ export const operationalRoles = [
   },
   {
     role: 'Web Chairs',
-    name: 'Alley Pereira; Prof. Dr. Giovanni Almeida Santos',
+    name: 'Alley Pereira; Prof. Dr. Giovanni Almeida Santos; Átila de Souza Carpaneda',
   },
   {
     role: 'Finance Chair / Treasurer',
     name: 'Antonio Santos da Silva',
   },
   {
-    role: 'Registration Chair',
+    role: 'Registration and Special Session Chair',
     name: 'Dr. Kevin Herman Muraro Gularte',
   },
   {
-    role: 'Publicity Chair',
-    name: 'To be appointed',
+    role: 'Women in Engineering Chair',
+    name: 'Dr. Elena Javidi da Costa',
+  },
+  {
+    role: 'Publicity Chair for North America',
+    name: priscilaDePaulaSilva,
   },
   {
     role: 'International Liaison Chair',
-    name: 'To be appointed',
+    name: 'Prof. Dr.-Ing. Markus Gardill',
+  },
+  {
+    role: 'Liaison Chair for Latin America',
+    name: 'Prof. Dr. Dante Augusto Couto Barone',
+  },
+  {
+    role: 'Liaison Chair for South Asia',
+    name: alfinHikmaturokhman,
   },
 ];
 
@@ -89,4 +126,8 @@ export const technicalProgramCommittee = [
   'Prof. Dr. Juliano Melquiades Vianello',
   'Prof. Dr. Juliano Zaiden Benvindo',
   'Prof. Dr. Sebastien Roland Marie Joseph Rondineau',
+  priscilaDePaulaSilva,
+  alexandreDosSantosRoque,
+  alfinHikmaturokhman,
+  charlesSteinmetz,
 ];
