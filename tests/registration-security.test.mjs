@@ -99,13 +99,13 @@ test('payment bridge binds registration from account, never returns JWT or unexp
  await assert.rejects(f.call('payment/create',{provider:'stripe'},user,{...e,PAYMENTS:{fetch:async()=>Response.json({status:'awaiting_payment',provider:'stripe',amountMinor:40000,currency:'EUR',checkoutUrl:'https://evil.test/'})}}),fault(502,'invalid_checkout_url'));
  await assert.rejects(f.call('payment/create',{provider:'stripe'},user,e,now+2*3600000),fault(409,'quote_not_approved'));
 });
-test('payment bridge forwards only a sanitized client address from cf-connecting-ip',async()=>{
+test('payment bridge does not forward client-controlled IP addresses',async()=>{
  const f=fixture(),seen=[];await f.call('save',{version:0,fields});await f.call('submit',{version:1,policyVersion:'policy1',accepted:true});
  const binding={fetch:async req=>{seen.push(req);return Response.json({status:'awaiting_payment',provider:'stripe',amountMinor:40000,currency:'EUR',checkoutUrl:'https://checkout.stripe.com/c/pay/fixture'});}};
  const e={ENABLE_PAYMENT_BRIDGE:'true',PAYMENTS:binding};
  const call=headers=>f.call('payment/create',{provider:'stripe'},user,e,now,headers);
- await call({'cf-connecting-ip':'203.0.113.7'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),'203.0.113.7');
- await call({'cf-connecting-ip':'2001:db8::1'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),'2001:db8::1');
+ await call({'cf-connecting-ip':'203.0.113.7'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);
+ await call({'cf-connecting-ip':'2001:db8::1'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);
  await call({'cf-connecting-ip':'203.0.113.7, 10.0.0.1'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);
  await call({'cf-connecting-ip':'evil.example.test'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);
  await call({});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);

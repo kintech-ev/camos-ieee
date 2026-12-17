@@ -53,12 +53,10 @@ screenshots/
 __pycache__/
 .vscode/
 *env*
-.agents/*
 *.pyc
 *.pyo
 *.pyd
 !docs/CONSTITUTION.md
-!.agents/personas
 # Local security-subagent review receipt (generated for a staged diff)
 .security/pre-commit-review.json
 
@@ -68,3 +66,6 @@ __pycache__/
 # Track local CI documentation
 !docs/LOCAL-CI-AND-SECURITY.md
 docs/
+.github/skills/
+!.agents
+camos-plan/

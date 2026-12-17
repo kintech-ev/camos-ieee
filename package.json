@@ -29,7 +29,9 @@
     "ci:local": "node scripts/local-ci.mjs",
     "codeql:local": "node scripts/codeql-local.mjs",
     "hooks:install": "git config --local core.hooksPath .githooks",
-    "spec:validate": "openspec validate --all --strict"
+    "spec:validate": "openspec validate --all --strict",
+    "skills:prune": "node scripts/prune-local-skills.mjs",
+    "skills:prune:apply": "node scripts/prune-local-skills.mjs --apply"
   },
   "dependencies": {
     "astro": "^7.5.2"

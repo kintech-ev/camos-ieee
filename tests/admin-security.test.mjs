@@ -129,3 +129,18 @@ test('sensitive operational endpoints reject unauthenticated HTTP requests befor
  }
  assert.equal(storeCalls,0);
 });
+
+test('sensitive admin HTTP endpoints enforce permissions and feature gates',async()=>{
+ const {key,store}=await fixture();
+ const paths=[
+  ['/api/admin/finance-report',{reason:'Review report'},'finance.reconcile'],
+  [`/api/admin/registrations/${key}/acknowledge-dispute`,{reason:'Review dispute'},'finance.reconcile'],
+  [`/api/admin/registrations/${key}/recover-refund-reference`,{reason:'Review refund'},'finance.reconcile'],
+  [`/api/admin/registrations/${key}/reopen-cancellation`,{reason:'Review cancellation'},'finance.refund.review'],
+ ];
+ for(const [path,body,permission] of paths){
+  await deny(admin(store,actor('registrations.read'),path,body),403);
+  if(path.endsWith('/finance-report'))await deny(admin(store,actor(permission),path,body),503);
+  if(path.endsWith('/acknowledge-dispute'))await deny(admin(store,actor(permission),path,body),503);
+ }
+});
