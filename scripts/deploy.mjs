@@ -4,9 +4,9 @@ import process from 'node:process';
 // One command publishes the same commit to both hosts: Cloudflare first, then
 // GitHub Pages through the workflow triggered by the push.
 const BRANCH = 'main';
-const WRANGLER = 'wrangler@4.172.1';
+const WRANGLER = 'wrangler';
 const WORKER_URL = (process.env.WORKER_URL ?? 'https://camos-ieee.lpds-cb4.workers.dev').replace(/\/$/, '');
-const PAGES_URL = (process.env.PAGES_URL ?? 'https://kintech-ev.github.io/camos-ieee').replace(/\/$/, '');
+const PAGES_URL = (process.env.PAGES_URL ?? 'https://camos.ieee.org').replace(/\/$/, '');
 const PUBLIC_ROUTES = ['', 'call-for-papers', 'organization', 'venue-registration', 'kintech'];
 const PRIVATE_ROUTES = ['design-system/', 'registration-preview/', 'auth/login/', 'auth/register/', 'auth/verify/', 'register/', 'participant/', 'admin/', 'admin/login/'];
 
@@ -95,8 +95,8 @@ try {
 }
 printStep('local branch is up to date with origin', 'PASS');
 
-const wrangler = spawnSync('npx', ['--yes', WRANGLER, 'whoami'], { stdio: 'ignore' });
-if (wrangler.status !== 0) fail('wrangler is not authenticated; run `npx wrangler login`');
+const wrangler = spawnSync('npx', ['--no-install', WRANGLER, 'whoami'], { stdio: 'ignore' });
+if (wrangler.status !== 0) fail('wrangler is not installed or not authenticated; run `npm ci` and `npx --no-install wrangler login`');
 printStep('wrangler is authenticated', 'PASS');
 
 if (!skipPush && !skipWait) {
@@ -133,7 +133,7 @@ cloudflareEnv.PUBLIC_SITE_URL = WORKER_URL;
 run('build for Cloudflare Workers', 'npm', ['run', 'build'], { env: cloudflareEnv });
 printStep('build for Cloudflare Workers', 'PASS');
 
-run('wrangler deploy', 'npx', ['--yes', WRANGLER, 'deploy', ...(dryRun ? ['--dry-run'] : [])]);
+run('wrangler deploy', 'npx', ['--no-install', WRANGLER, 'deploy', ...(dryRun ? ['--dry-run'] : [])]);
 printStep(`wrangler deploy${dryRun ? ' (dry run)' : ''}`, 'PASS');
 
 if (!dryRun) await checkRoutes('Cloudflare routes', WORKER_URL);

@@ -1,4 +1,4 @@
-import {Fault,demand,id,jsonBody,validAmount,requirementsSatisfied} from '../registration-payment/security.mjs';
+import {Fault,demand,id,jsonBody,validAmount,requirementsSatisfied,blockingCancellation} from '../registration-payment/security.mjs';
 import {discountPrice,lockedQuote} from '../identity/pricing.mjs';
 import {registrationPolicy,registrationId} from '../identity/registration.mjs';
 import {hexDigest,random} from '../identity/crypto.mjs';
@@ -20,7 +20,7 @@ const hash=async(...x)=>(await hexDigest(JSON.stringify(x))).slice(0,32);
 const permitted=(a,p)=>demand(a.permissions.includes(p),403,'permission_denied');
 const iso=n=>new Date(n).toISOString();
 const reason=b=>{demand(typeof b.reason==='string'&&b.reason.trim().length>=5&&b.reason.length<=500&&!/[\u0000-\u001f\u007f]/.test(b.reason),400,'reason_required');return b.reason.trim();};
-const status=(r)=>({registrationId:r.$id,category:r.category,submittedAt:r.submittedAt,studentReview:r.studentReview,authorReview:r.authorReview,paymentApproved:r.paymentApproved===true&&!r.cancellationState,cancellationState:r.cancellationState??null,});
+const status=(r)=>({registrationId:r.$id,category:r.category,submittedAt:r.submittedAt,studentReview:r.studentReview,authorReview:r.authorReview,paymentApproved:r.paymentApproved===true&&!blockingCancellation(r.cancellationState),cancellationState:r.cancellationState??null,});
 const verify=async(r,env)=>{demand(r&&id(r.$id)&&r.eventId===env.EVENT_ID&&id(r.ownerId)&&r.$id===await registrationId(env,r.ownerId)&&r.status==='SUBMITTED'&&cats.includes(r.category)&&Number.isSafeInteger(r.submittedVersion)&&r.submittedVersion>0,503,'registration_storage_mismatch');return r;};
 export function adminStore(env,fetcher=fetch){
  const db=privateDb(env,env.ADMIN_ROW_KEY,fetcher),t={reg:env.REGISTRATION_TABLE_ID,rev:env.REGISTRATION_REVISION_TABLE_ID,audit:env.ADMIN_AUDIT_TABLE_ID,papers:env.PAPER_IMPORT_TABLE_ID,pay:env.PAYMENT_TABLE_ID};
@@ -107,7 +107,7 @@ export async function adminOperations(req,env,actor,now,store){
   const records=[];for(const r of rows)records.push({id:await hash(batchId,r.paperId,r.authorEmail),data:{eventId:env.EVENT_ID,paperId:r.paperId,scientificStatus:r.status.toLowerCase(),authorName:r.authorName,authorEmail:r.authorEmail,batchId,importedAt:iso(now)}});
   await store.import(k,audit('PAPERS_IMPORTED',null,'Authorized EasyChair export',batchId),records);return {imported:true,batchId};
  }
- const m=path.match(/^\/api\/admin\/registrations\/([A-Za-z0-9][A-Za-z0-9._-]{0,35})(?:\/(document|review-student|review-author|request-replacement|quote|hold|discount|review-cancellation|authorize-cancellation|recover-refund-reference|check-in|issue-certificate|revoke-certificate|review-privacy|authorize-privacy|acknowledge-dispute))?$/);
+ const m=path.match(/^\/api\/admin\/registrations\/([A-Za-z0-9][A-Za-z0-9._-]{0,35})(?:\/(document|review-student|review-author|request-replacement|quote|hold|discount|review-cancellation|authorize-cancellation|reopen-cancellation|recover-refund-reference|check-in|issue-certificate|revoke-certificate|review-privacy|authorize-privacy|acknowledge-dispute))?$/);
  demand(m,404,'not_found');const [,k,op]=m;
  if(!op&&req.method==='GET'){const s=scope();return details(await registration(k),s);}
  if(op==='document'&&req.method==='GET'){
@@ -120,17 +120,17 @@ export async function adminOperations(req,env,actor,now,store){
  demand(req.method==='POST',405,'method_not_allowed');
  if(op==='acknowledge-dispute'){permitted(actor,'finance.reconcile');write();demand(env.ENABLE_DISPUTE_TRACKING==='true',503,'dispute_config_required');return acknowledgeDispute(store,await registration(k),actor,await jsonBody(req,2048),now);}
  if(op==='recover-refund-reference'){permitted(actor,'finance.reconcile');write();return recoverRefundReference(store.lifecycle(),await registration(k),await jsonBody(req,2048),actor,env,now);}
- if(['review-cancellation','authorize-cancellation'].includes(op)){permitted(actor,op==='review-cancellation'?'finance.refund.review':'finance.refund.authorize');write();return decideCancellation(store.lifecycle(),await registration(k),await jsonBody(req,2048),actor,op,env,now);}
+ if(['review-cancellation','authorize-cancellation','reopen-cancellation'].includes(op)){permitted(actor,op==='authorize-cancellation'?'finance.refund.authorize':'finance.refund.review');write();return decideCancellation(store.lifecycle(),await registration(k),await jsonBody(req,2048),actor,op,env,now);}
  if(['review-privacy','authorize-privacy'].includes(op)){permitted(actor,op==='review-privacy'?'privacy.review':'privacy.authorize');write();return decidePrivacy(store.privacy(),await registration(k),await jsonBody(req,1024),actor,op,env,now);}
  if(['check-in','issue-certificate','revoke-certificate'].includes(op)){
   permitted(actor,op==='check-in'?'attendance.record':'certificate.issue');write();const ap=attendancePolicy(env,now);demand(ap,503,'attendance_disabled');const b=await jsonBody(req,2048);demand(exact(b,['reason']),400,'invalid_request');const why=reason(b),r=await registration(k);
   if(op==='revoke-certificate'){demand(r.certificateId&&!r.certificateRevokedAt,409,'certificate_not_available');await store.change(await hash('CERT_REVOKE',k),audit('CERT_REVOKED',k,why,'REVOKED'),k,{certificateRevokedAt:iso(now)});return {updated:true};}
   demand(attendancePayment(r,await store.payment(k),now),409,'verified_payment_required');if(authors.includes(r.category)){const f=await participantFields(store,r),m=await paperMatch(store,r,f,env);demand(m?.matched&&m.scientificStatus==='accepted'&&m.batchId===r.paperBatchId,409,'author_review_stale');}
-  if(op==='check-in'){demand(ap.checkinOpen&&!r.attendanceAt,409,'checkin_not_available');await store.change(await terminalGuardKey(k),audit('ATTENDANCE_RECORDED',k,why,'PRESENT'),k,{attendanceAt:iso(now)});return {updated:true};}
+  if(op==='check-in'){demand(ap.checkinOpen&&!r.attendanceAt,409,'checkin_not_available');const lifecycle=typeof store.lifecycle==='function'?await store.lifecycle().job(k):null;await store.change(await terminalGuardKey(k,lifecycle?.requestedAt??null),audit('ATTENDANCE_RECORDED',k,why,'PRESENT'),k,{attendanceAt:iso(now)});return {updated:true};}
   demand(ap.certificateOpen&&r.attendanceAt&&!r.certificateId,409,'certificate_not_available');const f=await participantFields(store,r),code=await hash('certificate',k,random());await store.issueCertificate(await hash('CERT_ISSUE',k),audit('CERT_ISSUED',k,why,'ISSUED'),k,{code,data:{registrationId:k,eventId:r.eventId,nameHash:await certificateNameHash(code,f.name),issuedAt:iso(now),issuer:ap.issuer}});return {updated:true};
  }
  const need={'review-student':'eligibility.review','request-replacement':'eligibility.review','review-author':'papers.review',quote:'finance.quote',discount:'finance.quote',hold:'finance.hold'}[op];demand(need,404,'not_found');permitted(actor,need);write();
- const b=await jsonBody(req,2048);demand(exact(b,op==='discount'?['ruleId','reason']:op==='review-student'&&env.ENABLE_EVIDENCE_REPLACEMENT==='true'?['decision','reason','version']:op.startsWith('review-')?['decision','reason']:['reason']),400,'invalid_request');const why=reason(b),r=await registration(k);demand(!r.cancellationState,409,'registration_withdrawal_pending');
+ const b=await jsonBody(req,2048);demand(exact(b,op==='discount'?['ruleId','reason']:op==='review-student'&&env.ENABLE_EVIDENCE_REPLACEMENT==='true'?['decision','reason','version']:op.startsWith('review-')?['decision','reason']:['reason']),400,'invalid_request');const why=reason(b),r=await registration(k);demand(!blockingCancellation(r.cancellationState),409,'registration_withdrawal_pending');
  let patch,action,result;
  if(op==='request-replacement'){
   demand(env.ENABLE_EVIDENCE_REPLACEMENT==='true'&&env.DOCUMENTS_ENABLED==='true'&&studentCategory(r.category)&&evidenceVersion(r)<5&&!r.paymentApproved&&!await store.payment(k),409,'replacement_unavailable');const e=await getEvidence(store.evidence(),r);demand(r.studentReview==='REJECTED'||(r.studentReview==='PENDING'&&e?.status==='PENDING_UPLOAD'&&now-Date.parse(e.createdAt)>900000),409,'replacement_unavailable');patch={documentVersion:evidenceVersion(r)+1,studentReview:'PENDING'};action='STUDENT_REPLACEMENT';result='PENDING';

@@ -81,6 +81,30 @@ test('PayPal dispute webhook resolves exact capture and freezes payment; repeat 
  assert.equal((await deliver()).status,200);assert.equal((await deliver()).status,200);assert.equal(records,1);assert.equal((await (await f.call()).json()).status,'review_required');
 });
 
+test('edge rate-limit key prefers cf-connecting-ip and falls back only to a validated bridged address',async()=>{
+ const f=fixture(),keys=[];
+ const extra={EDGE_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true};}},ACCOUNT_LIMIT:rate};
+ const call=headers=>f.handler(new Request('https://api.example.test/api/v1/registrations/reg1/payment',{headers}),{...env,...extra});
+ await call({'cf-connecting-ip':'203.0.113.7','x-forwarded-client-ip':'198.51.100.9'});assert.equal(keys.at(-1),'client:203.0.113.7');
+ await call({'x-forwarded-client-ip':'198.51.100.9'});assert.equal(keys.at(-1),'client:198.51.100.9');
+ await call({'x-forwarded-client-ip':'2001:db8::1'});assert.equal(keys.at(-1),'client:2001:db8::1');
+ await call({'x-forwarded-client-ip':'198.51.100.9, 10.0.0.1'});assert.equal(keys.at(-1),'client:unknown');
+ await call({'cf-connecting-ip':'not-an-ip','x-forwarded-client-ip':'198.51.100.9'});assert.equal(keys.at(-1),'client:unknown');
+ await call({});assert.equal(keys.at(-1),'client:unknown');
+});
+test('PayPal dispute webhook freezes payment when ENABLE_DISPUTE_TRACKING is not true',async()=>{
+ const f=fixture();await f.call('/create',{provider:'paypal'});
+ f.providers.paypalDispute=async()=>({registration:'reg1',order:'PAYPALORDER1',provider:'paypal',ref:'PP-D-CASE1234',paymentRef:'CAPTURE12345',amountMinor:40000,status:'OPEN'});
+ f.providers.paypalMatchesCapture=async(a,ref)=>assert.equal(ref,'CAPTURE12345');
+ let flags=0,records=0;
+ f.store.flagDispute=async(r,a,key)=>{flags++;assert.match(key,/^[a-f0-9]{32}$/);r.paymentIncident=true;r.paymentApproved=false;a.reviewRequired=true;a.disputeRef=key;};
+ f.store.recordDispute=async()=>{records++;};
+ const deliver=()=>f.handler(new Request('https://api.example.test/api/v1/webhooks/paypal',{method:'POST',body:JSON.stringify({id:'WH-DISPUTE-OFF-1',event_type:'CUSTOMER.DISPUTE.CREATED',resource:{dispute_id:'PP-D-CASE1234'}})}),env);
+ assert.equal((await deliver()).status,200);
+ assert.equal(flags,1);assert.equal(records,0);assert.equal(f.events.size,1);assert.equal([...f.events.values()][0].processed,true);
+ assert.equal(f.registrations.get('reg1').paymentIncident,true);assert.equal(f.registrations.get('reg1').paymentApproved,false);assert.equal(f.attempts.get('reg1').reviewRequired,true);assert.ok(f.attempts.get('reg1').disputeRef);
+ assert.equal((await deliver()).status,200);assert.equal(flags,1);assert.equal(f.events.size,1);
+});
 test('payment history HTTP route does not disclose another account and omits checkout links',async()=>{
  const f=fixture();f.store.history=async()=>[];const extra={PAYMENT_ARCHIVE_TABLE_ID:'archive'};
  assert.equal((await f.call('/history',undefined,'owner2',extra)).status,404);

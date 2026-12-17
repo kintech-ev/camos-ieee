@@ -1,18 +1,18 @@
-import {Fault,demand,id,validAmount,jsonBody,readBounded,parseJson,stripeSignature,sandbox,checkoutUrl,fixedUrl,providerId,requirementsSatisfied} from './security.mjs';
+import {Fault,demand,id,validAmount,jsonBody,readBounded,parseJson,stripeSignature,sandbox,checkoutUrl,fixedUrl,providerId,requirementsSatisfied,blockingCancellation,FORWARDED_CLIENT_IP,clientAddress} from './security.mjs';
 import {makeStore} from './appwrite.mjs';
 import {makeProviders} from './providers.mjs';
 import {runCancellationQueue,lifecycleStore} from './lifecycle.mjs';
 import {IdentityState,durableState} from '../identity/state.mjs';
 import {random} from '../identity/crypto.mjs';
 export {IdentityState};
-import {recordDispute} from './disputes.mjs';
+import {recordDispute,disputeKey} from './disputes.mjs';
 import {acquireAttemptLease,recoverAttempt,retiredReference,paymentHistory} from './recovery.mjs';
 import {priceContract} from '../identity/pricing.mjs';
 import {getAffiliations} from './orcid.mjs';
 const routePattern=/^\/api\/v1\/registrations\/([A-Za-z0-9][A-Za-z0-9._-]{0,35})\/payment(?:\/(create|capture|refresh|recover|history))?$/;
 const validQuote=(r,env,now)=>r.eventId===env.EVENT_ID&&requirementsSatisfied(r)&&priceContract(r)&&r.paymentApproved===true&&r.quoteCurrency==='EUR'&&validAmount(r.quoteMinor)&&r.policyVersion===env.APPROVED_POLICY_VERSION&&Number.isFinite(Date.parse(r.quoteExpiresAt))&&Date.parse(r.quoteExpiresAt)>now;
 const response=(body,status=200,origin)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",...(origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{})}});
-function publicStatus(a,r,env,now){if(!a)return {status:'not_started'};if(['REFUNDED','PARTIALLY_REFUNDED'].includes(r.cancellationState)&&a.paid===true)return {status:r.cancellationState==='REFUNDED'?'refunded':'partially_refunded',provider:a.provider,amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null};const review=a.reviewRequired===true||(a.paid===true&&!matchesSettlement(r,a,env,Date.parse(a.paidAt)))||(a.paid!==true&&(env.ENABLE_SANDBOX_CHECKOUT!=='true'||!validQuote(r,env,now)||r.quoteMinor!==a.amountMinor||r.policyVersion!==a.policyVersion||r.quoteExpiresAt!==a.quoteExpiresAt||now/1000>=a.checkoutExpires));const fresh=Number.isFinite(Date.parse(a.lastVerifiedAt))&&now-Date.parse(a.lastVerifiedAt)<=900000;return {provider:a.provider,status:review?'review_required':a.paid===true?(fresh?'paid':'verification_stale'):a.providerRef?'awaiting_payment':'initializing',amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null,...(env.ENABLE_ATTEMPT_RECOVERY==='true'&&a.paid===false&&!!a.providerRef&&!a.paymentRef&&!r.cancellationState&&!r.paymentIncident&&(r.paymentRecoveryCount??0)<3&&a.checkoutExpires*1000<=now?{recoveryAvailable:true}:{})};}
+function publicStatus(a,r,env,now){if(!a)return {status:'not_started'};if(['REFUNDED','PARTIALLY_REFUNDED'].includes(r.cancellationState)&&a.paid===true)return {status:r.cancellationState==='REFUNDED'?'refunded':'partially_refunded',provider:a.provider,amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null};const review=a.reviewRequired===true||(a.paid===true&&!matchesSettlement(r,a,env,Date.parse(a.paidAt)))||(a.paid!==true&&(env.ENABLE_SANDBOX_CHECKOUT!=='true'||!validQuote(r,env,now)||r.quoteMinor!==a.amountMinor||r.policyVersion!==a.policyVersion||r.quoteExpiresAt!==a.quoteExpiresAt||now/1000>=a.checkoutExpires));const fresh=Number.isFinite(Date.parse(a.lastVerifiedAt))&&now-Date.parse(a.lastVerifiedAt)<=900000;return {provider:a.provider,status:review?'review_required':a.paid===true?(fresh?'paid':'verification_stale'):a.providerRef?'awaiting_payment':'initializing',amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null,...(env.ENABLE_ATTEMPT_RECOVERY==='true'&&a.paid===false&&!!a.providerRef&&!a.paymentRef&&!blockingCancellation(r.cancellationState)&&!r.paymentIncident&&(r.paymentRecoveryCount??0)<3&&a.checkoutExpires*1000<=now?{recoveryAvailable:true}:{})};}
 // Quote approval must still be current. Expiry is compared with the actual provider payment time, not webhook arrival time.
 const matchesSettlement=(r,a,env,paidAt)=>r&&r.$id===a.$id&&r.ownerId===a.ownerId&&r.eventId===env.EVENT_ID&&requirementsSatisfied(r)&&priceContract(r)&&r.paymentApproved===true&&r.quoteCurrency===a.currency&&r.quoteMinor===a.amountMinor&&r.policyVersion===a.policyVersion&&r.quoteExpiresAt===a.quoteExpiresAt&&Date.parse(a.quoteExpiresAt)>paidAt&&Number.isSafeInteger(a.checkoutExpires)&&a.checkoutExpires*1000>=paidAt&&Date.parse(a.createdAt)-1000<=paidAt;
 const eventKey=async(provider,eventId)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(provider+':'+eventId)))).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -49,7 +49,10 @@ export function createHandler({storeFactory=makeStore,providerFactory=makeProvid
   if(req.method==='OPTIONS'&&!hook){demand(origin,403,'origin_denied');return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'300','Vary':'Origin'}});}
   sandbox(env);
   demand(env.EDGE_LIMIT?.limit&&env.ACCOUNT_LIMIT?.limit,503,'rate_limit_config_required');
-  const ip=req.headers.get('cf-connecting-ip')||'unknown';demand((await env.EDGE_LIMIT.limit({key:(hook?'hook:':'client:')+ip})).success,429,'rate_limited');
+  // Prefer the platform-provided address on direct ingress; only a bridged request
+  // without cf-connecting-ip falls back to the validated forwarded address.
+  const platform=req.headers.get('cf-connecting-ip'),forwarded=req.headers.get(FORWARDED_CLIENT_IP);
+  const ip=(platform?clientAddress(platform):clientAddress(forwarded))||'unknown';demand((await env.EDGE_LIMIT.limit({key:(hook?'hook:':'client:')+ip})).success,429,'rate_limited');
   const store=storeFactory(env),providers=providerFactory(env);
   // Author quotes remain conditional on the latest authorized import. A changed or
   // unavailable source cannot silently release checkout; verified payments remain
@@ -83,9 +86,18 @@ export function createHandler({storeFactory=makeStore,providerFactory=makeProvid
    }else{
     const event=parseJson(raw);await providers.paypalWebhook(event,req.headers);
     const disputeEvent=['CUSTOMER.DISPUTE.CREATED','CUSTOMER.DISPUTE.UPDATED','CUSTOMER.DISPUTE.RESOLVED'].includes(event.event_type);
-    const supported=['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.DECLINED',...(env.ENABLE_DISPUTE_TRACKING==='true'&&disputeEvent?[event.event_type]:[])];
+    const supported=['PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.DECLINED',...(disputeEvent?[event.event_type]:[])];
     if(supported.includes(event.event_type))await processEvent(provider,event,event.event_type,async()=>{
-     if(disputeEvent){const d=await providers.paypalDispute(event.resource?.dispute_id);const a=await match(d.registration,'paypal',d.order);demand(a,409,'disputed_retired_attempt');await providers.paypalMatchesCapture(a,d.paymentRef);await recordDispute(store,env,a,d,now());return;}
+     if(disputeEvent){const d=await providers.paypalDispute(event.resource?.dispute_id);const a=await match(d.registration,'paypal',d.order);demand(a,409,'disputed_retired_attempt');await providers.paypalMatchesCapture(a,d.paymentRef);
+      if(env.ENABLE_DISPUTE_TRACKING==='true'){await recordDispute(store,env,a,d,now());return;}
+      // A verified dispute is never discarded just because tracking is disabled. Freeze the
+      // attempt and registration for review after resolving the first-party dispute/capture/order.
+      const r=await store.registration(a.registrationId);
+      demand(r&&r.$id===a.$id&&r.ownerId===a.ownerId&&r.eventId===env.EVENT_ID&&a.provider==='paypal'&&a.currency==='EUR'&&providerId(d.paymentRef)&&(!a.paymentRef||a.paymentRef===d.paymentRef),409,'dispute_contract_mismatch');
+      const key=await disputeKey('paypal',d.ref);
+      if(typeof store.flagDispute==='function')await store.flagDispute(r,a,key);else await store.patchAttempt(a.$id,{reviewRequired:true});
+      return;
+     }
      const order=event.resource?.supplementary_data?.related_ids?.order_id||await providers.paypalEventOrder(event);
      demand(order,503,'capture_reconciliation_required');
      const reg=await providers.paypalOrderRegistration(order);const a=await match(reg,'paypal',order);

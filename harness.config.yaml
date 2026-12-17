@@ -16,11 +16,13 @@ commands:
   verify: npm run check
   build: npm run build
   scan_opengrep: npm run scan:opengrep
+  test_site: npm run test:site
   spec_list: openspec list
   spec_validate: openspec validate --all
 
 quality_gates:
   - content_guard
+  - site_config
   - astro_typecheck
   - opengrep_security
   - production_build

@@ -1,11 +1,12 @@
 // Durable, sandbox-only cancellation/refund workflow. No browser-provided amount or provider reference.
-import {demand,id,validAmount,providerId,Fault} from './security.mjs';
+import {demand,id,validAmount,providerId,Fault,blockingCancellation} from './security.mjs';
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
 import {queueStatusNotice} from '../identity/status-notices.mjs';
 import {hexDigest} from '../identity/crypto.mjs';
 const exact=(b,k)=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===k.length&&k.every(x=>Object.hasOwn(b,x));
 const iso=n=>new Date(n).toISOString();
-const states=['REQUESTED','APPROVED','READY','PROCESSING','REFUND_PENDING','REFUNDED','PARTIALLY_REFUNDED','CANCELLED_UNPAID','DECLINED','MANUAL_REVIEW'];
+const states=['REQUESTED','APPROVED','READY','PROCESSING','REFUND_PENDING','REFUNDED','PARTIALLY_REFUNDED','CANCELLED_UNPAID','DECLINED','MANUAL_REVIEW','CLOSED'];
+const REFUND_VERIFY_WINDOW=1800000;
 export function cancellationPolicy(env,now){
  if(env.ENABLE_CANCELLATION!=='true')return null;
  let p;try{p=JSON.parse(env.CANCELLATION_POLICY_JSON);}catch{throw new Fault(503,'invalid_cancellation_policy');}
@@ -13,14 +14,39 @@ export function cancellationPolicy(env,now){
  return {...p,open:now<Date.parse(p.requestUntil)};
 }
 const auditKey=async(reg,event)=>(await hexDigest(JSON.stringify(['lifecycle-v1',reg,event]))).slice(0,32);
-export const terminalGuardKey=reg=>auditKey(reg,'attendance-or-cancellation');
+export const terminalGuardKey=(reg,epoch=null)=>auditKey(reg,epoch?'attendance-or-cancellation:'+epoch:'attendance-or-cancellation');
 export function lifecycleStore(env,key,fetcher=fetch){
  const db=privateDb(env,key,fetcher),t={job:env.LIFECYCLE_TABLE_ID,reg:env.REGISTRATION_TABLE_ID,pay:env.PAYMENT_TABLE_ID,audit:env.ADMIN_AUDIT_TABLE_ID};
  demand(Object.values(t).every(id)&&new Set(Object.values(t)).size===4,503,'lifecycle_config_required');
  return {
   job:r=>db.get(t.job,r),registration:r=>db.get(t.reg,r),payment:r=>db.get(t.pay,r),
-  async request(r,j,a){await db.transaction(async tx=>{await db.create(t.job,r,j,tx);await db.create(t.audit,await terminalGuardKey(r),a,tx);await db.patch(t.reg,r,{cancellationState:'REQUESTED',paymentApproved:false},tx);});},
-  async transition(r,patch,a){const notice=env.ENABLE_STATUS_NOTICES==='true'&&['REFUNDED','PARTIALLY_REFUNDED','CANCELLED_UNPAID','DECLINED'].includes(patch.state)?await db.get(t.reg,r):null;await db.transaction(async tx=>{await db.create(t.audit,await auditKey(r,a.action),a,tx);await db.patch(t.job,r,patch,tx);await db.patch(t.reg,r,{cancellationState:patch.state,paymentApproved:false},tx);if(notice)await queueStatusNotice(db,env,notice,'cancellation',patch.state,patch.state,Date.parse(a.occurredAt),tx);});},
+  async request(r,j,a){
+   const existing=await db.get(t.job,r);
+   demand(!existing||existing.$id===r&&existing.registrationId===r&&existing.ownerId===j.ownerId&&existing.eventId===j.eventId&&['DECLINED','CLOSED'].includes(existing.state),409,'cancellation_storage_mismatch');
+   const guard=await terminalGuardKey(r,existing?.requestedAt??null);
+   // Each reopened/re-requested cycle gets a distinct timestamp even when the
+   // caller clock repeats, so guard and audit keys never collide across cycles.
+   const requestedAt=Date.parse(j.requestedAt);
+   const nextRequested=iso(existing&&Number.isFinite(Date.parse(existing.requestedAt))?Math.max(requestedAt,Date.parse(existing.requestedAt)+1):requestedAt);
+   const patch=existing?{...j,requestedAt:nextRequested,decision:null,approvedBy:null,authorizedBy:null,provider:null,paymentRef:null,providerRef:null,refundMinor:null,refundRef:null,referenceRecoveryCount:null,startedAt:null,completedAt:null}:j;
+   await db.transaction(async tx=>{
+    if(existing)await db.patch(t.job,r,patch,tx);else await db.create(t.job,r,patch,tx);
+    await db.create(t.audit,guard,a,tx);
+    // A pending request blocks through blockingCancellation; preserve the pre-request approval.
+    await db.patch(t.reg,r,{cancellationState:'REQUESTED'},tx);
+   });
+  },
+  async transition(r,patch,a){
+   const current=await db.get(t.job,r),epoch=current?.requestedAt??'';
+   const notice=env.ENABLE_STATUS_NOTICES==='true'&&['REFUNDED','PARTIALLY_REFUNDED','CANCELLED_UNPAID','DECLINED'].includes(patch.state)?await db.get(t.reg,r):null;
+   const blocking=blockingCancellation(patch.state);
+   await db.transaction(async tx=>{
+    await db.create(t.audit,await auditKey(r,a.action+':'+epoch),a,tx);
+    await db.patch(t.job,r,patch,tx);
+    await db.patch(t.reg,r,{cancellationState:patch.state==='CLOSED'?null:patch.state,...(blocking?{paymentApproved:false}:{})},tx);
+    if(notice)await queueStatusNotice(db,env,notice,'cancellation',patch.state,patch.state,Date.parse(a.occurredAt),tx);
+   });
+  },
   async due(now){return db.list(t.job,[equal('eventId',env.EVENT_ID),{method:'equal',column:'state',values:['READY','PROCESSING','REFUND_PENDING']},{method:'lessThanEqual',column:'nextActionAt',values:[iso(now)]},order('nextActionAt'),limit(1)],1);},
   update:(r,p)=>db.patch(t.job,r,p)
  };
@@ -31,7 +57,7 @@ const audit=(r,actor,action,reason,result,now)=>({eventId:r.eventId,actorId:acto
 export const refundAmount=(p,a,d)=>d==='approve_refund'&&p.allowFullRefund?a.amountMinor:d==='approve_partial_refund'&&p.partialRefundBps?Math.floor(a.amountMinor*p.partialRefundBps/10000):0;
 const safeReason=b=>{demand(typeof b.reason==='string'&&b.reason.trim().length>=5&&b.reason.length<=500&&!/[\u0000-\u001f\u007f]/.test(b.reason),400,'reason_required');return b.reason.trim();};
 export async function requestCancellation(store,r,b,env,now){
- const p=cancellationPolicy(env,now);demand(p?.open&&r.status==='SUBMITTED'&&!r.attendanceAt&&!r.cancellationState&&r.eventId===env.EVENT_ID,409,'cancellation_unavailable');
+ const p=cancellationPolicy(env,now);demand(p?.open&&r.status==='SUBMITTED'&&!r.attendanceAt&&(!r.cancellationState||r.cancellationState==='DECLINED')&&r.eventId===env.EVENT_ID,409,'cancellation_unavailable');
  demand(exact(b,['reason']),400,'invalid_request');const why=safeReason(b);
  await store.request(r.$id,{registrationId:r.$id,ownerId:r.ownerId,eventId:r.eventId,state:'REQUESTED',requestedAt:iso(now),policyVersion:p.version,reason:why,nextActionAt:iso(now)},audit(r,r.ownerId,'CANCEL_REQUESTED','Participant initiated withdrawal','REQUESTED',now));
  return {state:'REQUESTED'};
@@ -40,8 +66,15 @@ export async function cancellationDetails(store,r,staff=false){if(!r.cancellatio
 function boundPayment(a,r){return a&&a.$id===r.$id&&a.registrationId===r.$id&&a.ownerId===r.ownerId&&validAmount(a.amountMinor)&&a.currency==='EUR'&&['stripe','paypal'].includes(a.provider);}
 export async function decideCancellation(store,r,b,actor,op,env,now){
  const p=cancellationPolicy(env,now);demand(p&&r.eventId===env.EVENT_ID&&!r.attendanceAt,409,'cancellation_unavailable');
- const j=checked(await store.job(r.$id),r);demand(j.policyVersion===p.version,409,'cancellation_policy_changed');
- const why=safeReason(b);
+ const j=checked(await store.job(r.$id),r);const why=safeReason(b);
+ if(op==='reopen-cancellation'){
+  // A declined request returned the registration to normal service; reopening
+  // is audited and never touches irreversible refund approvals.
+  demand(exact(b,['reason'])&&j.state==='DECLINED',409,'cancellation_reopen_unavailable');
+  await store.transition(r.$id,{state:'CLOSED',nextActionAt:iso(now)},audit(r,actor.id,'CANCEL_REOPENED',why,'CLOSED',now));
+  return {state:'CLOSED'};
+ }
+ demand(j.policyVersion===p.version,409,'cancellation_policy_changed');
  if(op==='review-cancellation'){
   demand(exact(b,['reason','decision'])&&j.state==='REQUESTED'&&['approve_refund','approve_partial_refund','approve_unpaid','decline'].includes(b.decision),409,'cancellation_review_unavailable');
   const d=b.decision;let patch={decision:d,state:d==='decline'?'DECLINED':'APPROVED',approvedBy:actor.id,nextActionAt:iso(now)};
@@ -59,7 +92,7 @@ export async function recoverRefundReference(store,r,b,actor,env,now){
  const p=cancellationPolicy(env,now),j=checked(await store.job(r.$id),r),a=await store.payment(r.$id),why=safeReason(b),count=j.referenceRecoveryCount??0;
  demand(exact(b,['reason','refundRef'])&&p&&j.policyVersion===p.version&&j.state==='MANUAL_REVIEW'&&['approve_refund','approve_partial_refund'].includes(j.decision)&&id(j.approvedBy)&&id(j.authorizedBy)&&j.approvedBy!==j.authorizedBy&&r.eventId===env.EVENT_ID&&!r.attendanceAt&&!r.paymentIncident&&boundPayment(a,r)&&a.paid===true&&a.paymentRef===j.paymentRef&&a.providerRef===j.providerRef&&a.provider===j.provider&&validAmount(j.refundMinor)&&refundAmount(p,a,j.decision)===j.refundMinor&&!a.disputeRef&&Number.isSafeInteger(count)&&count>=0&&count<3&&providerId(b.refundRef)&&(!j.refundRef||j.refundRef===b.refundRef)&&(a.provider==='stripe'?b.refundRef.startsWith('re_'):/^[A-Z0-9]{8,40}$/.test(b.refundRef)),409,'refund_reference_recovery_unavailable');
  // Original approval authorizes the amount; a recovered reference only enables read-only verification.
- await store.transition(r.$id,{state:'REFUND_PENDING',refundRef:b.refundRef,referenceRecoveryCount:count+1,nextActionAt:iso(now)},audit(r,actor.id,'REFUND_REFERENCE_RECOVERY_'+(count+1),why,'REFUND_PENDING',now));
+ await store.transition(r.$id,{state:'REFUND_PENDING',refundRef:b.refundRef,referenceRecoveryCount:count+1,startedAt:iso(now),nextActionAt:iso(now)},audit(r,actor.id,'REFUND_REFERENCE_RECOVERY_'+(count+1),why,'REFUND_PENDING',now));
  return {state:'REFUND_PENDING'};
 }
 export async function processCancellation({store,providers,env,job,now}){
@@ -92,7 +125,19 @@ export async function processCancellation({store,providers,env,job,now}){
   demand(providerId(ref),502,'refund_reference_invalid');await transition('REFUND_PENDING',{refundRef:ref,nextActionAt:iso(now+60000)});return;
  }
  if(current.state==='REFUND_PENDING'){
-  demand(providerId(current.refundRef),409,'refund_reference_invalid');const result=partial?await providers.verifyPartialRefund(a,current.refundRef,j.refundMinor):await providers.verifyFullRefund(a,current.refundRef);
+  demand(providerId(current.refundRef),409,'refund_reference_invalid');
+  const since=Number.isFinite(Date.parse(current.startedAt))?Date.parse(current.startedAt):null;
+  if(since===null){await store.update(r.$id,{startedAt:iso(now),nextActionAt:iso(now+300000)});return;}
+  let result;
+  try{result=partial?await providers.verifyPartialRefund(a,current.refundRef,j.refundMinor):await providers.verifyFullRefund(a,current.refundRef);}
+  catch(e){
+   // Provider contract mismatch still escalates immediately.
+   if(e instanceof Fault&&e.status===409){await transition('MANUAL_REVIEW');return;}
+   // A verification failure that persists beyond the bounded window is a review
+   // outcome, never an indefinite retry: staff regain the documented recovery path.
+   if(now-since>=REFUND_VERIFY_WINDOW){await transition('MANUAL_REVIEW');return;}
+   await store.update(r.$id,{nextActionAt:iso(now+300000)});return;
+  }
   if(result==='succeeded')await transition(partial?'PARTIALLY_REFUNDED':'REFUNDED',{completedAt:iso(now)});
   else if(result==='failed')await transition('MANUAL_REVIEW');
   else await store.update(r.$id,{nextActionAt:iso(now+300000)});
@@ -101,6 +146,16 @@ export async function processCancellation({store,providers,env,job,now}){
 export async function runCancellationQueue({store,providers,env,now,acquire=async()=>async()=>{}}){
  if(env.ENABLE_REFUND_PROCESSOR!=='true'||!cancellationPolicy(env,now))return {processed:0};
  const jobs=await store.due(now);let processed=0,errors=0;
- for(const job of jobs){let release=async()=>{};try{release=await acquire(job.registrationId);await processCancellation({store,providers,env,job,now});processed++;}catch(e){errors++;try{if(e instanceof Fault&&e.status===409){const r=await store.registration(job.registrationId),j=await store.job(job.registrationId);if(j&&['READY','PROCESSING','REFUND_PENDING'].includes(j.state)&&r?.cancellationState===j.state)await store.transition(r.$id,{state:'MANUAL_REVIEW'},audit(r,'system','CANCEL_MANUAL_REVIEW'+(j.referenceRecoveryCount?'_R'+j.referenceRecoveryCount:''),'Contract no longer satisfied','MANUAL_REVIEW',now));}else await store.update(job.registrationId,{nextActionAt:iso(now+60000)});}catch{}}finally{try{await release();}catch{}}}
+ for(const job of jobs){let release=async()=>{};try{release=await acquire(job.registrationId);await processCancellation({store,providers,env,job,now});processed++;}catch(e){errors++;try{
+  const r=await store.registration(job.registrationId),j=await store.job(job.registrationId);
+  const due=j&&['READY','PROCESSING','REFUND_PENDING'].includes(j.state)&&r?.cancellationState===j.state;
+  if(due&&e instanceof Fault&&e.status===409){
+   await store.transition(r.$id,{state:'MANUAL_REVIEW'},audit(r,'system','CANCEL_MANUAL_REVIEW'+(j.referenceRecoveryCount?'_R'+j.referenceRecoveryCount:''),'Contract no longer satisfied','MANUAL_REVIEW',now));
+  }else if(due){
+   const since=Number.isFinite(Date.parse(j.startedAt))?Date.parse(j.startedAt):Number.isFinite(Date.parse(j.requestedAt))?Date.parse(j.requestedAt):now;
+   if(now-since>=REFUND_VERIFY_WINDOW)await store.transition(r.$id,{state:'MANUAL_REVIEW'},audit(r,'system','CANCEL_MANUAL_REVIEW'+(j.referenceRecoveryCount?'_R'+j.referenceRecoveryCount:''),'Repeated verification failure','MANUAL_REVIEW',now));
+   else await store.update(job.registrationId,{nextActionAt:iso(now+300000)});
+  }else await store.update(job.registrationId,{nextActionAt:iso(now+60000)});
+ }catch{}}finally{try{await release();}catch{}}}
  return {processed,errors};
 }

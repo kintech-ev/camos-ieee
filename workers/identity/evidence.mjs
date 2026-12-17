@@ -1,4 +1,4 @@
-import {demand,id,fixedUrl,outbound,readBounded,Fault} from '../registration-payment/security.mjs';
+import {demand,id,fixedUrl,outbound,readBounded,Fault,blockingCancellation} from '../registration-payment/security.mjs';
 import {privateDb} from '../admin/db.mjs';
 import {hexDigest} from './crypto.mjs';
 export const MAX_EVIDENCE=2*1024*1024;
@@ -39,7 +39,7 @@ export function validEvidence(d,r,key=r.$id){return d&&d.$id===key&&(d.version??
 export async function getEvidence(store,r){const key=await evidenceKey(r),d=await store.get(key);demand(!d||validEvidence(d,r,key),503,'document_storage_mismatch');return d;}
 export async function evidenceStatus(env,r,storeFactory=evidenceStore){if(env.DOCUMENTS_ENABLED!=='true'||!r||!studentCategory(r.category))return {enabled:false,status:null};const d=await getEvidence(storeFactory(env),r);return {enabled:true,status:d?.status??'NOT_UPLOADED',version:evidenceVersion(r)};}
 export async function uploadEvidence(req,env,r,now,storeFactory=evidenceStore){
- demand(env.DOCUMENTS_ENABLED==='true'&&r.status==='SUBMITTED'&&!r.cancellationState&&studentCategory(r.category)&&r.studentReview==='PENDING',409,'document_not_allowed');
+ demand(env.DOCUMENTS_ENABLED==='true'&&r.status==='SUBMITTED'&&!blockingCancellation(r.cancellationState)&&studentCategory(r.category)&&r.studentReview==='PENDING',409,'document_not_allowed');
  demand(req.method==='POST'&&req.headers.get('content-type')==='application/pdf',415,'pdf_required');
  const bytes=await readBounded(req,MAX_EVIDENCE);validatePdf(bytes);
  const key=await evidenceKey(r),sha256=await digest(bytes),fileId=(await hexDigest(JSON.stringify(['evidence-v1',key,sha256]))).slice(0,32),store=storeFactory(env);

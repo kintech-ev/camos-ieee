@@ -10,11 +10,12 @@
     "content:check": "node scripts/check-content.mjs",
     "scan:secrets": "node scripts/check-secrets.mjs",
     "scan:opengrep": "node scripts/scan-opengrep.mjs",
-    "check": "npm run content:check && npm run test:security && npm run scan:opengrep && astro check && astro build",
+    "check": "npm run content:check && npm run test:security && npm run scan:opengrep && astro check && astro build && npm run test:site",
     "deploy": "node scripts/deploy.mjs",
     "deploy:cloudflare": "node scripts/deploy.mjs --skip-push",
     "portal:preview": "node scripts/portal-preview.mjs",
     "test:payments": "node --test tests/payment-security.test.mjs",
+    "test:site": "node --test tests/site-config.test.mjs",
     "test:portal": "node scripts/test-portal-preview.mjs",
     "test:security": "npm run test:payments && npm run test:identity && npm run test:registration && npm run test:portal && npm run test:admin && npm run test:lifecycle && npm run test:operational",
     "test:identity": "node --test tests/identity-security.test.mjs",
@@ -24,14 +25,18 @@
     "admin:build": "node scripts/build-admin.mjs",
     "test:admin": "node --test tests/admin-security.test.mjs",
     "test:lifecycle": "node --test tests/lifecycle-security.test.mjs",
-    "test:operational": "node --test tests/operational-security.test.mjs"
+    "test:operational": "node --test tests/operational-security.test.mjs",
+    "ci:local": "node scripts/local-ci.mjs",
+    "codeql:local": "node scripts/codeql-local.mjs",
+    "hooks:install": "git config --local core.hooksPath .githooks"
   },
   "dependencies": {
     "astro": "^7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "wrangler": "4.172.1"
   },
   "overrides": {
     "css-select": "^7.0.0",

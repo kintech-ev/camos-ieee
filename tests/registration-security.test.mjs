@@ -11,7 +11,7 @@ function fixture(){
  const rows=new Map(),finals=new Map(),calls=[];
  const store={latest:async reg=>structuredClone([...rows.values()].filter(x=>x.registrationId===reg).sort((a,b)=>b.version-a.version)[0]||null),final:async reg=>structuredClone(finals.get(reg)||null),append:async(row,data)=>{if(rows.has(row))throw new Fault(409,'registration_changed');rows.set(row,{$id:row,...structuredClone(data)});},submit:async(row,data,reg,record)=>{if(rows.has(row)||finals.has(reg))throw new Fault(409,'registration_changed');rows.set(row,{$id:row,...structuredClone(data)});finals.set(reg,{$id:reg,...structuredClone(record)});}};
  const identity={jwt:async session=>{assert.equal(session,'server-session');return 'test.jwt.secret';}};
- const call=(op='',body,account=user,overrides={},time=now)=>handleRegistration(new Request(origin+'/api/registration'+(op?'/'+op:''),{method:body===undefined?'GET':'POST',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}),{...env,...overrides},account,'server-session',identity,time,()=>store);
+ const call=(op='',body,account=user,overrides={},time=now,headers={})=>handleRegistration(new Request(origin+'/api/registration'+(op?'/'+op:''),{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})}),{...env,...overrides},account,'server-session',identity,time,()=>store);
  return {rows,finals,store,call,calls};
 }
 const fault=(status,code)=>e=>e instanceof Fault&&e.status===status&&e.code===code;
@@ -98,6 +98,18 @@ test('payment bridge binds registration from account, never returns JWT or unexp
  await assert.rejects(f.call('payment/create',{provider:'stripe'},other,e),fault(503,'payment_not_enabled'));
  await assert.rejects(f.call('payment/create',{provider:'stripe'},user,{...e,PAYMENTS:{fetch:async()=>Response.json({status:'awaiting_payment',provider:'stripe',amountMinor:40000,currency:'EUR',checkoutUrl:'https://evil.test/'})}}),fault(502,'invalid_checkout_url'));
  await assert.rejects(f.call('payment/create',{provider:'stripe'},user,e,now+2*3600000),fault(409,'quote_not_approved'));
+});
+test('payment bridge forwards only a sanitized client address from cf-connecting-ip',async()=>{
+ const f=fixture(),seen=[];await f.call('save',{version:0,fields});await f.call('submit',{version:1,policyVersion:'policy1',accepted:true});
+ const binding={fetch:async req=>{seen.push(req);return Response.json({status:'awaiting_payment',provider:'stripe',amountMinor:40000,currency:'EUR',checkoutUrl:'https://checkout.stripe.com/c/pay/fixture'});}};
+ const e={ENABLE_PAYMENT_BRIDGE:'true',PAYMENTS:binding};
+ const call=headers=>f.call('payment/create',{provider:'stripe'},user,e,now,headers);
+ await call({'cf-connecting-ip':'203.0.113.7'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),'203.0.113.7');
+ await call({'cf-connecting-ip':'2001:db8::1'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),'2001:db8::1');
+ await call({'cf-connecting-ip':'203.0.113.7, 10.0.0.1'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);
+ await call({'cf-connecting-ip':'evil.example.test'});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);
+ await call({});assert.equal(seen.at(-1).headers.get('x-forwarded-client-ip'),null);
+ assert.ok(seen.every(req=>!req.headers.has('cookie')));
 });
 test('Appwrite adapter stages both rows in one transaction, private ACLs and rollback on failure',async()=>{
  const calls=[];let fail=false;

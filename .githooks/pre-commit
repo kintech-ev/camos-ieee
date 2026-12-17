@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+if ! git diff --quiet; then
+  echo "BLOCKED: unstaged tracked changes exist; stage or stash them so checks match the commit." >&2
+  exit 1
+fi
+review=.security/pre-commit-review.json
+[[ -f "$review" ]] || { echo "BLOCKED: run .agents/personas/security-engineer on the staged diff; write $review" >&2; exit 1; }
+node --input-type=module - "$review" <<'JS'
+import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const p=process.argv[2], r=JSON.parse(readFileSync(p,'utf8'));
+const d=spawnSync('git',['diff','--cached','--binary'],{encoding:'buffer'});
+if(d.status!==0) throw Error('Unable to read staged diff');
+const hash=createHash('sha256').update(d.stdout).digest('hex');
+if(r.reviewer!=='security-engineer') throw Error('Review must name security-engineer persona');
+if(r.staged_diff_sha256!==hash) throw Error('Review is stale; staged diff changed after security review');
+if(r.verdict!=='pass') throw Error('Security review verdict is not pass');
+for(const f of r.findings||[]) {
+ if(!['fixed','false-positive-approved','accepted-risk-approved'].includes(f.status)) throw Error(`Unresolved finding: ${f.id||f.ruleId||'unknown'}`);
+ if(f.status!=='fixed' && !f.rationale) throw Error(`Approved finding requires rationale: ${f.id||f.ruleId||'unknown'}`);
+ if(['critical','high'].includes(String(f.severity||'').toLowerCase()) && f.status!=='fixed') throw Error(`Critical/high finding must be fixed: ${f.id||f.ruleId||'unknown'}`);
+ if(f.status==='accepted-risk-approved' && f.owner_approval!==true) throw Error(`Accepted risk requires explicit owner_approval: ${f.id||f.ruleId||'unknown'}`);
+}
+console.log('Security subagent review is valid for the staged diff.');
+JS
+npm run ci:local

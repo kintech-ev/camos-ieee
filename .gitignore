@@ -58,3 +58,13 @@ docs/
 *.pyc
 *.pyo
 *.pyd
+!docs/CONSTITUTION.md
+!.agents/personas
+# Local security-subagent review receipt (generated for a staged diff)
+.security/pre-commit-review.json
+
+# Local security-subagent review receipt for the staged diff
+.security/pre-commit-review.json
+
+# Track local CI documentation
+!docs/LOCAL-CI-AND-SECURITY.md

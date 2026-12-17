@@ -30,6 +30,10 @@ test('recovery rejects missing provider reference, too many retries, changed rec
  f.providers.confirmUnpaid=async()=>{f.r.cancellationState='REQUESTED';return 'unpaid';};await deny(recoverAttempt(f.store,f.providers,env,f.r,f.a,now),409);assert.equal(f.archive.size,0);
  await deny(acquireAttemptLease(env,f.r.$id,now),503);
 });
+test('declined cancellation no longer blocks attempt recovery; pending withdrawal still does',async()=>{
+ const f=fixture();f.r.cancellationState='DECLINED';assert.deepEqual(await recoverAttempt(f.store,f.providers,env,f.r,f.a,now),{status:'not_started'});
+ const g=fixture();g.r.cancellationState='REQUESTED';await deny(recoverAttempt(g.store,g.providers,env,g.r,g.a,now),409);
+});
 test('late archived reference is not confused with new attempt; adverse evidence freezes new quote',async()=>{
  const f=fixture();await recoverAttempt(f.store,f.providers,env,f.r,f.a,now);
  assert.equal(await retiredReference(f.store,f.providers,env,'reg1','stripe','cs_test_old'),true);

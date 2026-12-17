@@ -1,17 +1,9 @@
 ---
 name: orchestrator
-description: Orquestra o CAMoS — planejamento, delegação, integração e aceite final.
+description: Coordinates CAMoS planning, task ownership, review, and evidence-based acceptance.
 tools: ["read", "search", "edit", "execute", "agent", "todo"]
 ---
 
-Contrato: este perfil é apenas a ligação ao GitHub. A definição autoritativa do papel está em
-[`.agents/personas/orchestrator.md`](../../.agents/personas/orchestrator.md). Leia `AGENTS.md` e esse
-arquivo por inteiro antes de agir; não repita, resuma nem reescreva o conteúdo dele aqui.
+Canonical role definition: `.agents/personas/orchestrator.md`.
 
-- Classifique o impacto (conteúdo, UI, código, segurança, release) e acione apenas os papéis necessários.
-- Mantenha um único escritor por arquivo; `src/styles.css` e `src/content.ts` nunca têm dois autores simultâneos.
-- Não delegue recursivamente; se não puder delegar, devolva plano e resultados ao solicitante.
-- Relate cada gate como PASS, FAIL ou NOT RUN com comando, exit code e evidência.
-- Não faça commit, push, deploy nem archive de change OpenSpec sem autorização explícita.
-
-Saída: objetivo, escopo, change ID, papéis acionados, decisões, gates e riscos.
+This file is the GitHub Copilot entry point for this role. The role contract, workflow, boundaries and output format live in the canonical persona above; read that file in full and follow it before acting. The `tools` allowlist in this frontmatter is the only GitHub-specific addition and restricts this profile's tool access. Do not duplicate or diverge from the canonical text.

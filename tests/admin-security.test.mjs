@@ -96,3 +96,26 @@ test('exact registration lookup stays within the staff scope and rejects invalid
  const hidden=await admin(store,actor('papers.read'),'/api/admin/registrations?scope=papers&reference='+key);assert.equal(hidden.items.length,0);
  await deny(admin(store,actor('registrations.read'),base+'../bad'),400);
 });
+
+test('declined cancellation preserves admin approval and permits check-in; pending withdrawal blocks it',async()=>{
+ const {key,r,store}=await fixture('student-non-author'),path='/api/admin/registrations/'+key;
+ r.studentReview='APPROVED';r.paymentApproved=true;r.quoteMinor=20000;r.quoteExpiresAt=iso(now+3600000);
+ const payment={$id:key,registrationId:key,ownerId:r.ownerId,provider:'stripe',currency:'EUR',amountMinor:20000,policyVersion:r.policyVersion,quoteExpiresAt:r.quoteExpiresAt,paid:true,paymentRef:'pi_x',providerRef:'cs_test_x',lastVerifiedAt:iso(now),reviewRequired:false};
+ store.payment=async()=>payment;store.lifecycle=()=>({job:async()=>({state:'DECLINED',requestedAt:iso(now)})});
+ const attEnv={...ev,ENABLE_ATTENDANCE:'true',ATTENDANCE_POLICY_JSON:JSON.stringify({version:'att1',startAt:iso(now-1000),endAt:iso(now+3600000),certificateReleaseAt:iso(now+7200000),issuer:'CAMoS'})};
+ r.cancellationState='REQUESTED';
+ const pending=await admin(store,actor('registrations.read'),'/api/admin/registrations?scope=registration');assert.equal(pending.items[0].paymentApproved,false);
+ await deny(admin(store,actor('attendance.record'),path+'/check-in',{reason:'Check in'},attEnv),409);
+ r.cancellationState='DECLINED';
+ const declined=await admin(store,actor('registrations.read'),'/api/admin/registrations?scope=registration');assert.equal(declined.items[0].paymentApproved,true);assert.equal(declined.items[0].cancellationState,'DECLINED');
+ await admin(store,actor('attendance.record'),path+'/check-in',{reason:'Check in'},attEnv);assert.equal(r.attendanceAt,iso(now));
+});
+
+test('declined unpaid registration remains quotable; pending withdrawal blocks quoting and evidence upload',async()=>{
+ const {key,r,store}=await fixture('student-non-author');r.studentReview='APPROVED';r.paymentApproved=false;r.quoteMinor=null;
+ const path='/api/admin/registrations/'+key,a=actor('finance.quote');
+ r.cancellationState='REQUESTED';await deny(admin(store,a,path+'/quote',{reason:'Pending withdrawal'}),409);
+ r.cancellationState='DECLINED';await admin(store,a,path+'/quote',{reason:'Declined request quote'});assert.equal(r.paymentApproved,true);assert.equal(r.quoteMinor,20000);
+ const g=await fixture('full-student-author');g.r.cancellationState='REQUESTED';await deny(upload(g.r,g.evidence),409);
+ g.r.cancellationState='DECLINED';await upload(g.r,g.evidence);assert.equal((await verifiedEvidenceBytes(g.evidence,g.r)).bytes.length,pdf.length);
+});

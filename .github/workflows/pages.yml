@@ -6,11 +6,12 @@ on:
       - main
   workflow_dispatch:
 
-# Pages serves this repository as a project site under /<repo>/, so the build is
-# given the repository-derived origin and base path instead of a hardcoded host.
+# Pages publishes this repository at the custom domain declared by
+# public/CNAME (https://camos.ieee.org), so the build runs at the site root with
+# that canonical origin.
 env:
-  PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io
-  PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+  PUBLIC_SITE_URL: https://camos.ieee.org
+  PUBLIC_BASE_PATH: '/'
 
 permissions:
   contents: read
@@ -36,6 +37,19 @@ jobs:
           # depth-1 clone turns HEAD into a root commit, and `git log --check`
           # then reports every pre-existing trailing blank line in the tree.
           fetch-depth: 2
+
+      - name: Verify publication contract
+        run: |
+          set -euo pipefail
+          host="$(tr -d '\r\n' < public/CNAME)"
+          if [ "$host" != "camos.ieee.org" ]; then
+            echo "::error::public/CNAME must declare camos.ieee.org, got: ${host}"
+            exit 1
+          fi
+          if [ "$PUBLIC_SITE_URL" != "https://${host}" ] || [ "$PUBLIC_BASE_PATH" != "/" ]; then
+            echo "::error::Pages build env must publish https://${host} at the root."
+            exit 1
+          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -97,6 +111,11 @@ jobs:
         run: |
           set -euo pipefail
           base="${PAGE_URL%/}"
+          expected="${PUBLIC_SITE_URL%/}"
+          if [ "$base" != "$expected" ]; then
+            echo "::error::Published Pages URL ${PAGE_URL} does not match the custom domain ${expected}"
+            exit 1
+          fi
           for route in "" "call-for-papers" "organization" "venue-registration" "kintech"; do
             url="$base/${route}"
             code="$(curl -s -o /dev/null -w '%{http_code}' -L "$url")"
@@ -151,7 +170,7 @@ jobs:
             echo "::error::Set the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
             exit 1
           fi
-          npx --yes wrangler@4.172.1 deploy
+          npx --no-install wrangler deploy
 
       - name: Verify published Worker
         run: |

@@ -26,6 +26,10 @@ export function makeStore(env,fetcher=fetch){
   },
   async history(reg){demand(id(env.PAYMENT_ARCHIVE_TABLE_ID),503,'archive_config_required');const db=privateDb(env,env.APPWRITE_API_KEY,fetcher);return db.list(env.PAYMENT_ARCHIVE_TABLE_ID,[{method:'equal',column:'eventId',values:[env.EVENT_ID]},{method:'equal',column:'registrationId',values:[reg]},{method:'limit',values:[4]}],4);},
   retired:row=>get(env.PAYMENT_ARCHIVE_TABLE_ID,row),
+  // Minimal adverse-event freeze for a verified provider dispute when the dispute
+  // ledger/tracking feature is disabled: no dispute row is required, but payment
+  // approval is withdrawn and manual review is flagged.
+  async flagDispute(r,a,key){const db=privateDb(env,env.APPWRITE_API_KEY,fetcher);await db.transaction(async tx=>{await db.patch(env.PAYMENT_TABLE_ID,r.$id,{reviewRequired:true,...(key?{disputeRef:key}:{})},tx);await db.patch(env.REGISTRATION_TABLE_ID,r.$id,{paymentIncident:true,paymentApproved:false},tx);});},
   async flagIncident(row,archive){const db=privateDb(env,env.APPWRITE_API_KEY,fetcher);await db.transaction(async tx=>{await db.patch(env.PAYMENT_ARCHIVE_TABLE_ID,archive,{terminalUnpaid:false},tx);await db.patch(env.REGISTRATION_TABLE_ID,row,{paymentIncident:true,paymentApproved:false},tx);});},
   async retireAttempt(r,a,key,count,stamp){
    const db=privateDb(env,env.APPWRITE_API_KEY,fetcher);

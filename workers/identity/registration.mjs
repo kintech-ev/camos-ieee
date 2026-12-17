@@ -1,6 +1,6 @@
 // Participant registration. Append-only version rows and a submitted registration
 // are private Appwrite rows. One registration per owner/event in this increment.
-import {demand,id,validAmount,fixedUrl,outbound,Fault,jsonBody,checkoutUrl,requirementsSatisfied} from '../registration-payment/security.mjs';
+import {demand,id,validAmount,fixedUrl,outbound,Fault,jsonBody,checkoutUrl,requirementsSatisfied,blockingCancellation,FORWARDED_CLIENT_IP,clientAddress} from '../registration-payment/security.mjs';
 import {privacyPolicy,privacyStore,requestPrivacy} from './privacy.mjs';
 import {periodPolicy,priceLock,priceContract} from './pricing.mjs';
 import {privateDb} from '../admin/db.mjs';
@@ -90,10 +90,10 @@ export async function handleRegistration(req,env,account,session,identity,now,st
  const p=registrationPolicy(env,now);demand(p.enabled,503,'registration_disabled');demand(id(account.$id)&&typeof account.email==='string'&&account.emailVerification===true,403,'verified_account_required');
  const reg=await registrationId(env,account.$id),store=storeFactory(env),path=new URL(req.url).pathname;
  let s=await snapshot(store,reg,account.$id,env);
- if(path==='/api/registration'&&req.method==='GET'){const result=output(s,p,account,env,now);if(s.final){const pp=privacyPolicy(env);if(pp||s.final.privacyState)result.privacy={available:!!pp&&!s.final.privacyState,state:s.final.privacyState??null,accountDeletionAvailable:!!pp?.allowAccountDeletion&&env.ENABLE_ACCOUNT_DELETION==='true',accountDeletionState:s.final.accountDeletionState??null};if(s.final.certificateId&&!s.final.certificateRevokedAt&&!s.final.cancellationState)result.certificate={code:s.final.certificateId,name:s.fields.name,issuedAt:s.final.certificateIssuedAt,issuer:s.final.certificateIssuer};const cp=cancellationPolicy(env,now);if(cp||s.final.cancellationState)result.cancellation={available:!!cp?.open&&!s.final.cancellationState&&!s.final.attendanceAt,state:s.final.cancellationState??null};if(s.final.cancellationState)result.cancellation.details=await cancellationDetails(lifecycleStore(env,env.REGISTRATION_ROW_KEY),s.final);}result.document=await evidenceStatus(env,s.final,evidenceStoreFactory);return result;}
+ if(path==='/api/registration'&&req.method==='GET'){const result=output(s,p,account,env,now);if(s.final){const pp=privacyPolicy(env);if(pp||s.final.privacyState)result.privacy={available:!!pp&&!s.final.privacyState,state:s.final.privacyState??null,accountDeletionAvailable:!!pp?.allowAccountDeletion&&env.ENABLE_ACCOUNT_DELETION==='true',accountDeletionState:s.final.accountDeletionState??null};if(s.final.certificateId&&!s.final.certificateRevokedAt&&!blockingCancellation(s.final.cancellationState))result.certificate={code:s.final.certificateId,name:s.fields.name,issuedAt:s.final.certificateIssuedAt,issuer:s.final.certificateIssuer};const cp=cancellationPolicy(env,now);if(cp||s.final.cancellationState)result.cancellation={available:!!cp?.open&&!blockingCancellation(s.final.cancellationState)&&!s.final.attendanceAt,state:s.final.cancellationState??null};if(s.final.cancellationState)result.cancellation.details=await cancellationDetails(lifecycleStore(env,env.REGISTRATION_ROW_KEY),s.final);}result.document=await evidenceStatus(env,s.final,evidenceStoreFactory);return result;}
  if(path==='/api/registration/privacy'){demand(req.method==='POST'&&s.final,409,'privacy_request_unavailable');return requestPrivacy(privacyStore(env,env.REGISTRATION_ROW_KEY),s.final,await jsonBody(req,1024),env,now);}
  if(path==='/api/registration/reprice'){
-  demand(req.method==='POST'&&s.final&&!s.final.cancellationState&&p.open&&p.catalog.periodId&&s.final.pricePeriodId,409,'repricing_unavailable');const b=await jsonBody(req,1024),r=s.final;
+  demand(req.method==='POST'&&s.final&&!blockingCancellation(s.final.cancellationState)&&p.open&&p.catalog.periodId&&s.final.pricePeriodId,409,'repricing_unavailable');const b=await jsonBody(req,1024),r=s.final;
   demand(keys(b,['periodId','policyVersion','accepted'])&&b.accepted===true&&b.periodId===p.catalog.periodId&&b.policyVersion===p.catalog.version,409,'policy_changed');
   demand(Date.parse(r.priceLockedUntil)<=now&&(!r.quoteMinor||r.paymentApproved===true)&&!await store.payment(reg),409,'repricing_unavailable');
   const lock=priceLock(p.catalog,r.category,now);const auto=p.catalog.autoQuoteCategories.includes(r.category)&&requirementsSatisfied(r);const end=Math.min(now+7200000,Date.parse(lock.priceLockedUntil));const patch={...lock,policyVersion:p.catalog.version,paymentApproved:auto&&end>now+1860000,quoteMinor:auto?lock.lockedFeeMinor:null,quoteExpiresAt:auto?new Date(end).toISOString():null};
@@ -119,7 +119,7 @@ export async function handleRegistration(req,env,account,session,identity,now,st
   return output({reg,version:next,status:'SUBMITTED',fields:f,final:record},p,account,env,now);
  }
  if(path==='/api/registration/receipt'){
-  demand(req.method==='POST'&&s.status==='SUBMITTED'&&!s.final.cancellationState&&!['ERASING','COMPLETED'].includes(s.final.privacyState),409,'receipt_not_authorized');const b=await jsonBody(req,1024);demand(keys(b,[]),400,'invalid_registration_request');
+  demand(req.method==='POST'&&s.status==='SUBMITTED'&&!blockingCancellation(s.final.cancellationState)&&!['ERASING','COMPLETED'].includes(s.final.privacyState),409,'receipt_not_authorized');const b=await jsonBody(req,1024);demand(keys(b,[]),400,'invalid_registration_request');
   return sendRegistrationReceipt({env,record:s.final,registrationId:reg,account,now,store});
  }
  const pay=path.match(/^\/api\/registration\/payment(?:\/(create|capture|refresh|recover|history))?$/);
@@ -130,7 +130,10 @@ export async function handleRegistration(req,env,account,session,identity,now,st
   if(op==='create')demand(output(s,p,account,env,now).payment.checkoutAvailable,409,'quote_not_approved');
   // The browser never sees an Appwrite JWT. Only the bound sandbox worker receives it.
   const jwt=await identity.jwt(session);
-  const r=await outbound((url,opt)=>env.PAYMENTS.fetch(new Request(url,opt)),'https://payment.internal/api/v1/registrations/'+reg+'/payment'+(op?'/'+op:''),{method,headers:{Origin:env.AUTH_ORIGIN,Authorization:'Bearer '+jwt,'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(body)}:{})},16384);
+  // Carry only a sanitized caller address across the binding; the payment Worker
+  // still prefers its platform cf-connecting-ip and never trusts this on direct ingress.
+  const client=clientAddress(req.headers.get('cf-connecting-ip'));
+  const r=await outbound((url,opt)=>env.PAYMENTS.fetch(new Request(url,opt)),'https://payment.internal/api/v1/registrations/'+reg+'/payment'+(op?'/'+op:''),{method,headers:{Origin:env.AUTH_ORIGIN,Authorization:'Bearer '+jwt,'Content-Type':'application/json',...(client?{[FORWARDED_CLIENT_IP]:client}:{})},...(method==='POST'?{body:JSON.stringify(body)}:{})},16384);
   if(!r.ok)throw new Fault([400,401,403,404,409,429,503].includes(r.status)?r.status:502,'payment_request_rejected');
   if(op==='history'){const b=r.body;demand(Array.isArray(b.history)&&b.history.length<=3&&b.history.every(x=>['stripe','paypal'].includes(x.provider)&&x.currency==='EUR'&&validAmount(x.amountMinor)&&['terminal_unpaid','incident'].includes(x.status)&&Number.isFinite(Date.parse(x.retiredAt))),502,'invalid_payment_response');return {history:b.history.map(x=>({provider:x.provider,currency:x.currency,amountMinor:x.amountMinor,status:x.status,retiredAt:x.retiredAt}))};}
   const a=r.body;demand(['not_started','refunded','partially_refunded','review_required','paid','verification_stale','awaiting_payment','initializing'].includes(a.status),502,'invalid_payment_response');

@@ -1,15 +1,9 @@
 ---
 name: spec-architect
-description: Converte requisitos do CAMoS em specs OpenSpec verificáveis, sem implementar o site.
+description: Turns approved CAMoS requirements into traceable, testable OpenSpec changes without implementing the site.
 tools: ["read", "search", "edit", "execute"]
 ---
 
-Contrato: este perfil é apenas a ligação ao GitHub. A definição autoritativa do papel está em
-[`.agents/personas/spec-architect.md`](../../.agents/personas/spec-architect.md). Leia `AGENTS.md` e esse
-arquivo por inteiro antes de agir; não repita, resuma nem reescreva o conteúdo dele aqui.
+Canonical role definition: `.agents/personas/spec-architect.md`.
 
-- Trabalhe em `openspec/changes/<name>/` com o schema real; valide com `openspec validate --all`.
-- Não edite `src/`; não arquive changes incompletas.
-- Separe fatos confirmados de estados planned/pending/open e declare não objetivos.
-
-Saída: proposal/design/specs/tasks rastreáveis, critérios testáveis e riscos.
+This file is the GitHub Copilot entry point for this role. The role contract, workflow, boundaries and output format live in the canonical persona above; read that file in full and follow it before acting. The `tools` allowlist in this frontmatter is the only GitHub-specific addition and restricts this profile's tool access. Do not duplicate or diverge from the canonical text.

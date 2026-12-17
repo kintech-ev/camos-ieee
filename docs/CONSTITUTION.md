@@ -25,7 +25,7 @@ This repository publishes the existing static Astro site to GitHub Pages and Clo
 | Environment | Source | URL | Purpose |
 |---|---|---|---|
 | Preview | Pull request | n/a — pull requests are validated only | Review an unmerged change before merge |
-| Production (GitHub Pages) | `main` | `https://kintech-ev.github.io/camos-ieee/` | Public release |
+| Production (GitHub Pages) | `main` | `https://camos.ieee.org/` | Public release |
 | Production (Cloudflare Workers) | `main` | `https://camos-ieee.lpds-cb4.workers.dev` | Secondary publication of the same commit |
 
 GitHub Pages publishes one site per repository. There is no separate preview or staging hostname: an unmerged change is reviewed with `npm run dev` locally, and only `main` is deployed. The `dev` branch, if used, is validated by CI but never published.
@@ -35,32 +35,32 @@ GitHub Pages publishes one site per repository. There is no separate preview or 
 `wrangler.jsonc` declares an assets-only Worker: `assets.directory` is `./dist` and `not_found_handling` serves the generated `404.html`. The `cloudflare` job in `.github/workflows/pages.yml` deploys it automatically on every push to `main`, after the same build job that validates the release gate:
 
 - Build command: `npm ci` then `npm run build`
-- Deploy command: `npx --yes wrangler@4.172.1 deploy`
+- Deploy command: `npx --no-install wrangler deploy` (the lockfile-pinned `wrangler` devDependency installed by `npm ci`)
 - `PUBLIC_SITE_URL`: `https://camos-ieee.lpds-cb4.workers.dev` by default, overridable with the repository variable `CLOUDFLARE_WORKER_URL`
 - `PUBLIC_BASE_PATH`: empty, so the site is served at the zone root
 
 Required repository secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts edit permission) and `CLOUDFLARE_ACCOUNT_ID`. The job fails with an actionable message when either is missing.
 
-`astro.config.mjs` also supports `WORKERS_CI=1` for Workers Builds, which serves the site at the zone root and ignores `PUBLIC_BASE_PATH`. The `cloudflare` job does not use Workers Builds. The GitHub Pages job sets `PUBLIC_BASE_PATH=/<repo>` explicitly, so both targets stay correct from the same commit. `npm run dev` also serves at the root (`http://localhost:4321/`).
+`astro.config.mjs` also supports `WORKERS_CI=1` for Workers Builds, which serves the site at the zone root and ignores `PUBLIC_BASE_PATH`. The `cloudflare` job does not use Workers Builds. The GitHub Pages job sets `PUBLIC_BASE_PATH=/` explicitly for the custom-domain root, so both targets stay correct from the same commit. `npm run dev` also serves at the root (`http://localhost:4321/`).
 
-## Project-site base path
+## Publication origin and base path
 
-The repository is not named `<owner>.github.io`, so Pages serves it as a project site under `/<repository>/`. `astro.config.mjs` therefore reads two environment values:
+The GitHub Pages site publishes at the custom domain `https://camos.ieee.org/`, declared by `public/CNAME`. `astro.config.mjs` therefore reads two environment values:
 
-- `site` — the Pages origin (`PUBLIC_SITE_URL`).
-- `base` — the repository path (`PUBLIC_BASE_PATH`).
+- `site` — the public origin (`PUBLIC_SITE_URL`), defaulting to `https://camos.ieee.org` for local and Pages builds.
+- `base` — the publication path (`PUBLIC_BASE_PATH`), defaulting to `/`.
 
-`PUBLIC_BASE_PATH` defaults to `/` for local development and local builds. The Pages job always sets it to `/<repo>`, and the `cloudflare` job sets it empty. In the dev server only, a `/camos-ieee` prefix and trailing slashes are rewritten to the root, so old bookmarks keep working. Every internal link, asset URL, canonical link and Open Graph URL is built through `src/paths.ts`, which reads `import.meta.env.BASE_URL`. Root-absolute paths such as `/call-for-papers` are not written directly in components: they are wrapped in `withBase()` so they resolve under the base path.
+The Pages job sets `PUBLIC_SITE_URL=https://camos.ieee.org` and `PUBLIC_BASE_PATH=/`; the `cloudflare` job sets `PUBLIC_BASE_PATH` empty for the zone root. `astro.config.mjs` accepts only `/` or a clean absolute path such as `/camos-ieee`; protocol-relative, traversal, query, fragment, whitespace and backslash values fail the build instead of emitting broken links. Workers Builds (`WORKERS_CI=1`) always uses `/` so it cannot inherit a stale base. In the dev server only, a `/camos-ieee` prefix and trailing slashes are rewritten to the root, so old bookmarks keep working. Every internal link, asset URL, canonical link and Open Graph URL is built through `src/paths.ts`, which reads `import.meta.env.BASE_URL`. Root-relative paths such as `/call-for-papers` are not written directly in components: they are wrapped in `withBase()` so they resolve under the base path.
 
-Consequence: **renaming the repository breaks the deployed site until `base` follows.** Either rename the repository back, or set `PUBLIC_BASE_PATH` to the new repository name. The deploy workflow derives both values from the repository itself, so it stays correct after a rename.
+Consequence: **`public/CNAME`, `PUBLIC_SITE_URL` in `.github/workflows/pages.yml`, the `PAGES_URL` default in `scripts/deploy.mjs` and the default `site` in `astro.config.mjs` must name the same host.** A repository rename no longer changes the publication path.
 
 ## Manual setup checkpoints
 
 These account actions are intentionally manual and must be completed by an authorized release owner:
 
 1. Enable GitHub Actions for the repository.
-2. Confirm the repository name is `camos-ieee` and that the local remote points at it. If the name differs, update `PUBLIC_BASE_PATH` and the defaults in `astro.config.mjs` to the real name.
-3. In repository **Settings → Pages**, set **Source** to **GitHub Actions**. Do not select a branch, and do not create a second site or change the application architecture.
+2. Confirm the repository remote points at the intended repository and that `public/CNAME` still names `camos.ieee.org`. If the custom domain changes, update `public/CNAME`, `PUBLIC_SITE_URL` in `.github/workflows/pages.yml` and the default `site` in `astro.config.mjs` together.
+3. In repository **Settings → Pages**, set **Source** to **GitHub Actions** and the **Custom domain** to `camos.ieee.org` (matching `public/CNAME`), then complete DNS and TLS verification. Do not select a branch, and do not create a second site or change the application architecture.
 4. Keep the repository public, or confirm the organization plan allows Pages for private repositories.
 5. Protect `main` and require the `Deploy GitHub Pages / Build site` check before merge.
 6. Configure the `github-pages` environment. Restrict it to protected branches, and add required reviewers if organizational policy requires approval before publication.
@@ -76,7 +76,7 @@ No token, account credential, or private authorization value belongs in this rep
 - `Deploy GitHub Pages` runs on `main` and can be started manually with `workflow_dispatch`.
 - The build job runs `npm run check` and the high-severity dependency audit again before publishing, then uploads `dist` as the Pages artifact.
 - The deploy job publishes that artifact to the `github-pages` environment and exposes the resulting URL.
-- The `cloudflare` job rebuilds at the zone root with the Worker URL and runs `wrangler deploy`, then verifies the published Worker routes.
+- The `cloudflare` job rebuilds at the zone root with the Worker URL and runs `npx --no-install wrangler deploy` using the lockfile-installed binary, then verifies the published Worker routes.
 - Pull requests from forks receive CI without any deployment, because the Pages permissions are not granted to untrusted workflows.
 
 ## Local verification
@@ -87,10 +87,10 @@ Run the same gate used by CI:
 npm run check
 ```
 
-To reproduce the deployed build exactly, including the base path:
+To reproduce the deployed build exactly, including the origin and root base:
 
 ```bash
-PUBLIC_SITE_URL=https://kintech-ev.github.io PUBLIC_BASE_PATH=/camos-ieee npm run build
+PUBLIC_SITE_URL=https://camos.ieee.org PUBLIC_BASE_PATH=/ npm run build
 ```
 
 Preview the result locally with `npm run preview`.
@@ -101,7 +101,7 @@ Publishing is automatic: a push to `main` deploys to Cloudflare Workers and GitH
 
 `npm run deploy` runs the release gate, the secret scan, the dependency audit and the whitespace check, builds for the Workers root, deploys to Cloudflare, verifies the published Worker routes, pushes `main`, waits for the `Deploy GitHub Pages` workflow and verifies the Pages routes. It refuses to run on a dirty tree, off `main`, or when `main` is behind `origin/main`.
 
-The environment is derived locally: `WORKER_URL` (default `https://camos-ieee.lpds-cb4.workers.dev`) is used as `PUBLIC_SITE_URL` for the Worker build, and `PAGES_URL` (default `https://kintech-ev.github.io/camos-ieee`) is used for Pages verification.
+The environment is derived locally: `WORKER_URL` (default `https://camos-ieee.lpds-cb4.workers.dev`) is used as `PUBLIC_SITE_URL` for the Worker build, and `PAGES_URL` (default `https://camos.ieee.org`) is used for Pages verification.
 
 `npm run deploy:cloudflare` deploys only the Worker and skips the push. `--dry-run` stops before uploading, `--skip-push` skips the push, and `--no-wait` skips waiting for the Pages workflow.
 
@@ -119,11 +119,11 @@ After a production deployment, verify `/`, `/call-for-papers`, `/organization` a
 
 GitHub Pages keeps a deployment history per environment; a rollback must not edit conference facts or require a website rebuild.
 
-## Future custom domains
+## Custom domain
 
-When the conference domain and DNS access are approved, add the approved apex and `www` hostnames as the custom domain for this Pages site and complete the required DNS and TLS verification. Then set `PUBLIC_SITE_URL` to the approved domain, set `PUBLIC_BASE_PATH` to `/`, and redeploy. The base path is the only application configuration that changes; links, assets and canonicals follow `import.meta.env.BASE_URL` automatically.
+The Pages site publishes at the custom domain `https://camos.ieee.org/`, declared by `public/CNAME`, with `PUBLIC_BASE_PATH=/`. Keep `public/CNAME`, `PUBLIC_SITE_URL` in `.github/workflows/pages.yml`, the `PAGES_URL` default in `scripts/deploy.mjs` and the default `site` in `astro.config.mjs` aligned to the same host; if the custom domain changes, update all four values together and redeploy. Links, assets and canonicals follow `import.meta.env.BASE_URL` automatically.
 
-Do not purchase or register a domain as part of repository automation, and do not remove the `kintech-ev.github.io/camos-ieee` hostname as the deployment verification URL.
+Do not purchase or register a domain as part of repository automation, and do not remove `https://camos.ieee.org` as the deployment verification URL while it is the published origin.
 
 # CAMoS 2027 Website Design System
 

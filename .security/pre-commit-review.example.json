@@ -1,0 +1,6 @@
+{
+  "reviewer": "security-engineer",
+  "staged_diff_sha256": "<sha256 of git diff --cached --binary>",
+  "verdict": "pass",
+  "findings": []
+}

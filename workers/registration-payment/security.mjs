@@ -4,9 +4,23 @@ export const demand=(ok,status,code)=>{if(!ok)throw new Fault(status,code);};
 export const id=(v)=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/.test(v);
 export const providerId=(v)=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
 export const validAmount=(n)=>Number.isSafeInteger(n)&&n>0&&n<=60000;
+// Only a pending or executed withdrawal blocks checkout, quoting, evidence,
+// attendance and staff actions. A rejected request (DECLINED) does not.
+export const blockingCancellation=(s)=>!!s&&!['DECLINED','CLOSED'].includes(s);
+// Address header forwarded by the identity bridge; never honored over the
+// platform cf-connecting-ip header.
+export const FORWARDED_CLIENT_IP='x-forwarded-client-ip';
+export function clientAddress(value){
+ if(typeof value!=='string')return null;
+ const s=value.trim();
+ if(s.length<2||s.length>45)return null;
+ if(/^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(s))return s;
+ if(!s.includes(':')||!/^[0-9a-fA-F:]+$/.test(s))return null;
+ try{const h=new URL('http://['+s+']/').hostname;return h.startsWith('[')&&h.endsWith(']')?h.slice(1,-1).toLowerCase():null;}catch{return null;}
+}
 // A quote cannot override a pending independent requirement. Both are checked again at settlement.
 export function requirementsSatisfied(r){
- if(!r||r.paymentIncident===true||r.status!=='SUBMITTED'||r.cancellationState)return false;
+ if(!r||r.paymentIncident===true||r.status!=='SUBMITTED'||blockingCancellation(r.cancellationState))return false;
  const student=['full-student-author','student-non-author'].includes(r.category),author=['full-author','full-student-author'].includes(r.category);
  if(!['full-author','full-student-author','full-regular','student-non-author','online'].includes(r.category))return false;
  // Non-applicable requirements are explicit; online policy can optionally mark a requirement approved.

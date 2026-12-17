@@ -6,7 +6,7 @@ Repository inspected at HEAD e7937f5e6e25944f948ef7f3a0a8f034a10049d3. Existing 
 - Non-goals: pixel-copy, red restyle of whole site, React, payment or registration submission, speculative conference policy.
 
 ## Decisions
-1. Before implementation consult .agents/skills/ui-ux-pro-max/SKILL.md; run a focused pricing-card UX search and applicable stack guidance; reconcile against docs/CONSTITUTION.md and existing tokens. Record findings in implementation review. The screenshot is inspiration only: centered headline/status, cards, compact important-dates panel; use existing navy/blue, restrained surfaces, typography and spacing. Five cards in a balanced responsive grid (e.g. three plus two on desktop, two columns when space permits), one column on narrow screens. Do not invent Popular/Premium badges.
+1. Before implementation run a focused pricing-card UX search and applicable stack guidance; reconcile against docs/CONSTITUTION.md and existing tokens. Record findings in implementation review. The screenshot is inspiration only: centered headline/status, cards, compact important-dates panel; use existing navy/blue, restrained surfaces, typography and spacing. Five cards in a balanced responsive grid (e.g. three plus two on desktop, two columns when space permits), one column on narrow screens. Do not invent Popular/Premium badges.
 2. Fee schedule input (EUR; integer cents in data, formatted in English consistently):
 
 | Category | Super early bird | Early bird | Late | On-site |

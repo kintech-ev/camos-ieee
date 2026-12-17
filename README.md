@@ -7,37 +7,37 @@ Astro website for the International Conference on Connectivity, Automation and M
 Requirements: Node.js 22.23.4 or newer and npm (CI uses Node 22). No environment variables are needed for local development.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-The site is served under the GitHub Pages base path configured in `astro.config.mjs` (`/camos-ieee` by default):
+The site is served at the domain root (`base: '/'` in `astro.config.mjs`), matching the custom-domain publication at https://camos.ieee.org:
 
 | Target | URL |
 |---|---|
-| Public site | http://localhost:4321/camos-ieee |
-| `/design-system` | http://localhost:4321/camos-ieee/design-system |
+| Public site | http://localhost:4321 |
+| `/design-system` | http://localhost:4321/design-system |
 
-Routes use `trailingSlash: 'never'`, so URLs have no trailing slash: `/camos-ieee`, not `/camos-ieee/`.
+Legacy `/camos-ieee/...` URLs are rewritten to the root in the local dev server.
 
-To serve at the domain root instead of the `/camos-ieee` base path:
+To preview a project-site base path instead (for example after a repository rename), set `PUBLIC_BASE_PATH` to a clean absolute path:
 
 ```bash
-PUBLIC_BASE_PATH=/ npm run dev
+PUBLIC_BASE_PATH=/camos-ieee npm run dev
 ```
 
-Then open http://localhost:4321 and http://localhost:4321/design-system.
+Then open http://localhost:4321/camos-ieee and http://localhost:4321/camos-ieee/design-system. Unsafe base-path values fail the build.
 
 `/design-system` is dev-only: `astro.config.mjs` removes it from the production build, so it is not served by `npm run preview` or the published site.
 
-Preview the production build with the real base path:
+Preview the production build:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-Open the URL printed by `npm run preview` (port 4321 unless busy), under `/camos-ieee`.
+Open the URL printed by `npm run preview` (port 4321 unless busy).
 
 Edit conference facts in `src/content.ts` and validate everything with:
 
@@ -46,6 +46,37 @@ npm run check
 ```
 
 The gate includes OpenGrep (`npm run scan:opengrep`) using `scripts/opengrep-rules.yml`. Install OpenGrep 2.1.0 and keep `opengrep` on your `PATH`; CI downloads the pinned Linux binary and verifies its SHA-256 before running the gate. CodeQL also runs on `main` and pull requests through `.github/workflows/codeql.yml`.
+
+## Commands and commit workflow
+
+Install Node.js 22.23.4 or newer, Git, npm, OpenGrep 2.1.0, the OpenSpec CLI and the CodeQL CLI bundle. Wrangler is installed by `npm ci`. OpenSpec and CodeQL are separate local installations; see [local CI and security setup](docs/LOCAL-CI-AND-SECURITY.md).
+
+| Command | Purpose |
+|---|---|
+| `npm ci` | Install locked dependencies. |
+| `npm run dev` | Start Astro development server. |
+| `npm run build` / `npm run preview` | Build / preview the static site. |
+| `npm run check` | Content guard, security tests, OpenGrep, Astro check/build and site tests. |
+| `npm run ci:local` | Full local gate: OpenSpec, project checks, secrets, npm audit, CodeQL, Workers build and Wrangler dry run. `npm audit` needs network access. |
+| `npm run codeql:local` | Run local CodeQL security-extended analysis. |
+| `npm run scan:opengrep` / `npm run scan:secrets` | Run the existing security and secret scans. |
+| `npm run test:security` / `npm run test:site` | Run security suites / site configuration tests. |
+| `npm run test:payments`, `test:identity`, `test:registration`, `test:portal`, `test:admin`, `test:lifecycle`, `test:operational` | Run an individual suite; prefix each with `npm run`. |
+| `npm run identity:build` / `npm run admin:build` | Build the corresponding sandbox assets. |
+| `npm run portal:preview` | Regenerate the offline prototype. |
+| `npm run appwrite:schema` | Run the Appwrite schema tool; inspect its options and target before provisioning. |
+| `npm run deploy` / `npm run deploy:cloudflare` | Deployment commands; see the deployment section before running. |
+| `node scripts/prune-local-skills.mjs` | Preview removal of selected local skills; append `--apply` to remove them. |
+
+To set up the commit gate once per clone:
+
+```bash
+npm run hooks:install
+```
+
+Stage the intended files, ask the `security-engineer` subagent to review the staged changes and write `.security/pre-commit-review.json`, then commit. The hook checks the staged diff hash, rejects unstaged tracked changes, and runs `npm run ci:local`. Changing the staged diff invalidates the review. The receipt is local and ignored by Git; it is an assertion, not cryptographic proof that an agent performed a review. Skills in `.agents/skills/` are also local and ignored by Git.
+
+The local hook can be bypassed. Configure branch protection to require the application CI and CodeQL gate checks. Full `security-audit` is a separate six-phase workflow only when explicitly requested. See [SECURITY.md](SECURITY.md) and [local CI guide](docs/LOCAL-CI-AND-SECURITY.md) for false-positive review and setup.
 
 ## Spec workflow
 
@@ -82,7 +113,7 @@ Main specs live in `openspec/specs/<capability>/spec.md`; a change's delta specs
 | Product specs | `openspec/specs/` |
 | Active changes | `openspec/changes/` |
 | Agent entry point | `AGENTS.md` |
-| Agent personas | `.agents/personas/` |
+| Agent personas | `.agents/personas/` (canonical); `.github/agents/` and `.commandcode/agents/` are harness entry points |
 | Harness configuration | `harness.config.yaml` |
 | Design system, deployment and rollback | `docs/CONSTITUTION.md` |
 | Model routing | `model-routing.yaml` |
@@ -95,7 +126,7 @@ The implementation uses a restrained IEEE/NOMS-style conference information arch
 
 ## GitHub Pages deployment
 
-The site is published to `https://kintech-ev.github.io/camos-ieee/` by `.github/workflows/pages.yml` whenever `main` is updated. GitHub Pages serves this repository as a project site, so the build runs under the base path configured in `astro.config.mjs`, and internal links resolve through `src/paths.ts`.
+The site is published to `https://camos.ieee.org/` by `.github/workflows/pages.yml` whenever `main` is updated. `public/CNAME` declares the custom domain, and the Pages build runs at the origin root (`PUBLIC_SITE_URL=https://camos.ieee.org`, `PUBLIC_BASE_PATH=/`); internal links resolve through `src/paths.ts`.
 
 Validate the same gate CI runs:
 
@@ -103,9 +134,9 @@ Validate the same gate CI runs:
 npm run check
 ```
 
-`CI` validates pull requests and non-`main` branch pushes. Publishing happens only through the `Deploy GitHub Pages` workflow and requires the manual checkpoints in [CAMoS deployment documentation](docs/CONSTITUTION.md), which also covers rollback and future custom-domain procedures.
+`CI` validates pull requests and non-`main` branch pushes. Publishing happens only through the `Deploy GitHub Pages` workflow and requires the manual checkpoints in [CAMoS deployment documentation](docs/CONSTITUTION.md), which also covers rollback and custom-domain configuration.
 
-`npm run deploy` is an optional local fallback: it runs the same gate, publishes to Cloudflare Workers, pushes `main`, and verifies both hosts. Publishing itself is automatic — every push to `main` deploys to Cloudflare Workers and GitHub Pages through `.github/workflows/pages.yml`.
+`npm run deploy` is an optional local fallback: it runs the same gate, publishes to Cloudflare Workers, pushes `main`, and verifies both hosts. A push to `main` triggers the GitHub Pages workflow. Cloudflare deployment uses `npm run deploy` or `npm run deploy:cloudflare`; the Pages workflow does not deploy to Workers.
 
 ## Registration and administration — local design preview
 

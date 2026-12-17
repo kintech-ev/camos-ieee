@@ -1,6 +1,6 @@
 // Recover only provably terminal, unpaid checkout attempts. Unknown provider outcomes
 // are never treated as safe to retry. The caller holds the payment Worker lease.
-import {demand,id,providerId,validAmount} from './security.mjs';
+import {demand,id,providerId,validAmount,blockingCancellation} from './security.mjs';
 import {hexDigest,random} from '../identity/crypto.mjs';
 import {durableState} from '../identity/state.mjs';
 export const archiveKey=async(provider,ref)=>(await hexDigest(JSON.stringify(['retired-payment-v1',provider,ref]))).slice(0,32);
@@ -11,12 +11,12 @@ export async function acquireAttemptLease(env,reg,now){
  return async()=>{await state(key,'release',{claim},Date.now());};
 }
 export async function recoverAttempt(store,providers,env,r,a,now){
- demand(env.ENABLE_ATTEMPT_RECOVERY==='true'&&r?.eventId===env.EVENT_ID&&r.status==='SUBMITTED'&&!r.cancellationState&&!r.attendanceAt&&!r.certificateId&&!r.paymentIncident,409,'recovery_unavailable');
+ demand(env.ENABLE_ATTEMPT_RECOVERY==='true'&&r?.eventId===env.EVENT_ID&&r.status==='SUBMITTED'&&!blockingCancellation(r.cancellationState)&&!r.attendanceAt&&!r.certificateId&&!r.paymentIncident,409,'recovery_unavailable');
  const count=r.paymentRecoveryCount??0;
  demand(Number.isSafeInteger(count)&&count>=0&&count<3&&a&&a.$id===r.$id&&a.registrationId===r.$id&&a.ownerId===r.ownerId&&(!a.eventId||a.eventId===r.eventId)&&['stripe','paypal'].includes(a.provider)&&validAmount(a.amountMinor)&&a.currency==='EUR'&&a.paid===false&&!a.paymentRef&&!a.disputeRef&&providerId(a.providerRef)&&Number.isSafeInteger(a.checkoutExpires)&&a.checkoutExpires*1000<=now,409,'recovery_unavailable');
  demand(await providers.confirmUnpaid(a)==='unpaid',409,'terminal_unpaid_not_verified');
  const [latest,current]=await Promise.all([store.registration(r.$id),store.attempt(r.$id)]);
- demand(latest?.ownerId===r.ownerId&&latest.eventId===r.eventId&&!latest.cancellationState&&!latest.attendanceAt&&!latest.certificateId&&!latest.paymentIncident&&(latest.paymentRecoveryCount??0)===count&&current?.providerRef===a.providerRef&&current.ownerId===a.ownerId&&current.paid===false&&!current.paymentRef&&!current.disputeRef&&current.amountMinor===a.amountMinor&&current.provider===a.provider,409,'attempt_changed');
+ demand(latest?.ownerId===r.ownerId&&latest.eventId===r.eventId&&!blockingCancellation(latest.cancellationState)&&!latest.attendanceAt&&!latest.certificateId&&!latest.paymentIncident&&(latest.paymentRecoveryCount??0)===count&&current?.providerRef===a.providerRef&&current.ownerId===a.ownerId&&current.paid===false&&!current.paymentRef&&!current.disputeRef&&current.amountMinor===a.amountMinor&&current.provider===a.provider,409,'attempt_changed');
  await store.retireAttempt(latest,current,await archiveKey(a.provider,a.providerRef),count+1,new Date(now).toISOString());
  return {status:'not_started'};
 }

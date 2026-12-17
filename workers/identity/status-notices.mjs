@@ -1,6 +1,6 @@
 // Transactional status outbox, fixed templates only; no arbitrary recipients or content.
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
-import {demand,id,providerId,validAmount,requirementsSatisfied,fixedUrl,outbound} from '../registration-payment/security.mjs';
+import {demand,id,providerId,validAmount,requirementsSatisfied,fixedUrl,outbound,blockingCancellation} from '../registration-payment/security.mjs';
 import {hexDigest} from './crypto.mjs';
 const iso=n=>new Date(n).toISOString(),kinds=['payment_verified','cancellation','student_review','author_review'];
 const keyFor=async(reg,kind,version)=>(await hexDigest(JSON.stringify(['status-notice-v1',reg,kind,version]))).slice(0,32);
@@ -22,7 +22,7 @@ export function statusNoticeStore(env,fetcher=fetch){
 export async function noticeContent(store,j,r,now){
  if(j.kind==='payment_verified'){
   const a=await store.payment(r.$id);
-  if(!a||a.$id!==r.$id||a.registrationId!==r.$id||a.ownerId!==r.ownerId||a.paymentRef!==j.expected||!providerId(a.paymentRef)||a.paid!==true||a.reviewRequired||r.cancellationState||r.paymentIncident||r.paymentApproved!==true||!requirementsSatisfied(r)||a.amountMinor!==r.quoteMinor||a.policyVersion!==r.policyVersion||a.quoteExpiresAt!==r.quoteExpiresAt||!validAmount(a.amountMinor)||a.currency!=='EUR'||!Number.isFinite(Date.parse(a.lastVerifiedAt))||Date.parse(a.lastVerifiedAt)>now)return null;
+  if(!a||a.$id!==r.$id||a.registrationId!==r.$id||a.ownerId!==r.ownerId||a.paymentRef!==j.expected||!providerId(a.paymentRef)||a.paid!==true||a.reviewRequired||blockingCancellation(r.cancellationState)||r.paymentIncident||r.paymentApproved!==true||!requirementsSatisfied(r)||a.amountMinor!==r.quoteMinor||a.policyVersion!==r.policyVersion||a.quoteExpiresAt!==r.quoteExpiresAt||!validAmount(a.amountMinor)||a.currency!=='EUR'||!Number.isFinite(Date.parse(a.lastVerifiedAt))||Date.parse(a.lastVerifiedAt)>now)return null;
   // Stale provider evidence is not presented as a current verified payment.
   if(now-Date.parse(a.lastVerifiedAt)>900000)return {wait:true};
   return {subject:'CAMoS 2027 — payment verified',text:'A payment of EUR '+(a.amountMinor/100).toFixed(2)+' was verified for your conference registration. This is a payment acknowledgement, not a tax invoice or attendance certificate.'};
@@ -31,7 +31,7 @@ export async function noticeContent(store,j,r,now){
   if(r.cancellationState!==j.expected||!['REFUNDED','PARTIALLY_REFUNDED','CANCELLED_UNPAID','DECLINED'].includes(j.expected))return null;
   return {subject:'CAMoS 2027 — cancellation update',text:'The status of your cancellation request has changed. Sign in to review the current decision and financial status.'};
  }
- if(r.cancellationState)return null;
+ if(blockingCancellation(r.cancellationState))return null;
  if(j.kind==='student_review'&&j.expected===r.studentReview+':'+(r.documentVersion??1))return {subject:'CAMoS 2027 — registration update',text:'A student eligibility update is available. Sign in to review the current requirements.'};
  if(j.kind==='author_review'&&j.expected===r.authorReview+':'+(r.paperBatchId??'none'))return {subject:'CAMoS 2027 — registration update',text:'An author correspondence update is available. Sign in to review the current requirements. Scientific decisions remain in EasyChair.'};
  return null;
