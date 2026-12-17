@@ -45,6 +45,8 @@ Edit conference facts in `src/content.ts` and validate everything with:
 npm run check
 ```
 
+The gate includes OpenGrep (`npm run scan:opengrep`) using `scripts/opengrep-rules.yml`. Install OpenGrep 2.1.0 and keep `opengrep` on your `PATH`; CI downloads the pinned Linux binary and verifies its SHA-256 before running the gate. CodeQL also runs on `main` and pull requests through `.github/workflows/codeql.yml`.
+
 ## Spec workflow
 
 Planning and specs are managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`openspec` CLI):

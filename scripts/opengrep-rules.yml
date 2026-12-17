@@ -1,0 +1,162 @@
+rules:
+  - id: camos-js-eval
+    languages:
+      - javascript
+      - typescript
+    message: Dynamic code execution via eval(), new Function() or Function() is forbidden in application, worker and script code.
+    severity: ERROR
+    metadata:
+      category: security
+      subcategory:
+        - vuln
+      cwe:
+        - "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+    paths:
+      include:
+        - workers/
+        - src/
+        - scripts/
+
+  - id: camos-js-html-sink
+    languages:
+      - javascript
+      - typescript
+    message: Direct HTML parsing sink (innerHTML/outerHTML/document.write); use textContent or an explicit escaping helper.
+    severity: ERROR
+    metadata:
+      category: security
+      subcategory:
+        - audit
+      cwe:
+        - "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    pattern-either:
+      - pattern: $EL.innerHTML = $X
+      - pattern: $EL.outerHTML = $X
+      - pattern: document.write(...)
+    paths:
+      include:
+        - workers/
+        - src/identity/
+        - src/admin/
+
+  - id: camos-js-postmessage-wildcard
+    languages:
+      - javascript
+      - typescript
+    message: postMessage targetOrigin must not be '*'.
+    severity: ERROR
+    pattern: $WIN.postMessage($DATA, "*")
+    paths:
+      include:
+        - workers/
+        - src/
+        - scripts/
+
+  - id: camos-js-fetch-redirect-follow
+    languages:
+      - javascript
+      - typescript
+    message: "Outbound fetch must not follow redirects automatically; use redirect: 'error'."
+    severity: ERROR
+    pattern-either:
+      - pattern: "fetch($URL, {..., redirect: 'follow', ...})"
+      - pattern: 'fetch($URL, {..., redirect: "follow", ...})'
+    paths:
+      include:
+        - workers/
+        - src/
+
+  - id: camos-js-request-unbounded-body
+    languages:
+      - javascript
+      - typescript
+    message: "Request/response body read without the bounded reader; use readBounded(), jsonBody() or parseJson()."
+    severity: ERROR
+    pattern-either:
+      - pattern: $REQ.json()
+      - pattern: $REQ.text()
+    paths:
+      include:
+        - workers/
+      exclude:
+        - workers/identity/state.mjs
+
+  - id: camos-js-child-process-shell
+    languages:
+      - javascript
+      - typescript
+    message: "Shell execution through child_process; use an argument array with shell: false."
+    severity: ERROR
+    pattern-either:
+      - pattern: "spawn($CMD, $ARGS, {..., shell: true, ...})"
+      - pattern: "spawnSync($CMD, $ARGS, {..., shell: true, ...})"
+      - pattern: execSync(...)
+    paths:
+      include:
+        - workers/
+        - scripts/
+        - src/
+
+  - id: camos-generic-cors-wildcard
+    languages:
+      - generic
+    message: Wildcard Access-Control-Allow-Origin is forbidden. Reflect only the exact configured origin.
+    severity: ERROR
+    pattern-regex: "Access-Control-Allow-Origin['\"]?\\s*[:=]\\s*['\"]\\*['\"]"
+    paths:
+      include:
+        - workers/
+        - scripts/
+        - src/
+
+  - id: camos-generic-samesite-none
+    languages:
+      - generic
+    message: SameSite None is forbidden; use Strict or Lax with Secure and HttpOnly.
+    severity: ERROR
+    pattern-regex: "SameSite\\s*=\\s*None"
+    paths:
+      include:
+        - workers/
+        - scripts/
+        - src/
+
+  - id: camos-generic-secret-literal
+    languages:
+      - generic
+    message: High-signal hardcoded credential pattern detected.
+    severity: ERROR
+    metadata:
+      category: security
+      subcategory:
+        - vuln
+      cwe:
+        - "CWE-798: Use of Hard-coded Credentials"
+    pattern-regex: "(sk_live_[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|re_[A-Za-z0-9]{20,})"
+    paths:
+      include:
+        - workers/
+        - scripts/
+        - src/
+        - tests/
+        - .github/
+
+  - id: camos-generic-unpinned-github-action
+    languages:
+      - generic
+    message: GitHub Actions must be pinned to a full commit SHA, not a tag or branch.
+    severity: ERROR
+    metadata:
+      category: security
+      subcategory:
+        - vuln
+      cwe:
+        - "CWE-829: Inclusion of Functionality from Untrusted Control Sphere"
+    pattern-regex: "uses:\\s*[^@\\s]+@(v[0-9]+|main|master|latest)\\b"
+    paths:
+      include:
+        - .github/workflows/

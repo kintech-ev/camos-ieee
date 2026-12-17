@@ -15,12 +15,14 @@ commands:
   dev: npm run dev
   verify: npm run check
   build: npm run build
+  scan_opengrep: npm run scan:opengrep
   spec_list: openspec list
   spec_validate: openspec validate --all
 
 quality_gates:
   - content_guard
   - astro_typecheck
+  - opengrep_security
   - production_build
 
 change_policy:
