@@ -4,7 +4,7 @@ Astro website for the International Conference on Connectivity, Automation and M
 
 ## Run locally
 
-Requirements: Node.js 22.12 or newer and npm (CI uses Node 22). No environment variables are needed for local development.
+Requirements: Node.js 22.23.4 or newer and npm (CI uses Node 22). No environment variables are needed for local development.
 
 ```bash
 npm install
@@ -104,3 +104,66 @@ npm run check
 `CI` validates pull requests and non-`main` branch pushes. Publishing happens only through the `Deploy GitHub Pages` workflow and requires the manual checkpoints in [CAMoS deployment documentation](docs/CONSTITUTION.md), which also covers rollback and future custom-domain procedures.
 
 `npm run deploy` is an optional local fallback: it runs the same gate, publishes to Cloudflare Workers, pushes `main`, and verifies both hosts. Publishing itself is automatic — every push to `main` deploys to Cloudflare Workers and GitHub Pages through `.github/workflows/pages.yml`.
+
+## Registration and administration — local design preview
+
+This increment rebuilds the participant registration and administration interface from the original institutional site. It is **not a production registration system**. No account is created, no documents are uploaded, no provider is contacted, no payment is collected and no EasyChair data is accessed. Fictitious accounts and drafts use sessionStorage (same browser tab, including refresh, if supported). No real authentication or authorization is provided.
+
+### Open without installing dependencies
+
+Open `preview/index.html` directly in a browser. The file contains the complete offline prototype, including the conference images and styles. After editing the source, regenerate it with Node 24:
+
+```bash
+npm run portal:preview
+node scripts/test-portal-preview.mjs
+```
+
+### Astro local development (requires npm dependencies)
+
+```bash
+npm ci
+npm run dev
+```
+
+Open `http://localhost:4321/registration-preview`. The preview is the local-only entry to the synthetic participant and staff flows: `/auth/login`, `/auth/register`, `/auth/verify`, `/register`, `/participant`, `/admin/login`, and `/admin`. Conference registration fees, schedule, categories and registration guidance live only on the public `/venue-registration` page, which links to the prototype in development only. These entries are deliberately excluded from production via static path generation. Do not deploy the standalone preview as a real portal.
+
+- Separate account creation and sign-in with sample ORCID, Google, Microsoft, or email code → five-step conference registration (conditional requirements). Drafts resume only from the same sample account.
+- Sample student evidence → admin verification → author match → simulated checkout and receipt.
+- Admin dashboard, registration search/filter, review, sample EasyChair import, finance, reports, communications, fee/provider catalogue and staff audit preview.
+- Fee and date values are drawn from the institutional content source and remain proposed.
+
+### Test the revised identity flows
+
+- Create a sample account through a provider or email OTP using `new@example.test`.
+- Click Continue, choose a registration category, and use Save draft & exit. Sign out and back in with the same method to resume.
+- For an empty existing sample account, use `alex@example.test` on Sign in. The six-digit preview code appears on screen; no email is sent.
+- Use the separate staff entry on the prototype entry page to review the fictitious administrative dataset. No other participant is shown inside an individual account.
+
+See [identity integration design](docs/IDENTITY-INTEGRATION.md) for production requirements and provider documentation.
+
+### Outstanding gates
+
+Actual OAuth, Appwrite storage, authorized EasyChair import, payment integration, security enforcement, notifications and financial operations require a separate implementation and approval. The DOM-contract tests exercise the synthetic workflow but do not replace real-browser accessibility, responsive visual review, Astro typecheck, or production build qualification.
+
+### Sandbox payment service (v3)
+The separate Worker implements Stripe Checkout and PayPal Orders REST adapters behind verified Appwrite JWT ownership checks. It is disabled by default and not deployed, and does not turn the offline UI into a live portal. See [sandbox provisioning](docs/PAYMENT-SANDBOX.md) and [security review](docs/SECURITY-REVIEW-v3.md). Test locally with `npm run test:payments`. ORCID affiliations are editable suggestions; the demo uses sample data.
+
+### V4 security hardening
+See [local security review](docs/SECURITY-REVIEW-v4.md). Run `npm run test:security` (no external service credentials required). Full release gate remains `npm run check`. V4 introduces the private payment-event table, lastVerifiedAt and the explicit sandbox Appwrite configuration; provision a fresh isolated sandbox. No live checkout or deployment.
+
+### V5 participant identity
+The separate identity Worker implements Appwrite email OTP, confidential ORCID authorization-code exchange and Google/Microsoft OIDC, with explicit first-link email proof, private identity mappings, durable rate limits and secure sessions. Run `npm run identity:build` to generate the real staging UI, then provision per [IDENTITY-SANDBOX.md](docs/IDENTITY-SANDBOX.md). The static v4 preview remains a simulation. No real enrollment, payment or staff authentication is enabled. Run `npm run test:security` for payment, identity and preview tests.
+
+## V6 participant portal — Appwrite registration and Resend
+See [REGISTRATION-SANDBOX.md](docs/REGISTRATION-SANDBOX.md) for Resend SMTP, private schema generation, versioned drafts, atomic submission, conditional sandbox quote, Stripe/PayPal server-side binding and optional Resend acknowledgement. No deployment or production activation. Run `npm run test:registration` and `npm run identity:build`. All switches are off by default.
+
+### Restricted staff administration (v7)
+Separate disabled-by-default Appwrite staff authentication with email OTP + TOTP, scope-enforced queues, private student PDFs, authorized EasyChair CSV imports, administrative audit and policy-bound quote/hold. Build assets with `npm run admin:build`; run `npm run test:admin`. [Provisioning and limitations](docs/ADMIN-SANDBOX.md) · [v7 security review](docs/SECURITY-REVIEW-v7.md). Do not deploy until all qualification gates pass.
+
+### Registration lifecycle v8 (separate real sandbox Workers)
+
+The offline preview above remains illustrative; the separately built authenticated participant, staff and payment Workers now include additional policy-gated operational flows. See [lifecycle sandbox guide](docs/LIFECYCLE-SANDBOX.md) and [v8 security review](docs/SECURITY-REVIEW-v8.md). New capabilities remain disabled until configured and qualified. Do not use the design preview or enable these services in production without the release gate and sandbox qualification.
+
+### Operational recovery v9
+
+See [operations sandbox guide](docs/OPERATIONS-SANDBOX-v9.md) and [security review v9](docs/SECURITY-REVIEW-v9.md) for partial refunds, terminal unpaid retry, dispute tracking, finance exports, approved restricted account deletion and status-notice outbox. All new switches are off; qualify the non-destructive schema migration and real integrations before enabling.

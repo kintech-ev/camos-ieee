@@ -10,6 +10,7 @@ export {
   registrationCategories,
   registrationPeriods,
   registrationHighlights,
+  registrationFaq,
   formatFee,
   formatDeadline,
   statusFacts,

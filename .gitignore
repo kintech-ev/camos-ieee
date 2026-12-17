@@ -36,3 +36,25 @@ Thumbs.db
 .commandcode/
 CAMOS IEEE - Recap.md
 CAMoS-2027-architecture-plan.md
+
+# Separate identity Worker build
+auth-dist/
+.wrangler/
+.dev.vars*
+
+# Local Appwrite provisioning metadata and private config
+appwrite.config.json
+appwrite.camos-sandbox.generated.json
+wrangler.*.local.jsonc
+
+admin-dist/
+screenshots/
+
+__pycache__/
+.vscode/
+*env*
+.agents/*
+docs/
+*.pyc
+*.pyo
+*.pyd

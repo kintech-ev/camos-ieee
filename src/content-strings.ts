@@ -205,26 +205,31 @@ export const registrationCategories = [
   {
     id: 'author',
     label: 'Full author',
+    description: 'For authors attending the conference.',
     fees: { superEarlyBird: 40000, earlyBird: 45000, late: 56000, onSite: 60000 },
   },
   {
     id: 'student-author',
     label: 'Full student author',
+    description: 'For student authors; student evidence may be required.',
     fees: { superEarlyBird: 40000, earlyBird: 45000, late: 56000, onSite: 60000 },
   },
   {
     id: 'regular',
     label: 'Full regular',
+    description: 'For delegates attending without an author registration.',
     fees: { superEarlyBird: 40000, earlyBird: 45000, late: 56000, onSite: 60000 },
   },
   {
     id: 'student',
     label: 'Student (non-author)',
+    description: 'For students attending without an author registration.',
     fees: { superEarlyBird: 20000, earlyBird: 23000, late: 28500, onSite: 32500 },
   },
   {
     id: 'online',
     label: 'Online participation',
+    description: 'For delegates participating remotely.',
     fees: { superEarlyBird: 20000, earlyBird: 22500, late: 28000, onSite: 30000 },
   },
 ] as const;
@@ -257,7 +262,19 @@ export const registration = {
     'IEEE publication costs are planned to be included in the registration fees, subject to sponsorship approval. IEEE sponsorship, IEEE Xplore inclusion and publication are not guaranteed.',
   eligibilityNote:
     'Women and Ukrainian researchers who are first authors pay the student (non-author) fee for the applicable period, subject to organizing committee approval. No additional discount or stacking is implied, and eligibility is not verified or collected on this site.',
+  cancellationNote: 'Payment options and cancellation policy will be announced after organizing committee approval.',
 } as const;
+
+export const registrationFaq = [
+  {
+    title: 'Paper submissions',
+    body: 'Paper submission and scientific review take place on EasyChair. Conference registration is separate.',
+    link: { label: 'Visit EasyChair CFP', href: conference.submissionUrl },
+  },
+  { title: 'Fee reductions', body: registration.eligibilityNote, link: null },
+  { title: 'Payment & cancellation', body: registration.cancellationNote, link: null },
+  { title: 'Publication', body: registration.publicationNote, link: null },
+] as const;
 
 export const formatFee = (minorUnits: number): string => `€${minorUnits / 100}`;
 

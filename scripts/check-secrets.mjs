@@ -6,6 +6,7 @@ const patterns = [
   ['GitHub token', new RegExp('gh' + '[pousr]_[A-Za-z0-9]{30,}')],
   ['GitHub fine-grained token', new RegExp('github' + '_pat_[A-Za-z0-9_]{20,}')],
   ['API key', new RegExp('(?<![A-Za-z0-9])sk' + '-(?:proj-|ant-)?[A-Za-z0-9]{20,}')],
+  ['Resend API key', new RegExp('(?<![A-Za-z0-9])re' + '_[A-Za-z0-9]{20,}')],
   ['Stripe live key', new RegExp('sk' + '_live_[A-Za-z0-9]{20,}')],
   ['AWS access key', new RegExp('AK' + 'IA[0-9A-Z]{16}')],
   ['Cloudflare token', new RegExp('CF' + '_API_TOKEN\\s*[:=]')],

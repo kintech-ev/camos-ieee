@@ -7,7 +7,7 @@ import { join } from 'node:path';
 // `/design-system` stays routable under `npm run dev` because it is the canonical
 // rendered design reference; its built output is removed from the artifact so the
 // published site does not expose it.
-const INTERNAL_ROUTES = ['design-system'];
+const INTERNAL_ROUTES = ['design-system','registration-preview','auth','register','participant','admin'];
 
 const exists = async (target) => {
   try {

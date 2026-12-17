@@ -8,11 +8,21 @@ import {
   formatFee,
   registration,
   registrationCategories,
+  registrationFaq,
   registrationHighlights,
   registrationPeriods,
   statusFacts,
 } from '../content';
 import { withBase } from '../paths';
+let participantOrigin: string | undefined;
+if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
+  const value = import.meta.env.PUBLIC_PARTICIPANT_AUTH_ORIGIN;
+  const origin = new URL(value);
+  if (origin.protocol !== 'https:' || origin.origin !== value || origin.username || origin.password) {
+    throw new Error('Participant identity requires an exact approved HTTPS origin');
+  }
+  participantOrigin = origin.origin;
+}
 ---
 <BaseLayout title="Venue & Registration" active="/venue-registration">
   <PageHero
@@ -29,6 +39,8 @@ import { withBase } from '../paths';
         <div class="notice warning">
           <strong>{registration.statusLabel}</strong>
           <p>{registration.paymentNote}</p>
+          {import.meta.env.DEV && <p><a class="button button-primary" href={withBase('/registration-preview')}>Open local registration prototype</a></p>}
+          {participantOrigin && <p><a class="button button-primary" href={participantOrigin}>Participant sign-in</a></p>}
           <p style="margin-top:.75rem"><a class="button button-primary" href={conference.submissionUrl}>Paper submissions: EasyChair CFP</a></p>
         </div>
 
@@ -42,6 +54,7 @@ import { withBase } from '../paths';
             {registrationCategories.map((category) => (
               <section class="fee-card">
                 <h3>{category.label}</h3>
+                <p>{category.description}</p>
                 <dl class="fee-list">
                   {registrationPeriods.map((period) => (
                     <div>
@@ -107,6 +120,20 @@ import { withBase } from '../paths';
           </ul>
           <h3>First-author fee reduction</h3>
           <p>{registration.eligibilityNote}</p>
+        </div>
+
+        <div class="content-block">
+          <p class="eyebrow">Before you register</p>
+          <h2>Registration guidance</h2>
+          {registrationFaq.map((item) => (
+            <details class="faq-item">
+              <summary>{item.title}</summary>
+              <p>
+                {item.body}
+                {item.link && <> <a href={item.link.href} target="_blank" rel="noopener noreferrer">{item.link.label}</a>.</>}
+              </p>
+            </details>
+          ))}
         </div>
 
         <div class="content-block">

@@ -1,0 +1,57 @@
+{
+  "name": "camos-identity-sandbox",
+  "main": "workers/identity/index.mjs",
+  "compatibility_date": "2026-12-07",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./auth-dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "IDENTITY_STATE",
+        "class_name": "IdentityState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "identity-v1",
+      "new_sqlite_classes": [
+        "IdentityState"
+      ]
+    }
+  ],
+  "vars": {
+    "AUTH_ENABLED": "false",
+    "APPWRITE_ENV": "sandbox",
+    "ENABLE_PAYMENT_JWT": "false",
+    "REGISTRATION_ENABLED": "false",
+    "REGISTRATION_SUBMISSION_ENABLED": "false",
+    "ENABLE_PAYMENT_BRIDGE": "false",
+    "ENABLE_REGISTRATION_EMAIL": "false",
+    "DOCUMENTS_ENABLED": "false",
+    "ORCID_ENV": "sandbox",
+    "ENABLE_CANCELLATION": "false",
+    "ENABLE_STATUS_NOTICES": "false",
+    "ENABLE_ACCOUNT_DELETION": "false",
+    "ACCOUNT_PROJECT_DEDICATED": "false",
+    "ENABLE_CERTIFICATE_VERIFICATION": "false",
+    "ENABLE_RECEIPT_QUEUE": "false",
+    "ENABLE_RECEIPT_DELIVERY_CHECK": "false",
+    "ENABLE_DOCUMENT_RETENTION": "false",
+    "ENABLE_PRIVACY_REQUESTS": "false",
+    "ENABLE_PRIVACY_PROCESSOR": "false"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *",
+      "1-59/10 * * * *",
+      "2-59/10 * * * *",
+      "3-59/10 * * * *",
+      "4-59/5 * * * *"
+    ]
+  }
+}

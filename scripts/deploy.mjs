@@ -8,6 +8,7 @@ const WRANGLER = 'wrangler@4.172.1';
 const WORKER_URL = (process.env.WORKER_URL ?? 'https://camos-ieee.lpds-cb4.workers.dev').replace(/\/$/, '');
 const PAGES_URL = (process.env.PAGES_URL ?? 'https://kintech-ev.github.io/camos-ieee').replace(/\/$/, '');
 const PUBLIC_ROUTES = ['', 'call-for-papers', 'organization', 'venue-registration', 'kintech'];
+const PRIVATE_ROUTES = ['design-system/', 'registration-preview/', 'auth/login/', 'auth/register/', 'auth/verify/', 'register/', 'participant/', 'admin/', 'admin/login/'];
 
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
@@ -39,9 +40,9 @@ const checkRoutes = async (label, baseUrl, attempts = 6) => {
   let passed = true;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     passed = true;
-    for (const route of [...PUBLIC_ROUTES, 'design-system/']) {
+    for (const route of [...PUBLIC_ROUTES, ...PRIVATE_ROUTES]) {
       const url = `${baseUrl}/${route}`;
-      const expected = route === 'design-system/' ? 404 : 200;
+      const expected = PRIVATE_ROUTES.includes(route) ? 404 : 200;
       let code;
       try {
         const response = await fetch(url, { redirect: 'follow' });
