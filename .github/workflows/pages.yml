@@ -125,12 +125,14 @@ jobs:
               exit 1
             fi
           done
-          code="$(curl -s -o /dev/null -w '%{http_code}' "$base/design-system/")"
-          echo "/design-system -> ${code}"
-          if [ "$code" != "404" ]; then
-            echo "::error::/design-system must not be published, got ${code}"
-            exit 1
-          fi
+          for route in design-system registration-preview auth/login auth/register auth/verify register participant admin admin/login; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$base/${route}/")"
+            echo "/${route}/ -> ${code}"
+            if [ "$code" != "404" ]; then
+              echo "::error::/${route}/ must not be published, got ${code}"
+              exit 1
+            fi
+          done
 
   cloudflare:
     name: Deploy to Cloudflare Workers
@@ -185,9 +187,11 @@ jobs:
               exit 1
             fi
           done
-          code="$(curl -s -o /dev/null -w '%{http_code}' "$base/design-system/")"
-          echo "/design-system -> ${code}"
-          if [ "$code" != "404" ]; then
-            echo "::error::/design-system must not be published, got ${code}"
-            exit 1
-          fi
+          for route in design-system registration-preview auth/login auth/register auth/verify register participant admin admin/login; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$base/${route}/")"
+            echo "/${route}/ -> ${code}"
+            if [ "$code" != "404" ]; then
+              echo "::error::/${route}/ must not be published, got ${code}"
+              exit 1
+            fi
+          done

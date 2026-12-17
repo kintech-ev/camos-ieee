@@ -28,7 +28,8 @@
     "test:operational": "node --test tests/operational-security.test.mjs",
     "ci:local": "node scripts/local-ci.mjs",
     "codeql:local": "node scripts/codeql-local.mjs",
-    "hooks:install": "git config --local core.hooksPath .githooks"
+    "hooks:install": "git config --local core.hooksPath .githooks",
+    "spec:validate": "openspec validate --all --strict"
   },
   "dependencies": {
     "astro": "^7.5.2"

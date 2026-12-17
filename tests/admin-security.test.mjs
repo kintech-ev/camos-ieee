@@ -119,3 +119,13 @@ test('declined unpaid registration remains quotable; pending withdrawal blocks q
  const g=await fixture('full-student-author');g.r.cancellationState='REQUESTED';await deny(upload(g.r,g.evidence),409);
  g.r.cancellationState='DECLINED';await upload(g.r,g.evidence);assert.equal((await verifiedEvidenceBytes(g.evidence,g.r)).bytes.length,pdf.length);
 });
+
+test('sensitive operational endpoints reject unauthenticated HTTP requests before accessing storage',async()=>{
+ let storeCalls=0;
+ const handler=createAdminHandler({staffFactory:()=>({account:async()=>{throw Error('unexpected account');}}),stateFactory:()=>async()=>({ok:true}),storeFactory:()=>{storeCalls++;return {};},now:()=>now});
+ for(const path of ['/api/admin/finance-report','/api/admin/registrations/reg1/acknowledge-dispute','/api/admin/registrations/reg1/recover-refund-reference','/api/admin/registrations/reg1/reopen-cancellation']){
+  const res=await handler(request(path,{}),ev);
+  assert.equal(res.status,401,path);
+ }
+ assert.equal(storeCalls,0);
+});

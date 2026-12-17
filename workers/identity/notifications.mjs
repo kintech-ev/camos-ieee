@@ -1,6 +1,6 @@
 // Bounded persistent, idempotent acknowledgement queue. No arbitrary messages.
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
-import {id,demand,fixedUrl,outbound,Fault} from '../registration-payment/security.mjs';
+import {id,demand,fixedUrl,outbound,Fault,blockingCancellation} from '../registration-payment/security.mjs';
 import {sendRegistrationReceipt} from './receipt.mjs';
 const iso=n=>new Date(n).toISOString();
 export function notificationStore(env,fetcher=fetch){
@@ -17,7 +17,7 @@ export async function drainNotifications({env,store,now,fetcher=fetch}){
  for(const r of await store.due(now)){
   if(r.eventId!==env.EVENT_ID||!id(r.$id)||!id(r.ownerId)||r.status!=='SUBMITTED')continue;
   try{
-   if(r.receiptAcceptedAt||r.cancellationState||now-Date.parse(r.submittedAt)>=12*3600000){await store.markReceipt(r.$id,{nextReceiptAt:null,...(!r.receiptAcceptedAt?{receiptDeliveryStatus:'not_sent'}:{})});continue;}
+   if(r.receiptAcceptedAt||blockingCancellation(r.cancellationState)||now-Date.parse(r.submittedAt)>=12*3600000){await store.markReceipt(r.$id,{nextReceiptAt:null,...(!r.receiptAcceptedAt?{receiptDeliveryStatus:'not_sent'}:{})});continue;}
    const user=await store.user(r.ownerId);
    if(!user||user.status!==true||user.emailVerification!==true||typeof user.email!=='string'||user.email.toLowerCase()!==r.contactEmail.toLowerCase()){await store.markReceipt(r.$id,{nextReceiptAt:null,receiptDeliveryStatus:'contact_changed'});continue;}
    await sendRegistrationReceipt({env,record:r,registrationId:r.$id,account:user,now,store,fetcher});sent++;

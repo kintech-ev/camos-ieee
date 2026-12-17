@@ -40,8 +40,8 @@ try {
       const baselinePath=path.join(root,'.security/codeql-approved-false-positives.json');
       let baseline=[];
       try { const parsed=JSON.parse(await readFile(baselinePath,'utf8')); if (!Array.isArray(parsed.findings)) throw new Error('findings must be an array'); baseline=parsed.findings; } catch (error) { if (error.code !== 'ENOENT') throw new Error(`Invalid CodeQL baseline: ${error.message}`); }
-      const allowed=new Set(baseline.filter(x=>x.rationale&&x.reviewer==='security-engineer'&&x.fingerprint).map(x=>`${x.ruleId}|${x.fingerprint}`));
-      const unreviewed=findings.filter(x=>!allowed.has(`${x.ruleId}|${x.fingerprint}`));
+      const allowed=new Set(baseline.filter(x=>x.rationale&&x.reviewer==='security-engineer'&&x.fingerprint&&x.uri).map(x=>`${x.ruleId}|${x.uri}|${x.fingerprint}`));
+      const unreviewed=findings.filter(x=>!allowed.has(`${x.ruleId}|${x.uri}|${x.fingerprint}`));
       if (unreviewed.length) throw new Error(`${unreviewed.length} unreviewed CodeQL security finding(s); security subagent must validate before commit.`);
       console.log(`CodeQL: ${findings.length} finding(s), all match documented false-positive approvals.`);
     } else console.log('CodeQL security-extended: no security findings.');

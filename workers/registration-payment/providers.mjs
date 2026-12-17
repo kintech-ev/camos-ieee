@@ -3,7 +3,14 @@ const stripeBase='https://api.stripe.com/v1';
 const paypalBase='https://api-m.sandbox.paypal.com';
 const stripeId=(v)=>providerId(v)&&v.startsWith('cs_test_');
 const piId=v=>providerId(v)&&v.startsWith('pi_');
-const keyFor=async(env,a,op)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['camos-sandbox-v4',env.APPWRITE_PROJECT_ID,env.EVENT_ID,a.provider,a.$id,...(a.attemptNonce?[a.attemptNonce]:[]),op]))))).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
+export async function paymentIdempotencyKey(env, attempt, operation) {
+ const scope = ['camos-sandbox-v4', env.APPWRITE_PROJECT_ID, env.EVENT_ID, attempt.provider, attempt.$id];
+ if (attempt.attemptNonce) scope.push(attempt.attemptNonce);
+ scope.push(operation);
+ const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(scope)));
+ return Array.from(new Uint8Array(digest).slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+const keyFor = paymentIdempotencyKey;
 const providerCustomId=a=>a.attemptNonce?a.$id+'.'+a.attemptNonce:a.$id;
 const nonceMatches=(metadata,a)=>!a.attemptNonce||metadata?.attempt_nonce===a.attemptNonce;
 const validPayPalId=v=>typeof v==='string'&&/^[A-Z0-9]{8,40}$/.test(v);

@@ -1,4 +1,4 @@
-import {Fault,demand,id,validAmount,jsonBody,readBounded,parseJson,stripeSignature,sandbox,checkoutUrl,fixedUrl,providerId,requirementsSatisfied,blockingCancellation,FORWARDED_CLIENT_IP,clientAddress} from './security.mjs';
+import {Fault,demand,id,validAmount,jsonBody,readBounded,parseJson,stripeSignature,sandbox,checkoutUrl,fixedUrl,providerId,requirementsSatisfied,blockingCancellation,clientAddress} from './security.mjs';
 import {makeStore} from './appwrite.mjs';
 import {makeProviders} from './providers.mjs';
 import {runCancellationQueue,lifecycleStore} from './lifecycle.mjs';
@@ -6,13 +6,13 @@ import {IdentityState,durableState} from '../identity/state.mjs';
 import {random} from '../identity/crypto.mjs';
 export {IdentityState};
 import {recordDispute,disputeKey} from './disputes.mjs';
-import {acquireAttemptLease,recoverAttempt,retiredReference,paymentHistory} from './recovery.mjs';
+import {acquireAttemptLease,recoverAttempt,retiredReference,paymentHistory,archiveKey} from './recovery.mjs';
 import {priceContract} from '../identity/pricing.mjs';
 import {getAffiliations} from './orcid.mjs';
 const routePattern=/^\/api\/v1\/registrations\/([A-Za-z0-9][A-Za-z0-9._-]{0,35})\/payment(?:\/(create|capture|refresh|recover|history))?$/;
 const validQuote=(r,env,now)=>r.eventId===env.EVENT_ID&&requirementsSatisfied(r)&&priceContract(r)&&r.paymentApproved===true&&r.quoteCurrency==='EUR'&&validAmount(r.quoteMinor)&&r.policyVersion===env.APPROVED_POLICY_VERSION&&Number.isFinite(Date.parse(r.quoteExpiresAt))&&Date.parse(r.quoteExpiresAt)>now;
 const response=(body,status=200,origin)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",...(origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{})}});
-function publicStatus(a,r,env,now){if(!a)return {status:'not_started'};if(['REFUNDED','PARTIALLY_REFUNDED'].includes(r.cancellationState)&&a.paid===true)return {status:r.cancellationState==='REFUNDED'?'refunded':'partially_refunded',provider:a.provider,amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null};const review=a.reviewRequired===true||(a.paid===true&&!matchesSettlement(r,a,env,Date.parse(a.paidAt)))||(a.paid!==true&&(env.ENABLE_SANDBOX_CHECKOUT!=='true'||!validQuote(r,env,now)||r.quoteMinor!==a.amountMinor||r.policyVersion!==a.policyVersion||r.quoteExpiresAt!==a.quoteExpiresAt||now/1000>=a.checkoutExpires));const fresh=Number.isFinite(Date.parse(a.lastVerifiedAt))&&now-Date.parse(a.lastVerifiedAt)<=900000;return {provider:a.provider,status:review?'review_required':a.paid===true?(fresh?'paid':'verification_stale'):a.providerRef?'awaiting_payment':'initializing',amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null,...(env.ENABLE_ATTEMPT_RECOVERY==='true'&&a.paid===false&&!!a.providerRef&&!a.paymentRef&&!blockingCancellation(r.cancellationState)&&!r.paymentIncident&&(r.paymentRecoveryCount??0)<3&&a.checkoutExpires*1000<=now?{recoveryAvailable:true}:{})};}
+function publicStatus(a,r,env,now){if(!a)return {status:'not_started'};if(['REFUNDED','PARTIALLY_REFUNDED'].includes(r.cancellationState)&&a.paid===true)return {status:r.cancellationState==='REFUNDED'?'refunded':'partially_refunded',provider:a.provider,amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null};const review=a.reviewRequired===true||(a.paid===true&&!matchesSettlement(r,a,env,Date.parse(a.paidAt)))||(a.paid!==true&&(env.ENABLE_SANDBOX_CHECKOUT!=='true'||!validQuote(r,env,now)||r.quoteMinor!==a.amountMinor||r.policyVersion!==a.policyVersion||r.quoteExpiresAt!==a.quoteExpiresAt||now/1000>=a.checkoutExpires));const fresh=Number.isFinite(Date.parse(a.lastVerifiedAt))&&now-Date.parse(a.lastVerifiedAt)<=900000;return {provider:a.provider,status:review?'review_required':a.paid===true?(fresh?'paid':'verification_stale'):a.providerRef?'awaiting_payment':'initializing',amountMinor:a.amountMinor,currency:a.currency,lastVerifiedAt:a.lastVerifiedAt??null,...(env.ENABLE_ATTEMPT_RECOVERY==='true'&&a.paid===false&&!!a.providerRef&&!a.paymentRef&&!a.disputeRef&&!blockingCancellation(r.cancellationState)&&!r.paymentIncident&&(r.paymentRecoveryCount??0)<3&&a.checkoutExpires*1000<=now?{recoveryAvailable:true}:{})};}
 // Quote approval must still be current. Expiry is compared with the actual provider payment time, not webhook arrival time.
 const matchesSettlement=(r,a,env,paidAt)=>r&&r.$id===a.$id&&r.ownerId===a.ownerId&&r.eventId===env.EVENT_ID&&requirementsSatisfied(r)&&priceContract(r)&&r.paymentApproved===true&&r.quoteCurrency===a.currency&&r.quoteMinor===a.amountMinor&&r.policyVersion===a.policyVersion&&r.quoteExpiresAt===a.quoteExpiresAt&&Date.parse(a.quoteExpiresAt)>paidAt&&Number.isSafeInteger(a.checkoutExpires)&&a.checkoutExpires*1000>=paidAt&&Date.parse(a.createdAt)-1000<=paidAt;
 const eventKey=async(provider,eventId)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(provider+':'+eventId)))).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -49,10 +49,9 @@ export function createHandler({storeFactory=makeStore,providerFactory=makeProvid
   if(req.method==='OPTIONS'&&!hook){demand(origin,403,'origin_denied');return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Max-Age':'300','Vary':'Origin'}});}
   sandbox(env);
   demand(env.EDGE_LIMIT?.limit&&env.ACCOUNT_LIMIT?.limit,503,'rate_limit_config_required');
-  // Prefer the platform-provided address on direct ingress; only a bridged request
-  // without cf-connecting-ip falls back to the validated forwarded address.
-  const platform=req.headers.get('cf-connecting-ip'),forwarded=req.headers.get(FORWARDED_CLIENT_IP);
-  const ip=(platform?clientAddress(platform):clientAddress(forwarded))||'unknown';demand((await env.EDGE_LIMIT.limit({key:(hook?'hook:':'client:')+ip})).success,429,'rate_limited');
+  // Only Cloudflare's platform header is trusted. Service-binding calls without it
+  // share a conservative rate-limit bucket; client-supplied forwarding is ignored.
+  const ip=clientAddress(req.headers.get('cf-connecting-ip'))||'unknown';demand((await env.EDGE_LIMIT.limit({key:(hook?'hook:':'client:')+ip})).success,429,'rate_limited');
   const store=storeFactory(env),providers=providerFactory(env);
   // Author quotes remain conditional on the latest authorized import. A changed or
   // unavailable source cannot silently release checkout; verified payments remain
@@ -76,10 +75,28 @@ export function createHandler({storeFactory=makeStore,providerFactory=makeProvid
    if(provider==='stripe'){
     demand(await stripeSignature(raw,req.headers.get('stripe-signature'),env.STRIPE_WEBHOOK_SECRET,now()),401,'invalid_webhook_signature');const event=parseJson(raw);demand(event.livemode===false,400,'sandbox_event_required');
     const disputeEvent=['charge.dispute.created','charge.dispute.updated','charge.dispute.closed','charge.dispute.funds_withdrawn','charge.dispute.funds_reinstated'].includes(event.type);
-    const supported=['checkout.session.completed','checkout.session.async_payment_succeeded','charge.refunded','charge.dispute.created',...(env.ENABLE_DISPUTE_TRACKING==='true'&&disputeEvent?[event.type]:[])];
+    const supported=['checkout.session.completed','checkout.session.async_payment_succeeded','charge.refunded',...(disputeEvent?[event.type]:[])];
     if(supported.includes(event.type))await processEvent(provider,event,event.type,async()=>{
-     if(disputeEvent&&env.ENABLE_DISPUTE_TRACKING==='true'){
-      const d=await providers.stripeDispute(event.data?.object?.id);demand(id(d.registration),503,'reconciliation_required');release=await acquireAttemptLease(env,d.registration,now());const a=await store.attempt(d.registration);demand(a&&a.provider==='stripe',503,'attempt_not_ready');await providers.stripeMatchesIntent(a,d.paymentRef);await recordDispute(store,env,a,d,now());
+     if(disputeEvent){
+      const d=await providers.stripeDispute(event.data?.object?.id);demand(id(d.registration),503,'reconciliation_required');release=await acquireAttemptLease(env,d.registration,now());const a=await store.attempt(d.registration);
+      let currentMatches=false;
+      if(a?.provider==='stripe'){
+       try{await providers.stripeMatchesIntent(a,d.paymentRef);currentMatches=true;}catch(error){if(!(error instanceof Fault)||error.status!==409)throw error;}
+      }
+      if(!currentMatches){
+       demand(id(env.PAYMENT_ARCHIVE_TABLE_ID)&&typeof store.history==='function',503,'dispute_reconciliation_required');
+       const history=await store.history(d.registration);demand(Array.isArray(history)&&history.length<=4,503,'dispute_reconciliation_required');
+       for(const archived of history){
+        if(archived.provider!=='stripe'||archived.registrationId!==d.registration||archived.eventId!==env.EVENT_ID)continue;
+        try{await providers.stripeMatchesIntent({...archived,$id:d.registration},d.paymentRef);}catch(error){if(error instanceof Fault&&error.status===409)continue;throw error;}
+        const registration=await store.registration(d.registration);demand(registration&&registration.ownerId===archived.ownerId&&registration.eventId===env.EVENT_ID,409,'archive_reference_mismatch');
+        await store.flagIncident(d.registration,await archiveKey('stripe',archived.providerRef));throw new Fault(409,'disputed_retired_attempt');
+       }
+       throw new Fault(503,'dispute_reconciliation_required');
+      }
+      if(env.ENABLE_DISPUTE_TRACKING==='true'){await recordDispute(store,env,a,d,now());return;}
+      const r=await store.registration(a.registrationId);demand(r&&r.$id===a.$id&&r.ownerId===a.ownerId&&r.eventId===env.EVENT_ID&&a.currency==='EUR'&&providerId(d.paymentRef)&&(!a.paymentRef||a.paymentRef===d.paymentRef),409,'dispute_contract_mismatch');
+      const key=await disputeKey('stripe',d.ref);demand(typeof store.flagDispute==='function',503,'dispute_store_unavailable');await store.flagDispute(r,a,key);
      }else if(['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)){const session=event.data?.object;const a=await match(session?.metadata?.registration_id,'stripe',session?.id);if(a){const settled=await verify(a);if(event.type==='checkout.session.async_payment_succeeded'||session?.payment_status==='paid')demand(settled.paid===true,503,'paid_evidence_pending');}}
      else{const ref=await providers.stripeEventPaymentRef(event);const reg=await providers.stripePaymentRegistration(ref);demand(id(reg),503,'reconciliation_required');release=await acquireAttemptLease(env,reg,now());const a=await store.attempt(reg);if(!a)throw new Fault(503,'attempt_not_ready');if(a){demand(a.provider==='stripe'&&(!a.paymentRef||a.paymentRef===ref),409,'provider_reference_mismatch');await providers.stripeMatchesIntent(a,ref);await store.patchAttempt(reg,{reviewRequired:true});}}
     });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHandler} from '../workers/registration-payment/index.mjs';
 import {Fault} from '../workers/registration-payment/security.mjs';
 import {makeStore} from '../workers/registration-payment/appwrite.mjs';
-import {makeProviders} from '../workers/registration-payment/providers.mjs';
+import {makeProviders,paymentIdempotencyKey} from '../workers/registration-payment/providers.mjs';
 import {stripeSignature,checkoutUrl,readBounded} from '../workers/registration-payment/security.mjs';
 import {parseAffiliations,validOrcid} from '../workers/registration-payment/orcid.mjs';
 import {registrationApi} from '../src/portal/payment-api.mjs';
@@ -81,13 +81,13 @@ test('PayPal dispute webhook resolves exact capture and freezes payment; repeat 
  assert.equal((await deliver()).status,200);assert.equal((await deliver()).status,200);assert.equal(records,1);assert.equal((await (await f.call()).json()).status,'review_required');
 });
 
-test('edge rate-limit key prefers cf-connecting-ip and falls back only to a validated bridged address',async()=>{
+test('edge rate-limit key trusts only the Cloudflare client IP',async()=>{
  const f=fixture(),keys=[];
  const extra={EDGE_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true};}},ACCOUNT_LIMIT:rate};
  const call=headers=>f.handler(new Request('https://api.example.test/api/v1/registrations/reg1/payment',{headers}),{...env,...extra});
  await call({'cf-connecting-ip':'203.0.113.7','x-forwarded-client-ip':'198.51.100.9'});assert.equal(keys.at(-1),'client:203.0.113.7');
- await call({'x-forwarded-client-ip':'198.51.100.9'});assert.equal(keys.at(-1),'client:198.51.100.9');
- await call({'x-forwarded-client-ip':'2001:db8::1'});assert.equal(keys.at(-1),'client:2001:db8::1');
+ await call({'x-forwarded-client-ip':'198.51.100.9'});assert.equal(keys.at(-1),'client:unknown');
+ await call({'x-forwarded-client-ip':'2001:db8::1'});assert.equal(keys.at(-1),'client:unknown');
  await call({'x-forwarded-client-ip':'198.51.100.9, 10.0.0.1'});assert.equal(keys.at(-1),'client:unknown');
  await call({'cf-connecting-ip':'not-an-ip','x-forwarded-client-ip':'198.51.100.9'});assert.equal(keys.at(-1),'client:unknown');
  await call({});assert.equal(keys.at(-1),'client:unknown');
@@ -109,4 +109,68 @@ test('payment history HTTP route does not disclose another account and omits che
  const f=fixture();f.store.history=async()=>[];const extra={PAYMENT_ARCHIVE_TABLE_ID:'archive'};
  assert.equal((await f.call('/history',undefined,'owner2',extra)).status,404);
  const d=await (await f.call('/history',undefined,'owner1',extra)).json();assert.deepEqual(d.history,[]);assert.equal(d.current.status,'not_started');assert.equal(d.current.checkoutUrl,undefined);
+});
+
+test('Stripe dispute events freeze the registration when dispute tracking is disabled', async()=>{
+ for (const type of ['charge.dispute.created','charge.dispute.updated','charge.dispute.closed','charge.dispute.funds_withdrawn','charge.dispute.funds_reinstated']) {
+  const f=fixture(); await f.call('/create',{provider:'stripe'});
+  f.providers.stripeDispute=async()=>({registration:'reg1',provider:'stripe',ref:'du_fixture',paymentRef:'pi_fixture',amountMinor:40000,status:'OPEN'});
+  f.providers.stripeMatchesIntent=async(a,ref)=>{assert.equal(a.providerRef,'cs_test_foo');assert.equal(ref,'pi_fixture');};
+  f.store.flagDispute=async(r,a,key)=>{r.paymentIncident=true;r.paymentApproved=false;a.reviewRequired=true;a.disputeRef=key;};
+  const body=JSON.stringify({id:'evt_'+type.replaceAll('.','_'),livemode:false,type,data:{object:{id:'du_fixture'}}});
+  const t=Math.floor(fixed/1000),key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.STRIPE_WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(t+'.'+body))).toString('hex');
+  const deliver=()=>f.handler(new Request('https://api.example.test/api/v1/webhooks/stripe',{method:'POST',body,headers:{'stripe-signature':`t=${t},v1=${sig}`}}),env);
+  assert.equal((await deliver()).status,200,type);assert.equal(f.registrations.get('reg1').paymentIncident,true);assert.equal(f.registrations.get('reg1').paymentApproved,false);assert.ok(f.attempts.get('reg1').disputeRef);assert.equal((await deliver()).status,200);
+ }
+});
+
+test('disputed expired attempt never advertises recovery availability',async()=>{
+ const f=fixture();await f.call('/create',{provider:'stripe'});const a=f.attempts.get('reg1');a.checkoutExpires=Math.floor(fixed/1000)-1;a.disputeRef='dispute1';
+ const res=await f.call('',undefined,'owner1',{ENABLE_ATTEMPT_RECOVERY:'true'});assert.equal(res.status,200);assert.notEqual((await res.json()).recoveryAvailable,true);
+});
+
+
+test('idempotency keys bind project, event, provider, registration, attempt and operation',async()=>{
+ const attempt={$id:'reg1',provider:'stripe',attemptNonce:'nonce1'};
+ const base=await paymentIdempotencyKey(env,attempt,'create');
+ const variants=[
+  [{...env,APPWRITE_PROJECT_ID:'other'},attempt,'create'],
+  [{...env,EVENT_ID:'other'},attempt,'create'],
+  [env,{...attempt,provider:'paypal'},'create'],
+  [env,{...attempt,$id:'reg2'},'create'],
+  [env,{...attempt,attemptNonce:'nonce2'},'create'],
+  [env,attempt,'capture'],
+ ];
+ for(const args of variants) assert.notEqual(await paymentIdempotencyKey(...args),base);
+ assert.equal(await paymentIdempotencyKey(env,attempt,'create'),base);
+});
+
+test('Stripe dispute linked to an archived attempt flags incident and returns conflict',async()=>{
+ const f=fixture();await f.call('/create',{provider:'stripe'});
+ f.providers.stripeDispute=async()=>({registration:'reg1',provider:'stripe',ref:'du_old',paymentRef:'pi_old',amountMinor:40000,status:'OPEN'});
+ f.providers.stripeMatchesIntent=async(a,ref)=>{assert.equal(ref,'pi_old');if(a.providerRef!=='cs_test_old')throw new Fault(409,'provider_reference_mismatch');};
+ f.store.history=async()=>[{registrationId:'reg1',ownerId:'owner1',eventId:env.EVENT_ID,provider:'stripe',providerRef:'cs_test_old'}];
+ let flagged=0;f.store.flagIncident=async(reg,key)=>{assert.equal(reg,'reg1');assert.match(key,/^[a-f0-9]{32}$/);flagged++;};
+ const body=JSON.stringify({id:'evt_archived_dispute',livemode:false,type:'charge.dispute.created',data:{object:{id:'du_old'}}});
+ const t=Math.floor(fixed/1000),key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.STRIPE_WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const sig=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(t+'.'+body))).toString('hex');
+ const res=await f.handler(new Request('https://api.example.test/api/v1/webhooks/stripe',{method:'POST',body,headers:{'stripe-signature':`t=${t},v1=${sig}`}}),{...env,PAYMENT_ARCHIVE_TABLE_ID:'archive'});
+ assert.equal(res.status,409);assert.equal(flagged,1);assert.equal([...f.events.values()][0].processed,false);
+});
+
+test('real Appwrite dispute adapter freezes payment and registration in one transaction',async()=>{
+ const calls=[];
+ const settings={...env,APPWRITE_ENDPOINT:'https://appwrite.example.test/v1',APPWRITE_DATABASE_ID:'db',REGISTRATION_TABLE_ID:'registrations',PAYMENT_TABLE_ID:'payments',IDENTITY_TABLE_ID:'identities',PAYMENT_EVENT_TABLE_ID:'events'};
+ const fetcher=async(url,options)=>{calls.push({path:new URL(url).pathname,method:options.method,body:options.body?JSON.parse(options.body):null});
+  if(new URL(url).pathname.endsWith('/transactions')&&options.method==='POST')return Response.json({$id:'tx1'});
+  return Response.json({ok:true});
+ };
+ const store=makeStore(settings,fetcher);
+ await store.flagDispute({$id:'reg1'},{$id:'reg1'},'dispute1');
+ const patches=calls.filter(c=>c.method==='PATCH'&&c.body?.transactionId==='tx1');
+ assert.equal(patches.length,2);
+ assert.ok(patches.some(c=>c.path.endsWith('/payments/rows/reg1')&&c.body.data.reviewRequired===true&&c.body.data.disputeRef==='dispute1'));
+ assert.ok(patches.some(c=>c.path.endsWith('/registrations/rows/reg1')&&c.body.data.paymentIncident===true&&c.body.data.paymentApproved===false));
+ assert.ok(calls.some(c=>c.path.endsWith('/transactions/tx1')&&c.body?.commit===true));
 });

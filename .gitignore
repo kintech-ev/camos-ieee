@@ -54,7 +54,6 @@ __pycache__/
 .vscode/
 *env*
 .agents/*
-docs/
 *.pyc
 *.pyo
 *.pyd
@@ -68,3 +67,4 @@ docs/
 
 # Track local CI documentation
 !docs/LOCAL-CI-AND-SECURITY.md
+docs/

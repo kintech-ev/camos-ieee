@@ -7,7 +7,7 @@ const run=(label,cmd,args,env=process.env)=>{
  if(r.error){console.error(r.error.message);process.exit(2)}
  if(r.status!==0){console.error(`${label} failed (${r.status})`);process.exit(r.status||1)}
 };
-run('OpenSpec validation','openspec',['validate','--all']);
+run('OpenSpec validation','npm',['run','spec:validate']);
 run('Project CI gate','npm',['run','check']);
 run('Tracked-secret scan','npm',['run','scan:secrets']);
 run('Dependency vulnerability audit','npm',['audit','--audit-level=high']);
