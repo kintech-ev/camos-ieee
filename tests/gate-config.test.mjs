@@ -123,6 +123,8 @@ test('CodeQL workflow blocks on the SARIF artifact instead of requiring the CLI 
  const workflow=read('.github/workflows/codeql.yml').replace(/^\s*#.*$/gm,'');
  const [analyzePart,gatePart]=workflow.split(/\n  gate:\n/);
  assert.ok(analyzePart&&gatePart,'workflow must define separate analyze and gate jobs');
+ assert.match(analyzePart,/config-file:\s*\.\/\.github\/codeql\/codeql-config\.yml/,'GitHub analysis must use the shared CodeQL file exclusions');
+ assert.match(read('.github/codeql/codeql-config.yml'),/paths-ignore:\s*\n\s*-\s*preview\/index\.html\b/,'the generated preview must be excluded from GitHub analysis');
  const analyzeStep=analyzePart.split('github/codeql-action/analyze')[1]||'';
  assert.match(analyzeStep,/with:[\s\S]*?\bupload:\s*never\b/,'analysis must not publish SARIF to code scanning');
  assert.match(analyzeStep,/with:[\s\S]*?\bupload-database:\s*false\b/,'analysis must not upload the database');
