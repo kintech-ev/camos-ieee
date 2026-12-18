@@ -2,9 +2,9 @@
 import {demand,id,validAmount,providerId,Fault,blockingCancellation} from './security.mjs';
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
 import {queueStatusNotice} from '../identity/status-notices.mjs';
-import {hexDigest} from '../identity/crypto.mjs';
+import {domainKey} from '../identity/crypto.mjs';
+import {iso} from '../identity/util.mjs';
 const exact=(b,k)=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===k.length&&k.every(x=>Object.hasOwn(b,x));
-const iso=n=>new Date(n).toISOString();
 const states=['REQUESTED','APPROVED','READY','PROCESSING','REFUND_PENDING','REFUNDED','PARTIALLY_REFUNDED','CANCELLED_UNPAID','DECLINED','MANUAL_REVIEW','CLOSED'];
 const REFUND_VERIFY_WINDOW=1800000;
 export function cancellationPolicy(env,now){
@@ -13,7 +13,7 @@ export function cancellationPolicy(env,now){
  demand((exact(p,['version','requestUntil','allowFullRefund','allowUnpaidCancellation'])||exact(p,['version','requestUntil','allowFullRefund','allowUnpaidCancellation','partialRefundBps'])&&Number.isSafeInteger(p.partialRefundBps)&&p.partialRefundBps>0&&p.partialRefundBps<10000)&&id(p.version)&&Number.isFinite(Date.parse(p.requestUntil))&&iso(Date.parse(p.requestUntil))===p.requestUntil&&typeof p.allowFullRefund==='boolean'&&typeof p.allowUnpaidCancellation==='boolean',503,'invalid_cancellation_policy');
  return {...p,open:now<Date.parse(p.requestUntil)};
 }
-const auditKey=async(reg,event)=>(await hexDigest(JSON.stringify(['lifecycle-v1',reg,event]))).slice(0,32);
+const auditKey=(reg,event)=>domainKey('lifecycle-v1',reg,event);
 export const terminalGuardKey=(reg,epoch=null)=>auditKey(reg,epoch?'attendance-or-cancellation:'+epoch:'attendance-or-cancellation');
 export function lifecycleStore(env,key,fetcher=fetch){
  const db=privateDb(env,key,fetcher),t={job:env.LIFECYCLE_TABLE_ID,reg:env.REGISTRATION_TABLE_ID,pay:env.PAYMENT_TABLE_ID,audit:env.ADMIN_AUDIT_TABLE_ID};

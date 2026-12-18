@@ -7,12 +7,10 @@ import {
   validAmount,
   blockingCancellation,
 } from "./security.mjs";
-import { hexDigest, random } from "../identity/crypto.mjs";
+import { domainKey, random } from "../identity/crypto.mjs";
 import { durableState } from "../identity/state.mjs";
-export const archiveKey = async (provider, ref) =>
-  (
-    await hexDigest(JSON.stringify(["retired-payment-v1", provider, ref]))
-  ).slice(0, 32);
+export const archiveKey = (provider, ref) =>
+  domainKey("retired-payment-v1", provider, ref);
 export async function acquireAttemptLease(env, reg, now) {
   if (!env.IDENTITY_STATE) {
     demand(

@@ -12,7 +12,7 @@ import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const p=process.argv[2], r=JSON.parse(readFileSync(p,'utf8'));
-const d=spawnSync('git',['diff','--cached','--binary'],{encoding:'buffer'});
+const d=spawnSync('git',['diff','--cached','--binary'],{encoding:'buffer',maxBuffer:256*1024*1024});
 if(d.status!==0) throw Error('Unable to read staged diff');
 const hash=createHash('sha256').update(d.stdout).digest('hex');
 if(r.reviewer!=='security-engineer') throw Error('Review must name security-engineer persona');

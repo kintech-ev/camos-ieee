@@ -322,7 +322,6 @@ export const formatDeadline = (isoDate: string): string =>
 
 export const statusFacts = {
   submissionPortal: 'EasyChair CFP available',
-  venue: 'Final venue under local verification',
   reviewLabel: 'Rolling review and notification',
   reviewProcess: 'CAMoS 2027 adopts a rolling review and notification process.',
   reviewEstimate: 'Authors can expect to receive a decision approximately one month after submission.',

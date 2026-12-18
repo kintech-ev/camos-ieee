@@ -18,14 +18,17 @@ commands:
   scan_opengrep: npm run scan:opengrep
   test_site: npm run test:site
   spec_list: openspec list
-  spec_validate: openspec validate --all
+  spec_validate: openspec validate --all --strict
 
 quality_gates:
   - content_guard
-  - site_config
-  - astro_typecheck
+  - test_security
   - opengrep_security
+  - codeql_security
+  - secret_scan
+  - astro_typecheck
   - production_build
+  - site_config
 
 change_policy:
   max_active_tasks: 1

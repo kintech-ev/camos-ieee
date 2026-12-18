@@ -1,6 +1,6 @@
 // Transactional acknowledgement only. Appwrite+Resend SMTP handles authentication OTP.
 import {demand,id,outbound,Fault} from '../registration-payment/security.mjs';
-const address=v=>typeof v==='string'&&v.length<=254&&/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(v)&&!/[\u0000-\u001f\u007f]/.test(v);
+import {address} from './util.mjs';
 export async function sendRegistrationReceipt({env,record,registrationId,account,now,store,fetcher=fetch}){
  demand(env.ENABLE_REGISTRATION_EMAIL==='true'&&typeof env.RESEND_API_KEY==='string'&&env.RESEND_API_KEY.length>=16&&address(env.RESEND_FROM_EMAIL),503,'receipt_disabled');
  demand(record&&record.$id===registrationId&&id(registrationId)&&record.ownerId===account.$id&&record.eventId===env.EVENT_ID&&record.status==='SUBMITTED',403,'receipt_not_authorized');

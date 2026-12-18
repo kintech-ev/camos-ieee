@@ -1,10 +1,10 @@
 // Transactional status outbox, fixed templates only; no arbitrary recipients or content.
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
-import {demand,id,providerId,validAmount,requirementsSatisfied,fixedUrl,outbound,blockingCancellation} from '../registration-payment/security.mjs';
-import {hexDigest} from './crypto.mjs';
-const iso=n=>new Date(n).toISOString(),kinds=['payment_verified','cancellation','student_review','author_review'];
-const keyFor=async(reg,kind,version)=>(await hexDigest(JSON.stringify(['status-notice-v1',reg,kind,version]))).slice(0,32);
-const address=v=>typeof v==='string'&&v.length<=254&&/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(v)&&!/[\u0000-\u001f\u007f]/.test(v);
+import {demand,id,providerId,validAmount,requirementsSatisfied,outbound,blockingCancellation} from '../registration-payment/security.mjs';
+import {domainKey} from './crypto.mjs';
+import {iso,address,userReader} from './util.mjs';
+const kinds=['payment_verified','cancellation','student_review','author_review'];
+const keyFor=(reg,kind,version)=>domainKey('status-notice-v1',reg,kind,version);
 export async function queueStatusNotice(db,env,r,kind,expected,version,now,tx){
  if(env.ENABLE_STATUS_NOTICES!=='true')return;
  demand(id(env.STATUS_NOTICE_TABLE_ID)&&r&&id(r.$id)&&id(r.ownerId)&&r.eventId===env.EVENT_ID&&kinds.includes(kind)&&typeof expected==='string'&&expected.length<=128&&typeof version==='string'&&version.length<=128,503,'notice_config_required');
@@ -13,10 +13,10 @@ export async function queueStatusNotice(db,env,r,kind,expected,version,now,tx){
  await db.create(env.STATUS_NOTICE_TABLE_ID,key,{registrationId:r.$id,ownerId:r.ownerId,eventId:r.eventId,kind,expected,version,state:'PENDING',createdAt:iso(now),nextAt:iso(now)},tx);
 }
 export function statusNoticeStore(env,fetcher=fetch){
- const db=privateDb(env,env.REGISTRATION_ROW_KEY,fetcher),t=env.STATUS_NOTICE_TABLE_ID,u=fixedUrl(env.APPWRITE_ENDPOINT);
+ const db=privateDb(env,env.REGISTRATION_ROW_KEY,fetcher),t=env.STATUS_NOTICE_TABLE_ID;
  demand(id(t)&&id(env.REGISTRATION_TABLE_ID)&&id(env.PAYMENT_TABLE_ID)&&new Set([t,env.REGISTRATION_TABLE_ID,env.PAYMENT_TABLE_ID]).size===3&&env.NOTIFICATION_USER_READ_KEY,503,'notice_config_required');
  return {due:now=>db.list(t,[equal('eventId',env.EVENT_ID),equal('state','PENDING'),{method:'lessThanEqual',column:'nextAt',values:[iso(now)]},order('nextAt'),limit(3)],3),registration:k=>db.get(env.REGISTRATION_TABLE_ID,k),payment:k=>db.get(env.PAYMENT_TABLE_ID,k),patch:(k,p)=>db.patch(t,k,p),
-  async user(k){demand(id(k),503,'invalid_owner');const r=await outbound(fetcher,u.href.replace(/\/$/,'')+'/users/'+k,{headers:{'X-Appwrite-Project':env.APPWRITE_PROJECT_ID,'X-Appwrite-Key':env.NOTIFICATION_USER_READ_KEY}});if(r.status===404)return null;demand(r.ok&&r.body.$id===k,503,'notification_identity_unavailable');return r.body;}
+  user:userReader(env,env.NOTIFICATION_USER_READ_KEY,fetcher,'invalid_owner')
  };
 }
 export async function noticeContent(store,j,r,now){

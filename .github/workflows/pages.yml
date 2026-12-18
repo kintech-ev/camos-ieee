@@ -77,7 +77,7 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Check whitespace in repository sources
-        run: git show --check --format= HEAD -- src scripts public astro.config.mjs package.json .github
+        run: git show --check --format= HEAD -- src scripts public astro.config.mjs package.json .github workers tests
 
       - name: Configure GitHub Pages
         # Fails with an actionable Pages error when Pages is not enabled or its

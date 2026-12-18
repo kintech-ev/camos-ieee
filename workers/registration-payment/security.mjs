@@ -73,7 +73,6 @@ export const asDecimal = (n) => {
   demand(validAmount(n), 409, "invalid_quote");
   return (n / 100).toFixed(2);
 };
-export const apiError = (s, c) => new Fault(s, c);
 export async function readBounded(req, max = 16384) {
   const declared = req.headers.get("content-length");
   demand(

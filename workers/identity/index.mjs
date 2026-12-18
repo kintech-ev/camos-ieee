@@ -216,7 +216,7 @@ export function createAuthHandler({
         );
       };
       const ip = req.headers.get("cf-connecting-ip") || "unknown";
-      await limit("ip", ip, 120, 600000);
+      await limit("ip", ip, 2400, 600000);
       const existing = async () => {
         if (!c[SESSION]) return null;
         try {
@@ -482,7 +482,8 @@ export function createAuthHandler({
         return json({ signedOut: true }, 200, [clearSession(), clearFlow()]);
       }
       if (path === "/api/auth/profile" && req.method === "POST") {
-        await authenticated();
+        const account = await authenticated();
+        await limit("profile", account.$id, 30, 600000);
         const b = await jsonBody(req, 4096);
         exact(b, ["name", "institution", "country"]);
         const profile = {
@@ -522,7 +523,7 @@ export function createAuthHandler({
     }
   };
 }
-const identityCronTasks = {
+export const identityCronTasks = {
   "*/5 * * * *": "receipts",
   "1-59/10 * * * *": "retention",
   "2-59/10 * * * *": "privacy",
@@ -537,7 +538,8 @@ export async function scheduledIdentity(env, now = Date.now(), task) {
     accounts: env.ENABLE_ACCOUNT_DELETION === "true",
     notices: env.ENABLE_STATUS_NOTICES === "true",
   };
-  if (!task || !enabled[task]) return {};
+  demand(Object.hasOwn(enabled, task ?? ""), 503, "unknown_schedule_task");
+  if (!enabled[task]) return {};
   demand(
     env.APPWRITE_ENV === "sandbox" && id(env.EVENT_ID),
     503,

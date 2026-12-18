@@ -67,7 +67,7 @@ test('Appwrite author source must be newest complete matched accepted batch',asy
 
 test('HTTP recovery requires owner, terminal provider and fresh quote; creates a distinct attempt',async()=>{
  const f=fixture(),archive=new Map(),leases=[];const extra={ENABLE_ATTEMPT_RECOVERY:'true',PAYMENT_ARCHIVE_TABLE_ID:'archive',IDENTITY_STATE:{idFromName:k=>k,get:k=>({fetch:async(_url,opt)=>{leases.push({key:k,op:JSON.parse(opt.body).op});return Response.json({ok:true});}})}};
- f.store.retired=async k=>archive.get(k);f.store.retireAttempt=async(r,a,k,count)=>{archive.set(k,{...a,eventId:r.eventId,terminalUnpaid:true});r.paymentRecoveryCount=count;f.attempts.delete(r.$id);};
+ f.store.retired=async k=>archive.get(k);f.store.retireAttempt=async(r,a,k,count,stamp)=>{assert.equal(typeof stamp,'string');archive.set(k,{...a,eventId:r.eventId,retiredAt:stamp,terminalUnpaid:true});r.paymentRecoveryCount=count;f.attempts.delete(r.$id);};
  f.providers.confirmUnpaid=async()=> 'review';assert.equal((await f.call('/create',{provider:'stripe'},'owner1',extra)).status,200);const old=f.attempts.get('reg1').attemptNonce;
  f.setTime(fixed+3601000);assert.equal((await f.call('/recover',{},'owner2',extra)).status,404);assert.equal((await f.call('/recover',{amount:1},'owner1',extra)).status,400);assert.equal((await f.call('/recover',{},'owner1',extra)).status,409);
  f.providers.confirmUnpaid=async()=> 'unpaid';assert.deepEqual(await (await f.call('/recover',{},'owner1',extra)).json(),{status:'not_started'});assert.equal(archive.size,1);assert.equal(f.attempts.size,0);

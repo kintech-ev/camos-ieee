@@ -3,7 +3,6 @@ import {
   demand,
   id,
   jsonBody,
-  validAmount,
   requirementsSatisfied,
   blockingCancellation,
 } from "../registration-payment/security.mjs";
@@ -14,383 +13,38 @@ import {
 } from "../identity/registration.mjs";
 import { hexDigest, random } from "../identity/crypto.mjs";
 import {
-  evidenceStore,
   getEvidence,
   verifiedEvidenceBytes,
   studentCategory,
   evidenceVersion,
 } from "../identity/evidence.mjs";
-import { privateDb, equal, order, limit } from "./db.mjs";
 import {
-  cancellationDetails,
-  cancellationPolicy,
   decideCancellation,
   recoverRefundReference,
-  lifecycleStore,
   terminalGuardKey,
 } from "../registration-payment/lifecycle.mjs";
-import { queueStatusNotice } from "../identity/status-notices.mjs";
 import { financeReport } from "./reports.mjs";
 import { acknowledgeDispute } from "../registration-payment/disputes.mjs";
-import {
-  privacyPolicy,
-  privacyStore,
-  decidePrivacy,
-} from "../identity/privacy.mjs";
-import { roleStore, inspectRoles, updateRoles } from "./roles.mjs";
+import { privacyPolicy, decidePrivacy } from "../identity/privacy.mjs";
+import { inspectRoles, updateRoles } from "./roles.mjs";
 import {
   attendancePolicy,
   attendancePayment,
   certificateNameHash,
 } from "./attendance.mjs";
 import { parsePaperCsv } from "./papers.mjs";
-const cats = [
-  "full-author",
-  "full-student-author",
-  "full-regular",
-  "student-non-author",
-  "online",
-];
-const authors = ["full-author", "full-student-author"];
-const scopes = {
-  registration: ["registrations.read", cats],
-  eligibility: ["eligibility.read", cats.filter(studentCategory)],
-  papers: ["papers.read", authors],
-  finance: ["finance.read", cats],
-};
-const exact = (b, ks) =>
-  Object.keys(b).length === ks.length && ks.every((k) => Object.hasOwn(b, k));
+import { iso } from "../identity/util.mjs";
+import { authors, cats, exact, permitted, reason, scopes } from "./validate.mjs";
+import {
+  details as projectDetails,
+  participantFields,
+  paperMatch,
+  payment,
+  status,
+  verify,
+} from "./projections.mjs";
 const hash = async (...x) => (await hexDigest(JSON.stringify(x))).slice(0, 32);
-const permitted = (a, p) =>
-  demand(a.permissions.includes(p), 403, "permission_denied");
-const iso = (n) => new Date(n).toISOString();
-const reason = (b) => {
-  demand(
-    typeof b.reason === "string" &&
-      b.reason.trim().length >= 5 &&
-      b.reason.length <= 500 &&
-      !/[\u0000-\u001f\u007f]/.test(b.reason),
-    400,
-    "reason_required",
-  );
-  return b.reason.trim();
-};
-const status = (r) => ({
-  registrationId: r.$id,
-  category: r.category,
-  submittedAt: r.submittedAt,
-  studentReview: r.studentReview,
-  authorReview: r.authorReview,
-  paymentApproved:
-    r.paymentApproved === true && !blockingCancellation(r.cancellationState),
-  cancellationState: r.cancellationState ?? null,
-});
-const verify = async (r, env) => {
-  demand(
-    r &&
-      id(r.$id) &&
-      r.eventId === env.EVENT_ID &&
-      id(r.ownerId) &&
-      r.$id === (await registrationId(env, r.ownerId)) &&
-      r.status === "SUBMITTED" &&
-      cats.includes(r.category) &&
-      Number.isSafeInteger(r.submittedVersion) &&
-      r.submittedVersion > 0,
-    503,
-    "registration_storage_mismatch",
-  );
-  return r;
-};
-export function adminStore(env, fetcher = fetch) {
-  const db = privateDb(env, env.ADMIN_ROW_KEY, fetcher),
-    t = {
-      reg: env.REGISTRATION_TABLE_ID,
-      rev: env.REGISTRATION_REVISION_TABLE_ID,
-      audit: env.ADMIN_AUDIT_TABLE_ID,
-      papers: env.PAPER_IMPORT_TABLE_ID,
-      pay: env.PAYMENT_TABLE_ID,
-    };
-  demand(
-    Object.values(t).every(id) &&
-      new Set(Object.values(t)).size === Object.values(t).length,
-    503,
-    "admin_storage_config_required",
-  );
-  return {
-    privacy: () => privacyStore(env, env.ADMIN_ROW_KEY, fetcher),
-    async disputes(r) {
-      demand(id(env.DISPUTE_TABLE_ID), 503, "dispute_config_required");
-      const rows = await db.list(
-        env.DISPUTE_TABLE_ID,
-        [
-          equal("registrationId", r.$id),
-          equal("eventId", r.eventId),
-          limit(11),
-        ],
-        11,
-      );
-      demand(
-        rows.length <= 10 &&
-          rows.every(
-            (d) =>
-              d.ownerId === r.ownerId &&
-              d.registrationId === r.$id &&
-              d.eventId === r.eventId,
-          ),
-        503,
-        "dispute_storage_mismatch",
-      );
-      return rows.map((d) => ({
-        disputeId: d.$id,
-        provider: d.provider,
-        providerRef: d.providerRef,
-        status: d.status,
-        amountMinor: d.amountMinor,
-        dueAt: d.dueAt,
-        checkedAt: d.checkedAt,
-        reviewedStatus: d.reviewedStatus ?? null,
-        reviewedAt: d.reviewedAt ?? null,
-      }));
-    },
-    dispute: (k) => db.get(env.DISPUTE_TABLE_ID, k),
-    async acknowledgeDispute(d, patch, a) {
-      await db.transaction(async (tx) => {
-        await db.create(
-          t.audit,
-          await hash("dispute-ack", d.$id, random()),
-          a,
-          tx,
-        );
-        await db.patch(env.DISPUTE_TABLE_ID, d.$id, patch, tx);
-      });
-    },
-    roles: () => roleStore(env, fetcher),
-    async issueCertificate(k, a, r, cert) {
-      demand(id(env.CERTIFICATE_TABLE_ID), 503, "certificate_config_required");
-      await db.transaction(async (tx) => {
-        await db.create(t.audit, k, a, tx);
-        await db.create(env.CERTIFICATE_TABLE_ID, cert.code, cert.data, tx);
-        await db.patch(
-          t.reg,
-          r,
-          {
-            certificateId: cert.code,
-            certificateIssuedAt: cert.data.issuedAt,
-            certificateIssuer: cert.data.issuer,
-          },
-          tx,
-        );
-      });
-    },
-    lifecycle: () => lifecycleStore(env, env.ADMIN_ROW_KEY, fetcher),
-    registration: (r) => db.get(t.reg, r),
-    payment: (r) => db.get(t.pay, r),
-    list: (categories, cursor) =>
-      db.list(
-        t.reg,
-        [
-          equal("eventId", env.EVENT_ID),
-          { method: "equal", column: "category", values: categories },
-          order("$id"),
-          ...(cursor ? [{ method: "cursorAfter", values: [cursor] }] : []),
-          limit(26),
-        ],
-        26,
-      ),
-    async revision(r) {
-      const rev = await db.list(
-        t.rev,
-        [
-          equal("registrationId", r.$id),
-          equal("version", r.submittedVersion),
-          limit(2),
-        ],
-        2,
-      );
-      demand(rev.length === 1, 503, "registration_storage_mismatch");
-      return rev[0];
-    },
-    evidence: () =>
-      evidenceStore(env, fetcher, env.ADMIN_ROW_KEY, env.ADMIN_FILE_KEY),
-    audit: (r) => db.get(t.audit, r),
-    listAudit: (cursor) =>
-      db.list(
-        t.audit,
-        [
-          equal("eventId", env.EVENT_ID),
-          order("$id"),
-          ...(cursor ? [{ method: "cursorAfter", values: [cursor] }] : []),
-          limit(26),
-        ],
-        26,
-      ),
-    async recordReport(actor, reason, count, now) {
-      await db.create(
-        t.audit,
-        await hash("finance-report", actor.id, random()),
-        {
-          eventId: env.EVENT_ID,
-          actorId: actor.id,
-          action: "FINANCE_REPORT_EXPORTED",
-          registrationId: null,
-          reason,
-          result: String(count) + " rows",
-          occurredAt: iso(now),
-        },
-      );
-    },
-    record: (k, data) => db.create(t.audit, k, data),
-    async change(k, data, r, patch) {
-      const notice =
-        env.ENABLE_STATUS_NOTICES === "true" &&
-        ["STUDENT_REVIEW", "STUDENT_REPLACEMENT", "AUTHOR_REVIEW"].includes(
-          data.action,
-        )
-          ? await db.get(t.reg, r)
-          : null;
-      await db.transaction(async (tx) => {
-        await db.create(t.audit, k, data, tx);
-        await db.patch(t.reg, r, patch, tx);
-        if (notice) {
-          const next = { ...notice, ...patch },
-            student = data.action.startsWith("STUDENT_");
-          await queueStatusNotice(
-            db,
-            env,
-            notice,
-            student ? "student_review" : "author_review",
-            student
-              ? next.studentReview + ":" + (next.documentVersion ?? 1)
-              : next.authorReview + ":" + (next.paperBatchId ?? "none"),
-            k,
-            Date.parse(data.occurredAt),
-            tx,
-          );
-        }
-      });
-    },
-    paperRows: (paper) =>
-      db.list(
-        t.papers,
-        [
-          equal("eventId", env.EVENT_ID),
-          equal("paperId", paper),
-          order("importedAt", true),
-          limit(41),
-        ],
-        41,
-      ),
-    async import(k, a, rows) {
-      await db.transaction(async (tx) => {
-        await db.create(t.audit, k, a, tx);
-        for (const row of rows) await db.create(t.papers, row.id, row.data, tx);
-      });
-    },
-  };
-}
-async function participantFields(store, r) {
-  const v = await store.revision(r);
-  demand(
-    v &&
-      v.registrationId === r.$id &&
-      v.ownerId === r.ownerId &&
-      v.eventId === r.eventId &&
-      v.version === r.submittedVersion &&
-      v.status === "SUBMITTED",
-    503,
-    "registration_storage_mismatch",
-  );
-  try {
-    const f = JSON.parse(v.fieldsJson);
-    demand(
-      f.category === r.category &&
-        typeof f.name === "string" &&
-        typeof f.institution === "string" &&
-        typeof f.country === "string" &&
-        typeof f.paperId === "string",
-      503,
-      "registration_storage_mismatch",
-    );
-    return {
-      name: f.name,
-      institution: f.institution,
-      country: f.country,
-      paperId: f.paperId,
-    };
-  } catch {
-    throw new Fault(503, "registration_storage_mismatch");
-  }
-}
-async function payment(store, r, now) {
-  const a = await store.payment(r.$id);
-  if (!a) return null;
-  demand(
-    a.$id === r.$id &&
-      a.registrationId === r.$id &&
-      a.ownerId === r.ownerId &&
-      validAmount(a.amountMinor) &&
-      a.currency === "EUR" &&
-      ["stripe", "paypal"].includes(a.provider),
-    503,
-    "payment_storage_mismatch",
-  );
-  return {
-    status:
-      r.cancellationState === "REFUNDED" && a.paid
-        ? "refunded"
-        : r.cancellationState === "PARTIALLY_REFUNDED" && a.paid
-          ? "partially_refunded"
-          : a.reviewRequired ||
-              r.paymentApproved !== true ||
-              a.amountMinor !== r.quoteMinor
-            ? "review_required"
-            : a.paid
-              ? Number.isFinite(Date.parse(a.lastVerifiedAt)) &&
-                now - Date.parse(a.lastVerifiedAt) <= 900000
-                ? "paid"
-                : "verification_stale"
-              : a.providerRef
-                ? "awaiting_payment"
-                : "initializing",
-    provider: a.provider,
-    amountMinor: a.amountMinor,
-    lastVerifiedAt: a.lastVerifiedAt ?? null,
-  };
-}
-async function paperMatch(store, r, f, env) {
-  if (!f.paperId) return null;
-  const rows = await store.paperRows(f.paperId);
-  for (const row of rows)
-    demand(
-      row.eventId === env.EVENT_ID &&
-        row.paperId === f.paperId &&
-        id(row.batchId) &&
-        typeof row.authorEmail === "string" &&
-        typeof row.scientificStatus === "string" &&
-        Number.isFinite(Date.parse(row.importedAt)),
-      503,
-      "paper_storage_mismatch",
-    );
-  if (!rows.length) return null;
-  const first = rows[0],
-    latest = rows.filter((x) => x.importedAt === first.importedAt);
-  // Same-time competing batches are ambiguous. Truncated/contradictory import cannot approve.
-  if (
-    latest.length > 40 ||
-    new Set(latest.map((x) => x.batchId)).size !== 1 ||
-    new Set(latest.map((x) => x.scientificStatus)).size !== 1
-  )
-    return null;
-  const matched = latest.some(
-    (x) => x.authorEmail === r.contactEmail.toLowerCase(),
-  );
-  return {
-    matched,
-    scientificStatus: first.scientificStatus,
-    batchId: first.batchId,
-    importedAt: first.importedAt,
-  };
-}
+export { adminStore } from "./store.mjs";
 export async function adminOperations(req, env, actor, now, store) {
   const u = new URL(req.url),
     path = u.pathname;
@@ -421,106 +75,7 @@ export async function adminOperations(req, env, actor, now, store) {
     demand(r && r.eventId === env.EVENT_ID, 404, "not_found");
     return verify(r, env);
   }
-  async function details(r, s) {
-    demand(scopes[s][1].includes(r.category), 404, "not_found");
-    const d = status(r);
-    if (s === "registration") {
-      d.privacyState = r.privacyState ?? null;
-      d.accountDeletionState = r.accountDeletionState ?? null;
-      if (
-        r.privacyState &&
-        env.ENABLE_PRIVACY_REQUESTS === "true" &&
-        actor.permissions.includes("privacy.review")
-      ) {
-        const j = await store.privacy().get(r.$id);
-        d.accountDeletionRequested = j?.deleteAccountRequested === true;
-      }
-      d.attendanceAt = r.attendanceAt ?? null;
-      d.certificateId = r.certificateId ?? null;
-      d.certificateRevokedAt = r.certificateRevokedAt ?? null;
-      const ap = attendancePolicy(env, now);
-      d.attendanceOpen = !!ap?.checkinOpen;
-      d.certificateOpen = !!ap?.certificateOpen;
-    }
-    if (s === "registration" || s === "papers") {
-      const f = await participantFields(store, r);
-      Object.assign(d, {
-        name: f.name,
-        institution: f.institution,
-        country: f.country,
-        contactEmail: r.contactEmail,
-      });
-      if (s === "papers") {
-        d.paperId = f.paperId;
-        d.paperStatus = r.paperStatus ?? null;
-        d.paperImportedAt = r.paperImportedAt ?? null;
-        d.paperBatchId = r.paperBatchId ?? null;
-        d.paperMatch = await paperMatch(store, r, f, env);
-      }
-    }
-    if (s === "eligibility" && env.DOCUMENTS_ENABLED === "true") {
-      const e = await getEvidence(store.evidence(), r);
-      d.evidence = e
-        ? { status: e.status, size: e.size, version: evidenceVersion(r) }
-        : null;
-      d.documentVersion = evidenceVersion(r);
-      d.replacementEnabled = env.ENABLE_EVIDENCE_REPLACEMENT === "true";
-    }
-    if (s === "finance") {
-      d.paymentIncident = r.paymentIncident === true;
-      if (env.ENABLE_DISPUTE_TRACKING === "true")
-        d.disputes = await store.disputes(r);
-      let financial = r;
-      if (authors.includes(r.category) && r.paymentApproved) {
-        const match = await paperMatch(
-          store,
-          r,
-          await participantFields(store, r),
-          env,
-        );
-        if (
-          env.ADMIN_AUTHOR_QUOTE_ALLOWED !== "true" ||
-          !match?.matched ||
-          match.batchId !== r.paperBatchId ||
-          match.scientificStatus !== "accepted"
-        )
-          financial = { ...r, paymentApproved: false };
-      }
-      d.payment = await payment(store, financial, now);
-      d.quoteMinor = r.quoteMinor ?? null;
-      d.quoteExpiresAt = r.quoteExpiresAt ?? null;
-      d.quoteRenewable =
-        r.quoteMinor === null ||
-        (r.paymentApproved === true && Date.parse(r.quoteExpiresAt) <= now);
-      d.policyVersion = r.policyVersion;
-      d.priceLock = r.pricePeriodId
-        ? {
-            periodId: r.pricePeriodId,
-            baseMinor: r.lockedFeeMinor,
-            discountedMinor: r.discountedFeeMinor ?? null,
-            expiresAt: r.priceLockedUntil,
-          }
-        : null;
-      if (
-        r.pricePeriodId &&
-        !r.discountId &&
-        !r.paymentApproved &&
-        r.quoteMinor == null &&
-        !d.payment
-      ) {
-        const p = registrationPolicy(env, now);
-        d.discounts = (p.catalog?.discounts ?? []).filter((x) =>
-          x.categories.includes(r.category),
-        );
-      }
-      if (r.cancellationState) {
-        d.cancellation = await cancellationDetails(store.lifecycle(), r, true);
-        d.cancellation.partialRefundBps =
-          cancellationPolicy(env, now)?.partialRefundBps ?? null;
-      }
-    }
-    return d;
-  }
+  const details = (r, s) => projectDetails(store, env, actor, now, r, s);
   if (path === "/api/admin/staff-roles") {
     permitted(
       actor,
@@ -809,10 +364,7 @@ export async function adminOperations(req, env, actor, now, store) {
     }
     if (op === "check-in") {
       demand(ap.checkinOpen && !r.attendanceAt, 409, "checkin_not_available");
-      const lifecycle =
-        typeof store.lifecycle === "function"
-          ? await store.lifecycle().job(k)
-          : null;
+      const lifecycle = await store.lifecycle().job(k);
       await store.change(
         await terminalGuardKey(k, lifecycle?.requestedAt ?? null),
         audit("ATTENDANCE_RECORDED", k, why, "PRESENT"),

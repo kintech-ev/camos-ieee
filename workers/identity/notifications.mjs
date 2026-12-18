@@ -1,14 +1,14 @@
 // Bounded persistent, idempotent acknowledgement queue. No arbitrary messages.
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
-import {id,demand,fixedUrl,outbound,Fault,blockingCancellation} from '../registration-payment/security.mjs';
+import {id,demand,outbound,Fault,blockingCancellation} from '../registration-payment/security.mjs';
 import {sendRegistrationReceipt} from './receipt.mjs';
-const iso=n=>new Date(n).toISOString();
+import {iso,userReader} from './util.mjs';
 export function notificationStore(env,fetcher=fetch){
  const db=privateDb(env,env.REGISTRATION_ROW_KEY,fetcher),t=env.REGISTRATION_TABLE_ID;
- const u=fixedUrl(env.APPWRITE_ENDPOINT);demand(typeof env.NOTIFICATION_USER_READ_KEY==='string'&&env.NOTIFICATION_USER_READ_KEY,503,'notification_config_required');
+ demand(typeof env.NOTIFICATION_USER_READ_KEY==='string'&&env.NOTIFICATION_USER_READ_KEY,503,'notification_config_required');
  const list=(column,now)=>db.list(t,[equal('eventId',env.EVENT_ID),{method:'lessThanEqual',column,values:[iso(now)]},order(column),limit(5)],5);
  return {due:now=>list('nextReceiptAt',now),dueDelivery:now=>list('nextDeliveryCheckAt',now),markReceipt:(k,p)=>db.patch(t,k,p),
-  async user(k){demand(id(k),503,'invalid_user');const r=await outbound(fetcher,u.href.replace(/\/$/,'')+'/users/'+k,{headers:{'X-Appwrite-Project':env.APPWRITE_PROJECT_ID,'X-Appwrite-Key':env.NOTIFICATION_USER_READ_KEY}});if(r.status===404)return null;demand(r.ok&&r.body.$id===k,503,'notification_identity_unavailable');return r.body;}
+  user:userReader(env,env.NOTIFICATION_USER_READ_KEY,fetcher,'invalid_user')
  };
 }
 export async function drainNotifications({env,store,now,fetcher=fetch}){

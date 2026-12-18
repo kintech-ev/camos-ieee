@@ -23,7 +23,7 @@ const fixture=async(category='full-student-author')=>{
 };
 const deny=(promise,status)=>assert.rejects(promise,e=>e.status===status);
 const upload=(r,store,bytes=pdf)=>uploadEvidence(new Request(origin+'/api/registration/evidence',{method:'POST',headers:{'Content-Type':'application/pdf'},body:bytes}),ev,r,now,()=>store);
-test('staff permissions are allowlisted, never inferred from email or arbitrary labels',()=>{assert.deepEqual(permissions(['admin','finance.quote','camos-document-reviewer','camos-document-reviewer']),['eligibility.read','eligibility.review']);});
+test('staff permissions are allowlisted, never inferred from email or arbitrary labels',()=>{assert.deepEqual(permissions(['admin','finance.quote','camos-document-reviewer','camos-document-reviewer']),['eligibility.read','eligibility.review']);assert.ok(permissions(['camos-registration-manager']).includes('registrations.contact'));assert.ok(permissions(['camos-privacy-manager']).includes('registrations.contact'));for(const role of ['camos-attendance-manager','camos-administrator','camos-document-reviewer','camos-finance-manager','camos-scientific-chair','camos-role-manager'])assert.ok(!permissions([role]).includes('registrations.contact'),role);});
 test('staff Appwrite session must have actual email and TOTP factors and current authorized staff labels',async()=>{
  const user={$id:'staff1',email:'staff@example.test',status:true,emailVerification:true,mfa:true,labels:['camos-document-reviewer']},session={userId:'staff1',factors:['email','totp'],$createdAt:iso(now-60000),mfaUpdatedAt:iso(now-30000),expire:iso(now+86400000)};
  const store=staffStore(ev,async(url,opt)=>{const p=new URL(url).pathname;assert.equal(opt.redirect,'error');if(p.endsWith('/account')){assert.equal(opt.headers['X-Appwrite-Session'],'session');assert.equal(opt.headers['X-Appwrite-Key'],undefined);return json(user);}if(p.endsWith('/sessions/current'))return json(session);return json(user);},()=>now);
@@ -50,7 +50,11 @@ test('MFA data is not returned to browser, staff cookie only after challenge, on
 test('list and detail enforce staff scope and validate registration/event',async()=>{
  const {key,r,store}=await fixture();const path='/api/admin/registrations';
  await deny(admin(store,actor('finance.read'),path+'?scope=registration'),403);await deny(admin(store,actor('registrations.read'),path+'/'+key+'?scope=papers'),403);
- const d=await admin(store,actor('registrations.read'),path+'/'+key+'?scope=registration');assert.equal(d.name,'Ada');assert.equal(d.payerEmail,undefined);r.eventId='other-event';await deny(admin(store,actor('registrations.read'),path+'?scope=registration'),503);
+ const d=await admin(store,actor('registrations.read'),path+'/'+key+'?scope=registration');assert.equal(d.name,'Ada');assert.equal(d.payerEmail,undefined);assert.equal(d.contactEmail,undefined);
+ const contact=await admin(store,actor('registrations.read','registrations.contact'),path+'/'+key+'?scope=registration');assert.equal(contact.contactEmail,'ada@example.test');
+ const attendance=await admin(store,actor('registrations.read','attendance.record','certificate.issue'),path+'/'+key+'?scope=registration');assert.equal(attendance.contactEmail,undefined);
+ const papers=await admin(store,actor('papers.read'),path+'/'+key+'?scope=papers');assert.equal(papers.contactEmail,'ada@example.test');
+ r.eventId='other-event';await deny(admin(store,actor('registrations.read'),path+'?scope=registration'),503);
 });
 test('CSV rejects malformed rows, duplicate authors, conflicting statuses and excess',()=>{
  assert.equal(parsePaperCsv(csv)[0].authorName,'Smith, Ada');assert.throws(()=>parsePaperCsv(csv+'\nP-1,Accepted,Ada,ada@example.test'));assert.throws(()=>parsePaperCsv(csv+'\nP-1,Rejected,Other,other@example.test'));assert.throws(()=>parsePaperCsv('paper_id,status,author_name,author_email\nP-1,Unknown,a,a@b.test'));assert.throws(()=>parsePaperCsv(csv+'\nP-2,Accepted,"bad,a@b.test'));

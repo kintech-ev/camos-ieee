@@ -30,10 +30,10 @@ Include a description of the issue, the affected file/route/worker, reproduction
 This repository uses a local, evidence-backed pre-commit gate. Install the tracked Git hook once per clone:
 
 ```sh
-npm run hooks:install   # git config --local core.hooksPath .githooks
+npm run hooks:install   # sets core.hooksPath to .githooks and chmods .githooks/pre-commit to 0755
 ```
 
-The tracked hook is `.githooks/pre-commit` (bash). It requires a clean staged worktree (it blocks unstaged tracked changes so the reviewed diff matches the commit), validates a fresh `security-engineer` review receipt, and then runs the full local CI gate.
+The tracked hook is `.githooks/pre-commit` (bash). It requires a clean staged worktree (it blocks unstaged tracked changes so the reviewed diff matches the commit), validates a fresh `security-engineer` review receipt, and then runs the full local CI gate. `tests/gate-config.test.mjs` asserts that the tracked hook is executable and that the installer blocks a commit without a receipt.
 
 ### Before commit
 
@@ -45,13 +45,22 @@ The generated receipt (`.security/pre-commit-review.json`) is ignored by Git; re
 
 ### Local checks (`npm run ci:local`)
 
-Run `npm run ci:local` from the repository root before treating a change as ready. It validates OpenSpec (`npm run spec:validate` → `openspec validate --all --strict`), runs the existing application gate `npm run check` (content checks, security tests, OpenGrep, Astro check/build and site tests), scans tracked secrets, runs `npm audit --audit-level=high`, runs local CodeQL `security-extended` (`npm run codeql:local`), builds with the Workers production environment, and runs `wrangler deploy --dry-run`. It does not deploy or upload SARIF. CodeQL databases and SARIF remain in temporary local storage. OpenSpec CLI, CodeQL CLI, OpenGrep, Wrangler, npm and Python are required; missing tools fail closed.
+Run `npm run ci:local` from the repository root before treating a change as ready. It validates OpenSpec (`npm run spec:validate` → `openspec validate --all --strict`), runs the existing application gate `npm run check` (content guard, security suites, gate-configuration tests, OpenGrep, Astro check/build and site tests), scans tracked secrets, checks whitespace in uncommitted sources and in the HEAD commit (`src`, `scripts`, `public`, `astro.config.mjs`, `package.json`, `.github`, `workers`, `tests`), runs `npm audit --audit-level=high`, runs local CodeQL `security-extended` (`npm run codeql:local`), builds with the Workers production environment, and runs `wrangler deploy --dry-run`. It does not deploy or upload SARIF. CodeQL databases and SARIF remain in temporary local storage. OpenSpec CLI, CodeQL CLI, OpenGrep, Wrangler, npm and Python are required; missing tools fail closed, and `scripts/scan-opengrep.mjs` fails when the installed OpenGrep version differs from the pinned `2.1.0`.
+
+`npm run codeql:local` analyzes the repository's tracked source tree (so a local run and the clean CI checkout analyze the same files), includes dense-but-readable modules such as `src/portal/client.js`, `src/admin/admin.js` and `src/identity/*.js`, and excludes generated output and `preview/index.html` because its sources are analyzed. It fails on any finding without an approved, fingerprinted disposition.
 
 ### Findings and false positives
 
 Fix confirmed vulnerabilities before commit. False positives require rule/location, source evidence, and data-flow rationale; do not hide findings with broad exclusions. Exact CodeQL false-positive fingerprints may be added to `.security/codeql-approved-false-positives.json` only after `security-engineer` review. Accepted risks require owner approval. Critical/high confirmed findings block commit and release.
 
 The complete `security-audit` workflow (six phases and full report artifacts) is separate and runs only when explicitly requested. A normal commit review is focused on the staged change; it does not claim to be the full six-phase audit.
+
+### Runtime controls
+
+- **Rate limits.** Each Worker keeps its per-principal bucket as the binding abuse control. The shared-address ceiling exists so a single office or campus NAT is not locked out: `workers/admin/index.mjs` admits 600 requests per 10 minutes per address with a 100-per-10-minute per-staff bucket, and `workers/identity/index.mjs` admits 2400 requests per 10 minutes per address with 60-per-10-minute registration, 30-per-10-minute profile, 5-per-hour evidence, 5-per-10-minute affiliation, 8-per-10-minute e-mail, 30-per-10-minute OTP-verification, 12-per-10-minute OAuth and 15-per-10-minute certificate-verification buckets. The payment Worker keys its pre-authentication edge bucket on the platform `cf-connecting-ip`; over the first-party service binding the identity Worker forwards the validated participant address as `X-Camos-Client-IP`, which the payment Worker accepts only when the platform header is absent and only after validation.
+- **Administrative data minimization.** Participant contact email is part of the `papers` projection (author correspondence) and of the registration projection only for an actor holding `registrations.contact`, which is granted to the registration manager and privacy manager and not to attendance, settings, role or audit roles.
+- **Scheduled work fails loudly.** Both scheduled entry points refuse an unregistered task name, and the identity Worker refuses to run when its deployed `EVENT_ID` is absent (`wrangler.identity.jsonc` declares `camos-2027`). `tests/scheduled-tasks.test.mjs` asserts that the deployed cron lists and the handler task maps agree.
+- **Generated preview freshness.** `preview/index.html` embeds `src/portal/client.js` and `src/styles.css` under a hash-pinned CSP. `npm run portal:preview` regenerates it and `npm run check` (`tests/gate-config.test.mjs`) fails when the embedded script, stylesheet or CSP hash is stale.
 
 ## GitHub enforcement and CI
 

@@ -3,9 +3,9 @@
 // authentication and audit records have independent retention obligations.
 import {demand,id,Fault} from '../registration-payment/security.mjs';
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
-import {hexDigest} from './crypto.mjs';
-const iso=n=>new Date(n).toISOString();
-const key=async(r,action)=>(await hexDigest(JSON.stringify(['privacy-v1',r,action]))).slice(0,32);
+import {domainKey} from './crypto.mjs';
+import {iso} from './util.mjs';
+const key=(r,action)=>domainKey('privacy-v1',r,action);
 const action=(r,actor,name,result,now)=>({eventId:r.eventId,actorId:actor,action:name,registrationId:r.$id,reason:'Restricted registration data redaction workflow',result,occurredAt:iso(now)});
 export function privacyPolicy(env){
  if(env.ENABLE_PRIVACY_REQUESTS!=='true')return null;let p;try{p=JSON.parse(env.PRIVACY_POLICY_JSON);}catch{throw new Fault(503,'invalid_privacy_policy');}

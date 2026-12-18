@@ -115,7 +115,8 @@ test('built artifact uses root-relative links and the camos.ieee.org canonical o
   for (const file of files) {
     const html = fs.readFileSync(file, 'utf8');
     assert.doesNotMatch(html, /href="\/camos-ieee\//, `${file} still uses the legacy project-site base`);
-    assert.doesNotMatch(html, /https:\/\/kintech-ev\.github\.io/, `${file} still names the shared organization origin`);
+    const hosts = [...html.matchAll(/https?:\/\/[^\s"'<>]+/g)].map(([url]) => new URL(url).host);
+    assert.ok(hosts.every((host) => host !== 'kintech-ev.github.io'), `${file} still names the shared organization origin`);
   }
   const home = fs.readFileSync(files[0], 'utf8');
   assert.match(home, /href="\/call-for-papers"/);

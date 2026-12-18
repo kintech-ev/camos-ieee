@@ -1,8 +1,8 @@
 // Minimal provider-confirmed dispute ledger; never store buyer messages/evidence.
 // An acknowledgement is administrative only, never a provider resolution.
 import {demand,id,providerId,validAmount} from './security.mjs';
-import {hexDigest} from '../identity/crypto.mjs';
-export const disputeKey=async(provider,ref)=>(await hexDigest(JSON.stringify(['dispute-v1',provider,ref]))).slice(0,32);
+import {domainKey} from '../identity/crypto.mjs';
+export const disputeKey=(provider,ref)=>domainKey('dispute-v1',provider,ref);
 const statusOk=x=>typeof x==='string'&&/^[A-Za-z_]{2,40}$/.test(x);
 export async function recordDispute(store,env,a,details,now){
  const r=await store.registration(a.registrationId);

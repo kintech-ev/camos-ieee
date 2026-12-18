@@ -25,7 +25,7 @@ const forbiddenInContent = [
 // interstitial, which is not conference content.
 const templateDirs = ['src/pages', 'src/components'];
 const skippedTemplates = new Set([path.join('src', 'pages', 'kintech.astro')]);
-const forbiddenInTemplates = ['Split', 'Croatia', '2–6 August 2027', '2 to 6 August 2027', 'Hybrid', 'KINTECH', 'Super Early Bird', 'Regular Registration', 'Rate to be announced', 'Three planned registration tiers', 'Full student registration'];
+const forbiddenInTemplates = ['Split', 'Croatia', '2–6 August 2027', '2 to 6 August 2027', 'Hybrid', 'KINTECH', 'Super Early Bird', 'Regular Registration', 'Rate to be announced', 'Three planned registration tiers', 'Full student registration', 'https://www.kintech-ev.de/', 'https://easychair.org/cfp/camos2027', 'https://www.ieee.org/conferences/publishing/templates.html'];
 const literalDate = /(\d{1,2})\s*(?:–|-|to)\s*(\d{1,2})\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d{2}/;
 // Prices are formatted from integer minor units in the content module. A euro
 // amount written in a template is a second source that will drift.
@@ -108,8 +108,16 @@ for (const file of templateFiles) {
 
 const kintechRoute = new URL('../src/pages/kintech.astro', import.meta.url);
 const kintechFile = fs.existsSync(kintechRoute) ? fs.readFileSync(kintechRoute, 'utf8') : '';
-if (!kintechFile.includes('https://www.kintech-ev.de/')) {
-  fail('/kintech redirect target is missing or incorrect.');
+const kintechTarget = kintechFile.match(/^const target = '([^']+)';$/m)?.[1];
+const kintechUrls = kintechFile.match(/https?:\/\/[^\s"'`)]+/g) ?? [];
+if (kintechTarget !== 'https://www.kintech-ev.de/') {
+  fail(`/kintech redirect target must be exactly https://www.kintech-ev.de/, found ${kintechTarget ?? 'no target constant'}.`);
+}
+if (!kintechFile.includes('content={`0; url=${target}`}') || !kintechFile.includes('href={target}')) {
+  fail('/kintech refresh and link must both route through the target constant.');
+}
+for (const url of kintechUrls) {
+  if (url !== kintechTarget) fail(`/kintech page contains a second destination URL: ${url}`);
 }
 
 if (failed) process.exit(1);

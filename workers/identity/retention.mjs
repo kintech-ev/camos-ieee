@@ -2,8 +2,8 @@
 // identity, scientific and audit records are never automatically deleted.
 import {privateDb,equal,order,limit} from '../admin/db.mjs';
 import {demand,id,fixedUrl,outbound} from '../registration-payment/security.mjs';
-import {hexDigest} from './crypto.mjs';
-const iso=n=>new Date(n).toISOString();
+import {domainKey} from './crypto.mjs';
+import {iso} from './util.mjs';
 export function retentionStore(env,fetcher=fetch){
  const db=privateDb(env,env.RETENTION_ROW_KEY,fetcher),u=fixedUrl(env.APPWRITE_ENDPOINT),bucket=env.DOCUMENT_BUCKET_ID;
  demand(id(bucket)&&typeof env.RETENTION_FILE_KEY==='string'&&env.RETENTION_FILE_KEY&&id(env.DOCUMENT_TABLE_ID)&&id(env.ADMIN_AUDIT_TABLE_ID),503,'retention_config_required');
@@ -30,10 +30,10 @@ export async function purgeSupersededDocuments({env,store,now,cursor=null}){
    if(d.eventId!==env.EVENT_ID||!id(d.$id)||!id(d.registrationId)||!id(d.ownerId)||!id(d.fileId)||!Number.isFinite(Date.parse(d.createdAt))||Date.parse(d.createdAt)>cutoff)continue;
    const r=await store.registration(d.registrationId),v=d.version??1;
    if(!r||r.$id!==d.registrationId||r.eventId!==d.eventId||r.ownerId!==d.ownerId||!Number.isSafeInteger(v)||!Number.isSafeInteger(r.documentVersion)||v>=r.documentVersion||v<1||v>5)continue;
-   const expected=v===1?r.$id:(await hexDigest(JSON.stringify(['evidence-revision-v2',r.$id,v]))).slice(0,32);
-   const file=(await hexDigest(JSON.stringify(['evidence-v1',expected,d.sha256]))).slice(0,32);
+   const expected=v===1?r.$id:await domainKey('evidence-revision-v2',r.$id,v);
+   const file=await domainKey('evidence-v1',expected,d.sha256);
    demand(d.$id===expected&&d.fileId===file&&/^[a-f0-9]{64}$/.test(d.sha256),409,'retention_contract_mismatch');
-   const ak=async s=>(await hexDigest(JSON.stringify(['purge-doc-v1',d.$id,s]))).slice(0,32);
+   const ak=s=>domainKey('purge-doc-v1',d.$id,s);
    const a=action=>({eventId:d.eventId,actorId:'system',action,registrationId:d.registrationId,reason:'Superseded document retention policy',result:String(v),occurredAt:iso(now)});
    if(d.status!=='PURGE_PENDING')await store.intent(await ak('intent'),d.$id,a('EVIDENCE_PURGE_INTENT'));
    await store.remove(d);await store.complete(await ak('complete'),d.$id,a('EVIDENCE_PURGED'),now);purged++;

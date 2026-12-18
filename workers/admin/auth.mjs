@@ -1,11 +1,11 @@
 // Independent staff identity project. Never trusts a participant cookie, email or client role.
 import {Fault,demand,id,fixedUrl,outbound} from '../registration-payment/security.mjs';
 export const roleLabels=Object.freeze({
- 'camos-registration-manager':['registrations.read'],
+ 'camos-registration-manager':['registrations.read','registrations.contact'],
  'camos-document-reviewer':['eligibility.read','eligibility.review'],
  'camos-scientific-chair':['papers.read','papers.import','papers.review'],
  'camos-finance-manager':['finance.read','finance.quote','finance.hold','finance.refund.review','finance.refund.authorize','finance.reconcile'],
- 'camos-privacy-manager':['registrations.read','privacy.review','privacy.authorize'],
+ 'camos-privacy-manager':['registrations.read','registrations.contact','privacy.review','privacy.authorize'],
  'camos-role-manager':['staff.roles.read','staff.roles.write'],
  'camos-attendance-manager':['registrations.read','attendance.record','certificate.issue'],
  'camos-administrator':['registrations.read','settings.read','audit.read']

@@ -69,3 +69,4 @@ docs/
 .github/skills/
 !.agents
 camos-plan/
+.omp/

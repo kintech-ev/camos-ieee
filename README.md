@@ -45,7 +45,7 @@ Edit conference facts in `src/content.ts` and validate everything with:
 npm run check
 ```
 
-The gate includes OpenGrep (`npm run scan:opengrep`) using `scripts/opengrep-rules.yml`. Install OpenGrep 2.1.0 and keep `opengrep` on your `PATH`; CI downloads the pinned Linux binary and verifies its SHA-256 before running the gate. CodeQL also runs on `main` and pull requests through `.github/workflows/codeql.yml`.
+The gate includes OpenGrep (`npm run scan:opengrep`) using `scripts/opengrep-rules.yml`. Install OpenGrep 2.1.0 and keep `opengrep` on your `PATH`; the scan script refuses any other version, and CI downloads the pinned Linux binary and verifies its SHA-256 before running the gate. CodeQL also runs on `main` and pull requests through `.github/workflows/codeql.yml`. `npm run codeql:local` analyzes the tracked source tree (including the dense client and test modules) and fails on findings without an approved fingerprint in `.security/codeql-approved-false-positives.json`.
 
 ## Commands and commit workflow
 
@@ -56,19 +56,19 @@ Install Node.js 22.23.4 or newer, Git, npm, OpenGrep 2.1.0, the OpenSpec CLI and
 | `npm ci` | Install locked dependencies. |
 | `npm run dev` | Start Astro development server. |
 | `npm run build` / `npm run preview` | Build / preview the static site. |
-| `npm run check` | Content guard, security tests, OpenGrep, Astro check/build and site tests. |
-| `npm run ci:local` | Full local gate: OpenSpec, project checks, secrets, npm audit, CodeQL, Workers build and Wrangler dry run. `npm audit` needs network access. |
-| `npm run codeql:local` | Run local CodeQL security-extended analysis. |
+| `npm run check` | Content guard, security and gate-configuration tests, OpenGrep, Astro check/build and site tests. |
+| `npm run ci:local` | Full local gate: OpenSpec, project checks, secrets, whitespace, npm audit, CodeQL, Workers build and Wrangler dry run. `npm audit` needs network access. |
+| `npm run codeql:local` | Run local CodeQL security-extended analysis over the tracked source tree. |
 | `npm run scan:opengrep` / `npm run scan:secrets` | Run the existing security and secret scans. |
-| `npm run test:security` / `npm run test:site` | Run security suites / site configuration tests. |
-| `npm run test:payments`, `test:identity`, `test:registration`, `test:portal`, `test:admin`, `test:lifecycle`, `test:operational` | Run an individual suite; prefix each with `npm run`. |
+| `npm run test:security` / `npm run test:site` / `npm run test:gates` | Run security suites / site configuration tests / gate configuration tests. |
+| `npm run test:payments`, `test:identity`, `test:registration`, `test:portal`, `test:admin`, `test:lifecycle`, `test:operational`, `test:adapters`, `test:scheduled`, `test:keys`, `test:routes`, `test:guards` | Run an individual suite; prefix each with `npm run`. |
 | `npm run identity:build` / `npm run admin:build` | Build the corresponding sandbox assets. |
-| `npm run portal:preview` | Regenerate the offline prototype. |
+| `npm run portal:preview` | Regenerate the offline prototype (`npm run check` fails if `preview/index.html` is stale). |
 | `npm run appwrite:schema` | Run the Appwrite schema tool; inspect its options and target before provisioning. |
 | `npm run deploy` / `npm run deploy:cloudflare` | Deployment commands; see the deployment section before running. |
 | `node scripts/prune-local-skills.mjs` | Preview removal of selected local skills; append `--apply` to remove them. |
 
-To set up the commit gate once per clone:
+To set up the commit gate once per clone (configures `core.hooksPath` and makes `.githooks/pre-commit` executable):
 
 ```bash
 npm run hooks:install
@@ -150,6 +150,8 @@ Open `preview/index.html` directly in a browser. The file contains the complete 
 npm run portal:preview
 node scripts/test-portal-preview.mjs
 ```
+
+`npm run check` (`tests/gate-config.test.mjs`) fails when the embedded client script, stylesheet or CSP hash no longer matches `src/portal/client.js` and `src/styles.css`.
 
 ### Astro local development (requires npm dependencies)
 

@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import process from 'node:process';
+import { WHITESPACE_PATHS } from './gate-config.mjs';
 
 // One command publishes the same commit to both hosts: Cloudflare first, then
 // GitHub Pages through the workflow triggered by the push.
@@ -117,7 +118,7 @@ printStep('dependency audit', 'PASS');
 
 run('whitespace check', 'git', [
   'show', '--check', '--format=', 'HEAD', '--',
-  'src', 'scripts', 'public', 'astro.config.mjs', 'package.json', '.github',
+  ...WHITESPACE_PATHS,
 ]);
 printStep('whitespace check', 'PASS');
 

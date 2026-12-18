@@ -45,4 +45,6 @@ Use verified conference facts only. Mark unconfirmed information as planned, pen
 
 When adding or changing a pattern, first check whether an existing token or component fits. If a new token or reusable pattern is justified, update `src/styles.css` and the development visual reference, then update this document. Keep these sources aligned; do not document a component that is not implemented.
 
+The tracked offline preview `preview/index.html` embeds `src/portal/client.js` and `src/styles.css` under a hash-pinned CSP. After changing either source, run `npm run portal:preview`; `npm run check` fails when the embedded script, stylesheet or hash is stale.
+
 For visual changes, validate the affected states and viewports, keyboard use, focus, contrast, and responsive behavior when the environment allows. For other changes, run only relevant checks. Report untested items as not tested; do not treat a skipped check as a pass.

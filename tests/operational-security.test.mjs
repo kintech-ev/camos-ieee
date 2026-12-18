@@ -15,7 +15,7 @@ function fixture(){
  const r={$id:'reg1',ownerId:'owner1',eventId:env.EVENT_ID,status:'SUBMITTED',category:'full-regular',studentReview:'NOT_REQUIRED',authorReview:'NOT_REQUIRED',paymentApproved:true,quoteMinor:40000,quoteCurrency:'EUR',policyVersion:'p1',quoteExpiresAt:iso(now+7200000),submittedVersion:2};
  let a={$id:'reg1',registrationId:'reg1',ownerId:'owner1',eventId:env.EVENT_ID,provider:'stripe',amountMinor:40000,currency:'EUR',policyVersion:'p1',quoteExpiresAt:r.quoteExpiresAt,checkoutExpires:now/1000-1,createdAt:iso(now-3600000),paid:false,providerRef:'cs_test_old',paymentRef:null,reviewRequired:true};
  const archive=new Map();let calls=0;
- const store={registration:async()=>r,attempt:async()=>a,retired:async k=>archive.get(k),retireAttempt:async(reg,old,k,count)=>{archive.set(k,{...old,terminalUnpaid:true});r.paymentRecoveryCount=count;a=null;},flagIncident:async()=>{r.paymentIncident=true;r.paymentApproved=false;}};
+ const store={registration:async()=>r,attempt:async()=>a,retired:async k=>archive.get(k),retireAttempt:async(reg,old,k,count,stamp)=>{assert.equal(typeof stamp,'string');archive.set(k,{...old,eventId:reg.eventId,retiredAt:stamp,terminalUnpaid:true});r.paymentRecoveryCount=count;a=null;},flagIncident:async()=>{r.paymentIncident=true;r.paymentApproved=false;}};
  const providers={confirmUnpaid:async()=>{calls++;return 'unpaid';}};
  return {r,store,providers,archive,get a(){return a;},set a(x){a=x;},calls:()=>calls};
 }

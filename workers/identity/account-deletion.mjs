@@ -2,10 +2,10 @@
 // Never deletes staff, external provider accounts, financial history or audit.
 import {demand,id,fixedUrl,outbound,Fault} from '../registration-payment/security.mjs';
 import {privateDb,equal,limit} from '../admin/db.mjs';
-import {hexDigest} from './crypto.mjs';
+import {domainKey} from './crypto.mjs';
 import {privacyPolicy} from './privacy.mjs';
-const iso=n=>new Date(n).toISOString();
-const auditKey=async(r,what)=>(await hexDigest(JSON.stringify(['account-deletion-v1',r,what]))).slice(0,32);
+import {iso} from './util.mjs';
+const auditKey=(r,what)=>domainKey('account-deletion-v1',r,what);
 const boundLink=(x,owner)=>x&&x.ownerId===owner&&['google','microsoft','orcid'].includes(x.provider)&&/^[a-f0-9]{64}$/.test(x.subjectHash)&&x.$id===x.subjectHash.slice(0,32);
 export function accountDeletionStore(env,fetcher=fetch){
  const secret=env.ACCOUNT_DELETION_USER_KEY,rowSecret=env.ACCOUNT_DELETION_ROW_KEY,endpoint=fixedUrl(env.APPWRITE_ENDPOINT);

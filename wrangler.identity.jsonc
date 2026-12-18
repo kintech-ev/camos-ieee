@@ -25,6 +25,7 @@
     }
   ],
   "vars": {
+    "EVENT_ID": "camos-2027",
     "AUTH_ENABLED": "false",
     "APPWRITE_ENV": "sandbox",
     "ENABLE_PAYMENT_JWT": "false",

@@ -1,6 +1,6 @@
 import {demand,id,fixedUrl,outbound,readBounded,Fault,blockingCancellation} from '../registration-payment/security.mjs';
 import {privateDb} from '../admin/db.mjs';
-import {hexDigest} from './crypto.mjs';
+import {domainKey} from './crypto.mjs';
 export const MAX_EVIDENCE=2*1024*1024;
 export const studentCategory=c=>['full-student-author','student-non-author'].includes(c);
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -34,7 +34,7 @@ export function evidenceStore(env,fetcher=fetch,rowKey=env.DOCUMENT_ROW_KEY,file
  };
 }
 export const evidenceVersion=r=>r.documentVersion??1;
-const evidenceKey=(r)=>evidenceVersion(r)===1?Promise.resolve(r.$id):hexDigest(JSON.stringify(['evidence-revision-v2',r.$id,evidenceVersion(r)])).then(x=>x.slice(0,32));
+const evidenceKey=(r)=>evidenceVersion(r)===1?Promise.resolve(r.$id):domainKey('evidence-revision-v2',r.$id,evidenceVersion(r));
 export function validEvidence(d,r,key=r.$id){return d&&d.$id===key&&(d.version??1)===evidenceVersion(r)&&d.registrationId===r.$id&&d.ownerId===r.ownerId&&d.eventId===r.eventId&&id(d.fileId)&&/^[a-f0-9]{64}$/.test(d.sha256)&&Number.isSafeInteger(d.size)&&d.size>0&&d.size<=MAX_EVIDENCE&&['PENDING_UPLOAD','AVAILABLE'].includes(d.status);}
 export async function getEvidence(store,r){const key=await evidenceKey(r),d=await store.get(key);demand(!d||validEvidence(d,r,key),503,'document_storage_mismatch');return d;}
 export async function evidenceStatus(env,r,storeFactory=evidenceStore){if(env.DOCUMENTS_ENABLED!=='true'||!r||!studentCategory(r.category))return {enabled:false,status:null};const d=await getEvidence(storeFactory(env),r);return {enabled:true,status:d?.status??'NOT_UPLOADED',version:evidenceVersion(r)};}
@@ -42,7 +42,7 @@ export async function uploadEvidence(req,env,r,now,storeFactory=evidenceStore){
  demand(env.DOCUMENTS_ENABLED==='true'&&r.status==='SUBMITTED'&&!blockingCancellation(r.cancellationState)&&studentCategory(r.category)&&r.studentReview==='PENDING',409,'document_not_allowed');
  demand(req.method==='POST'&&req.headers.get('content-type')==='application/pdf',415,'pdf_required');
  const bytes=await readBounded(req,MAX_EVIDENCE);validatePdf(bytes);
- const key=await evidenceKey(r),sha256=await digest(bytes),fileId=(await hexDigest(JSON.stringify(['evidence-v1',key,sha256]))).slice(0,32),store=storeFactory(env);
+ const key=await evidenceKey(r),sha256=await digest(bytes),fileId=await domainKey('evidence-v1',key,sha256),store=storeFactory(env);
  const data={registrationId:r.$id,...(evidenceVersion(r)>1?{version:evidenceVersion(r)}:{}),ownerId:r.ownerId,eventId:r.eventId,fileId,sha256,size:bytes.length,status:'PENDING_UPLOAD',createdAt:new Date(now).toISOString()};
  let d=await getEvidence(store,r);
  if(!d){try{await store.reserve(key,data);}catch(e){if(!(e instanceof Fault&&e.status===409))throw e;}d=await getEvidence(store,r);}

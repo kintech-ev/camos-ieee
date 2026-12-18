@@ -1,3 +1,18 @@
 {
-  "findings": []
+  "findings": [
+    {
+      "ruleId": "js/xss-through-dom",
+      "uri": "src/portal/client.js",
+      "fingerprint": "e325d9375babd711:1",
+      "reviewer": "security-engineer",
+      "rationale": "Almost every dynamic token reaching root.innerHTML is escaped through the e() helper (including tables, badges, fields, options, notices, history and route-driven views); only fixed literals, numeric money() and static build-time catalog ids are emitted unescaped. #portal-data is a build-generated inline JSON literal (with < escaped as \\u003c), not attacker-controlled DOM text, and the preview is offline-only: preview/index.html runs under a hash-pinned CSP with connect-src 'none', while src/pages/[...portal].astro returns [] outside DEV and no server authorization depends on this client. The hostile-text test in scripts/test-portal-preview.mjs injects '\"><img src=x onerror=\"alert(1)\">' through profile, draft, search, table and location.hash and confirms it stays escaped with no raw <img src=x. Consequently js/xss-through-dom at this sink is a false positive."
+    },
+    {
+      "ruleId": "js/user-controlled-bypass",
+      "uri": "src/portal/client.js",
+      "fingerprint": "e325d9375babd711:1",
+      "reviewer": "security-engineer",
+      "rationale": "location.hash only selects a view from render()'s fixed ternary and is never emitted unescaped or trusted as a principal. The admin branch is deny-guarded: state.staff starts false from a fixed initial state and can only be set by the trusted staff-enter click action (not by hash or sessionStorage); action() also refuses staff-only operations when !state.staff. The admin view renders only embedded sample seed data and browser-local sessionStorage records, never a server resource, and there is no server-side authorization decision that depends on client state. src/pages/[...portal].astro returns [] outside DEV, so the route is not produced in production builds. A '#admin' hash therefore cannot bypass anything; js/user-controlled-bypass at this guard is a false positive."
+    }
+  ]
 }
