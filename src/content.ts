@@ -25,6 +25,12 @@ const alexandreDosSantosRoque = 'Dr. Alexandre dos Santos Roque';
 const alfinHikmaturokhman = 'Dr. Alfin Hikmaturokhman';
 const charlesSteinmetz = 'Dr. Charles Steinmetz';
 
+export const venue = {
+  name: 'Radisson Blu Resort & Spa, Split',
+  address: 'Put Trstenika 19, 21000 Split, Croatia',
+  officialUrl: 'https://www.radissonhotels.com/en-us/hotels/radisson-blu-resort-split-spa',
+};
+
 export const scientificLeadership = [
   {
     area: 'All Areas',
@@ -129,4 +135,5 @@ export const technicalProgramCommittee = [
   alexandreDosSantosRoque,
   alfinHikmaturokhman,
   charlesSteinmetz,
+  'Dr. Géza Várady',
 ];

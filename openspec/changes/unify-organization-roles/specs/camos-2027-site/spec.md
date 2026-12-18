@@ -31,18 +31,23 @@ Organization SHALL place Honorary Chairs as the final row of the unified roles t
 - **THEN** its final row is Honorary Chairs with both approved names in one cell on separate lines
 
 ### Requirement: Confirmed venue
-Venue & Registration SHALL identify Radisson Blu Resort & Spa, Split at Put Trstenika 19, 21000 Split, Croatia and provide a link to the official hotel website.
+Venue & Registration SHALL identify the confirmed hotel using its approved name, full address and official website link. Home SHALL display the same approved hotel name and full address as visible text alongside the conference dates and format. Academic and scientific references SHALL continue to use the city and country without replacing them globally with hotel details.
 
 #### Scenario: Visitor reviews the confirmed venue
 - **WHEN** a visitor opens Venue & Registration
 - **THEN** the Venue section displays `Radisson Blu Resort & Spa, Split` and `Put Trstenika 19, 21000 Split, Croatia`
 - **AND** it provides the `Official hotel website` link to the hotel's official URL
 
+#### Scenario: Visitor locates the hotel from Home
+- **WHEN** a visitor opens Home
+- **THEN** the hero displays `Radisson Blu Resort & Spa, Split` and `Put Trstenika 19, 21000 Split, Croatia` as readable text alongside the existing dates and conference format
+- **AND** academic and scientific location references continue to identify `Split, Croatia`
+
 ### Requirement: Independent accessible committee roster
-Organization SHALL retain an independent, unnumbered TPC table with a Name column and the approved roster, including Prof. Priscila de Paula Silva once, Dr. Charles Steinmetz once, Dr. Alfin Hikmaturokhman and Dr. Alexandre dos Santos Roque, and excluding Elena and Olaf. Both tables MUST remain readable and keyboard accessible at narrow widths.
+Organization SHALL retain an independent, unnumbered TPC table with a Name column and the approved roster, including Prof. Priscila de Paula Silva once, Dr. Charles Steinmetz once, Dr. Alfin Hikmaturokhman, Dr. Alexandre dos Santos Roque and Dr. Géza Várady, and excluding Elena and Olaf. Both tables MUST remain readable and keyboard accessible at narrow widths.
 
 #### Scenario: Visitor reads Organization on a mobile screen
 - **WHEN** a visitor opens Organization at a 320px or 390px viewport
 - **THEN** the two-column roles table wraps its text within the page without horizontal scrolling
 - **AND** the TPC remains a separate table
-- **AND** the TPC contains twelve members with no duplicate Charles Steinmetz entry
+- **AND** the TPC contains thirteen members, including Dr. Géza Várady once and no duplicate Charles Steinmetz entry

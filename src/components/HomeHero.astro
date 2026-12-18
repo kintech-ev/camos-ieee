@@ -1,5 +1,5 @@
 ---
-import { conference } from '../content';
+import { conference, venue } from '../content';
 import { withBase } from '../paths';
 ---
 <section class="home-hero" aria-labelledby="home-hero-title">
@@ -18,7 +18,7 @@ import { withBase } from '../paths';
     <p class="home-hero-lead">{conference.tagline}</p>
     <div class="hero-meta">
       <span>{conference.dates}</span>
-      <span>{conference.city}, {conference.country}</span>
+      <span class="hero-venue"><strong>{venue.name}</strong><span>{venue.address}</span></span>
       <span>{conference.format}</span>
     </div>
     <div class="hero-actions">
