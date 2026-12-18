@@ -113,6 +113,7 @@ Report changed files, requirement coverage, skills actually used, subagents actu
 The following block is maintained by the Clean Code skill installer. It is part of this guide's engineering policy and is referenced by sections 4 and 6. Keep its markers and contents intact; update it through the authorized installer workflow, not manual edits. This avoids maintaining two independent copies of the skill rules.
 
 <!-- clean-code-skills:begin v4.0.0 -->
+
 ## Clean Code Rules (clean-code-skills)
 
 Non-negotiable for all code work.

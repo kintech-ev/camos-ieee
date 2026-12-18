@@ -1,4 +1,5 @@
 ## Implementation
+
 - [x] Separate sandbox Worker and provider REST adapters.
 - [x] Appwrite JWT ownership contract and immutable attempt storage adapter.
 - [x] Server-approved quote enforcement and strict amount/currency verification.

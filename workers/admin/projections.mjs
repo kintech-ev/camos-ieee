@@ -5,7 +5,10 @@ import {
   validAmount,
   blockingCancellation,
 } from "../registration-payment/security.mjs";
-import { registrationId, registrationPolicy } from "../identity/registration.mjs";
+import {
+  registrationId,
+  registrationPolicy,
+} from "../identity/registration.mjs";
 import { getEvidence, evidenceVersion } from "../identity/evidence.mjs";
 import { attendancePolicy } from "./attendance.mjs";
 import {

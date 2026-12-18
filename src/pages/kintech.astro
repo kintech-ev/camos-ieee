@@ -1,6 +1,7 @@
 ---
-const target = 'https://www.kintech-ev.de/';
+const target = "https://www.kintech-ev.de/";
 ---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -30,7 +31,10 @@ const target = 'https://www.kintech-ev.de/';
         line-height: 1.62;
         text-align: center;
       }
-      p { margin: 0; max-width: 46ch; }
+      p {
+        margin: 0;
+        max-width: 46ch;
+      }
       a {
         display: inline-block;
         /* Comfortable tap target (WCAG 2.5.8); #00629b is 6.52:1 on white. */
@@ -38,8 +42,13 @@ const target = 'https://www.kintech-ev.de/';
         color: #00629b;
         font-weight: 700;
       }
-      a:hover { color: #0b2d4d; }
-      a:focus-visible { outline: 3px solid #00629b; outline-offset: 2px; }
+      a:hover {
+        color: #0b2d4d;
+      }
+      a:focus-visible {
+        outline: 3px solid #00629b;
+        outline-offset: 2px;
+      }
       .visually-hidden {
         position: absolute;
         width: 1px;
@@ -55,7 +64,15 @@ const target = 'https://www.kintech-ev.de/';
   </head>
   <body>
     <p>
-      Redirecting to <a href={target}>KINTECH<span class="visually-hidden"> (opens the external KINTECH website)</span></a>…
+      Redirecting to{" "}
+      <a href={target}>
+        KINTECH
+        <span class="visually-hidden">
+          {" "}
+          (opens the external KINTECH website)
+        </span>
+      </a>
+      …
     </p>
   </body>
 </html>

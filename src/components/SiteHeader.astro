@@ -1,17 +1,33 @@
 ---
-import { conference, navigation } from '../content';
-import { withBase } from '../paths';
-interface Props { active?: string; }
-const { active = '' } = Astro.props;
+import { conference, navigation } from "../content";
+import { withBase } from "../paths";
+interface Props {
+  active?: string;
+}
+const { active = "" } = Astro.props;
 ---
+
 <header class="site-header">
   <div class="utility-bar">
     <div class="container utility-inner">
-      <span>Organized and promoted by <a href={conference.organizerUrl}><strong>{conference.organizer}</strong></a></span>
-      <a class="utility-contact" href={`mailto:${conference.contactEmail}`}>{conference.contactEmail}</a>
-      <div class="utility-meta" role="group" aria-label="Conference quick information">
+      <span>
+        Organized and promoted by{" "}
+        <a href={conference.organizerUrl}>
+          <strong>{conference.organizer}</strong>
+        </a>
+      </span>
+      <a class="utility-contact" href={`mailto:${conference.contactEmail}`}>
+        {conference.contactEmail}
+      </a>
+      <div
+        class="utility-meta"
+        role="group"
+        aria-label="Conference quick information"
+      >
         <span>{conference.dates}</span>
-        <span>{conference.city}, {conference.country}</span>
+        <span>
+          {conference.city}, {conference.country}
+        </span>
         <span>{conference.format}</span>
       </div>
     </div>
@@ -19,9 +35,15 @@ const { active = '' } = Astro.props;
 
   <div class="masthead">
     <div class="container masthead-inner">
-      <a href={withBase('/')} class="brand" aria-label="CAMoS 2027 home">
+      <a href={withBase("/")} class="brand" aria-label="CAMoS 2027 home">
         <span class="brand-mark">
-          <img src={withBase('/assets/camos-logo.png')} alt="" width="560" height="187" decoding="async" />
+          <img
+            src={withBase("/assets/camos-logo.png")}
+            alt=""
+            width="560"
+            height="187"
+            decoding="async"
+          />
         </span>
       </a>
       <div class="masthead-event">
@@ -34,49 +56,61 @@ const { active = '' } = Astro.props;
 
   <nav class="main-nav" aria-label="Primary navigation">
     <div class="container nav-inner">
-      <button class="nav-toggle" aria-expanded="false" aria-controls="primary-menu">
+      <button
+        class="nav-toggle"
+        aria-expanded="false"
+        aria-controls="primary-menu"
+      >
         <span>Menu</span>
-        <span class="nav-toggle-icon" aria-hidden="true">☰</span>
+        <span class="nav-toggle-icon" aria-hidden="true">
+          ☰
+        </span>
       </button>
       <ul id="primary-menu" class="nav-list">
         {navigation.map((item) => (
           <li>
             <a
-              class:list={[active === item.href && 'is-active']}
+              class:list={[active === item.href && "is-active"]}
               href={withBase(item.href)}
-              aria-current={active === item.href ? 'page' : undefined}
-            >{item.label}</a>
+              aria-current={active === item.href ? "page" : undefined}
+            >
+              {item.label}
+            </a>
           </li>
         ))}
-        <li class="nav-submit-mobile"><a href={conference.submissionUrl}>Submit a Paper (EasyChair)</a></li>
+        <li class="nav-submit-mobile">
+          <a href={conference.submissionUrl}>Submit a Paper (EasyChair)</a>
+        </li>
       </ul>
-      <a class="nav-cta" href={conference.submissionUrl}>Submit a Paper (EasyChair)</a>
+      <a class="nav-cta" href={conference.submissionUrl}>
+        Submit a Paper (EasyChair)
+      </a>
     </div>
   </nav>
 </header>
 
 <script is:inline>
-  const toggle = document.querySelector('.nav-toggle');
-  const menu = document.querySelector('#primary-menu');
+  const toggle = document.querySelector(".nav-toggle");
+  const menu = document.querySelector("#primary-menu");
   if (toggle instanceof HTMLButtonElement && menu) {
     const setMenu = (open) => {
-      toggle.setAttribute('aria-expanded', String(open));
-      menu.classList.toggle('is-open', open);
+      toggle.setAttribute("aria-expanded", String(open));
+      menu.classList.toggle("is-open", open);
     };
-    toggle.addEventListener('click', () => {
-      setMenu(toggle.getAttribute('aria-expanded') !== 'true');
+    toggle.addEventListener("click", () => {
+      setMenu(toggle.getAttribute("aria-expanded") !== "true");
     });
     // Same-page anchor links (e.g. /#themes) do not trigger a navigation, so the
     // disclosure would otherwise stay open on top of the section it just revealed.
     // Closing on activation keeps the destination visible and the state truthful.
-    menu.addEventListener('click', (event) => {
-      if (!event.target.closest('a')) return;
+    menu.addEventListener("click", (event) => {
+      if (!event.target.closest("a")) return;
       setMenu(false);
     });
     // Disclosure pattern: Escape closes the menu and returns focus to the control.
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      if (toggle.getAttribute('aria-expanded') !== 'true') return;
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (toggle.getAttribute("aria-expanded") !== "true") return;
       setMenu(false);
       toggle.focus();
     });

@@ -34,7 +34,14 @@ import {
 } from "./attendance.mjs";
 import { parsePaperCsv } from "./papers.mjs";
 import { iso } from "../identity/util.mjs";
-import { authors, cats, exact, permitted, reason, scopes } from "./validate.mjs";
+import {
+  authors,
+  cats,
+  exact,
+  permitted,
+  reason,
+  scopes,
+} from "./validate.mjs";
 import {
   details as projectDetails,
   participantFields,
@@ -142,16 +149,14 @@ export async function adminOperations(req, env, actor, now, store) {
         "audit_storage_mismatch",
       );
     return {
-      items: rows
-        .slice(0, 25)
-        .map((r) => ({
-          action: r.action,
-          actorId: r.actorId,
-          registrationId: r.registrationId,
-          reason: r.reason,
-          result: r.result,
-          occurredAt: r.occurredAt,
-        })),
+      items: rows.slice(0, 25).map((r) => ({
+        action: r.action,
+        actorId: r.actorId,
+        registrationId: r.registrationId,
+        reason: r.reason,
+        result: r.result,
+        occurredAt: r.occurredAt,
+      })),
       next: rows.length > 25 ? rows[24].$id : null,
     };
   }

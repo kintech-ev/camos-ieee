@@ -3,28 +3,35 @@
   "main": "workers/registration-payment/index.mjs",
   "compatibility_date": "2026-12-07",
   "workers_dev": false,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+    },
+  },
   "ratelimits": [
     {
       "name": "EDGE_LIMIT",
       "namespace_id": "10001",
       "simple": {
         "limit": 120,
-        "period": 60
-      }
+        "period": 60,
+      },
     },
     {
       "name": "ACCOUNT_LIMIT",
       "namespace_id": "10002",
       "simple": {
         "limit": 30,
-        "period": 60
-      }
-    }
+        "period": 60,
+      },
+    },
   ],
   "vars": {
     "PAYMENT_ENV": "sandbox",
     "APPWRITE_ENV": "sandbox",
     "ENABLE_SANDBOX_CHECKOUT": "false",
+    "ENABLE_LIVE_CHECKOUT": "false",
     "ENABLE_AUTHOR_CHECKOUT": "false",
     "EVENT_ID": "camos-2027",
     "ENABLE_CANCELLATION": "false",
@@ -32,28 +39,60 @@
     "ENABLE_ATTEMPT_RECOVERY": "false",
     "ENABLE_DISPUTE_TRACKING": "false",
     "ENABLE_REFUND_PROCESSOR": "false",
-    "ENABLE_PAYMENT_RECONCILIATION": "false"
+    "ENABLE_PAYMENT_RECONCILIATION": "false",
   },
   "durable_objects": {
     "bindings": [
       {
         "name": "IDENTITY_STATE",
-        "class_name": "IdentityState"
-      }
-    ]
+        "class_name": "IdentityState",
+      },
+    ],
   },
   "migrations": [
     {
       "tag": "payment-lifecycle-v1",
-      "new_sqlite_classes": [
-        "IdentityState"
-      ]
-    }
+      "new_sqlite_classes": ["IdentityState"],
+    },
   ],
   "triggers": {
-    "crons": [
-      "*/5 * * * *",
-      "1-59/5 * * * *"
-    ]
-  }
+    "crons": ["*/5 * * * *", "1-59/5 * * * *"],
+  },
+  "env": {
+    "production": {
+      "name": "camos-registration-payments-production",
+      "workers_dev": false,
+      "observability": {
+        "enabled": true,
+        "traces": {
+          "enabled": true,
+        },
+      },
+      "vars": {
+        "PAYMENT_ENV": "production",
+        "APPWRITE_ENV": "production",
+        "ENABLE_SANDBOX_CHECKOUT": "false",
+        "ENABLE_LIVE_CHECKOUT": "false",
+        "EVENT_ID": "camos-2027",
+        "ENABLE_AUTHOR_CHECKOUT": "false",
+        "ENABLE_CANCELLATION": "false",
+        "ENABLE_STATUS_NOTICES": "false",
+        "ENABLE_ATTEMPT_RECOVERY": "false",
+        "ENABLE_DISPUTE_TRACKING": "false",
+        "ENABLE_REFUND_PROCESSOR": "false",
+        "ENABLE_PAYMENT_RECONCILIATION": "false",
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "IDENTITY_STATE",
+            "class_name": "IdentityState",
+          },
+        ],
+      },
+      "triggers": {
+        "crons": ["*/5 * * * *", "1-59/5 * * * *"],
+      },
+    },
+  },
 }

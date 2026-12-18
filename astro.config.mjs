@@ -1,13 +1,20 @@
-import { defineConfig } from 'astro/config';
-import { access, rm } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { defineConfig } from "astro/config";
+import { access, rm } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 // Routes that must exist for local review but never ship.
 // `/design-system` stays routable under `npm run dev` because it is the canonical
 // rendered design reference; its built output is removed from the artifact so the
 // published site does not expose it.
-const INTERNAL_ROUTES = ['design-system','registration-preview','auth','register','participant','admin'];
+const INTERNAL_ROUTES = [
+  "design-system",
+  "registration-preview",
+  "auth",
+  "register",
+  "participant",
+  "admin",
+];
 
 const exists = async (target) => {
   try {
@@ -19,9 +26,9 @@ const exists = async (target) => {
 };
 
 const excludeInternalRoutes = () => ({
-  name: 'exclude-internal-routes',
+  name: "exclude-internal-routes",
   hooks: {
-    'astro:build:done': async ({ dir, logger }) => {
+    "astro:build:done": async ({ dir, logger }) => {
       const outDir = fileURLToPath(dir);
       for (const route of INTERNAL_ROUTES) {
         const candidates = [join(outDir, route), join(outDir, `${route}.html`)];
@@ -38,7 +45,9 @@ const excludeInternalRoutes = () => ({
             );
           }
         }
-        logger.info(`Verified internal route absent from build output: /${route}`);
+        logger.info(
+          `Verified internal route absent from build output: /${route}`,
+        );
       }
     },
   },
@@ -51,37 +60,44 @@ const excludeInternalRoutes = () => ({
 // unsafe value fails the build instead of silently emitting broken links.
 // Workers Builds identifies itself with WORKERS_CI=1 and must not inherit a
 // stale base path.
-const workersBuild = process.env.WORKERS_CI === '1';
-const DEFAULT_SITE_URL = 'https://camos.ieee.org';
+const workersBuild = process.env.WORKERS_CI === "1";
+const DEFAULT_SITE_URL = "https://camos.ieee.org";
 
 const normalizeBasePath = (value) => {
-  const raw = (value ?? '').trim();
-  if (raw === '' || raw === '/') return '/';
-  if (!raw.startsWith('/')) {
+  const raw = (value ?? "").trim();
+  if (raw === "" || raw === "/") return "/";
+  if (!raw.startsWith("/")) {
     throw new Error(`PUBLIC_BASE_PATH must start with "/": ${raw}`);
   }
-  if (raw.startsWith('//')) {
+  if (raw.startsWith("//")) {
     throw new Error(`PUBLIC_BASE_PATH must not be protocol-relative: ${raw}`);
   }
   if (/[?#\s\\]/.test(raw)) {
     throw new Error(`PUBLIC_BASE_PATH contains an unsafe character: ${raw}`);
   }
-  const segments = raw.split('/').filter(Boolean);
+  const segments = raw.split("/").filter(Boolean);
   for (const segment of segments) {
-    if (segment === '.' || segment === '..' || !/^[A-Za-z0-9._~-]+$/.test(segment)) {
-      throw new Error(`PUBLIC_BASE_PATH contains an unsafe path segment: ${raw}`);
+    if (
+      segment === "." ||
+      segment === ".." ||
+      !/^[A-Za-z0-9._~-]+$/.test(segment)
+    ) {
+      throw new Error(
+        `PUBLIC_BASE_PATH contains an unsafe path segment: ${raw}`,
+      );
     }
   }
-  return segments.length ? `/${segments.join('/')}` : '/';
+  return segments.length ? `/${segments.join("/")}` : "/";
 };
 
-const base = workersBuild ? '/' : normalizeBasePath(process.env.PUBLIC_BASE_PATH);
+const base = workersBuild
+  ? "/"
+  : normalizeBasePath(process.env.PUBLIC_BASE_PATH);
 const site =
-  process.env.PUBLIC_SITE_URL ||
-  (workersBuild ? undefined : DEFAULT_SITE_URL);
+  process.env.PUBLIC_SITE_URL || (workersBuild ? undefined : DEFAULT_SITE_URL);
 if (workersBuild && !process.env.PUBLIC_SITE_URL) {
   console.warn(
-    '[build] PUBLIC_SITE_URL is not set in Workers Builds, so canonical and Open Graph URLs are omitted. Set it under Settings > Build > Build variables to the public Worker URL.',
+    "[build] PUBLIC_SITE_URL is not set in Workers Builds, so canonical and Open Graph URLs are omitted. Set it under Settings > Build > Build variables to the public Worker URL.",
   );
 }
 
@@ -90,16 +106,17 @@ if (workersBuild && !process.env.PUBLIC_SITE_URL) {
 // prefix or a trailing slash. Rewrite both in the dev server only; the build
 // output is untouched.
 const devUrlAliases = () => ({
-  name: 'dev-url-aliases',
-  apply: 'serve',
+  name: "dev-url-aliases",
+  apply: "serve",
   configureServer(server) {
     server.middlewares.use((req, _res, next) => {
       if (req.url) {
-        const [pathname, query] = req.url.split('?');
+        const [pathname, query] = req.url.split("?");
         let target = pathname;
-        if (target === '/camos-ieee') target = '/';
-        else if (target.startsWith('/camos-ieee/')) target = target.slice('/camos-ieee'.length);
-        if (target.length > 1) target = target.replace(/\/+$/, '') || '/';
+        if (target === "/camos-ieee") target = "/";
+        else if (target.startsWith("/camos-ieee/"))
+          target = target.slice("/camos-ieee".length);
+        if (target.length > 1) target = target.replace(/\/+$/, "") || "/";
         req.url = query ? `${target}?${query}` : target;
       }
       next();
@@ -108,17 +125,17 @@ const devUrlAliases = () => ({
 });
 
 export default defineConfig({
-  output: 'static',
+  output: "static",
   site,
   // Internal links go through `src/paths.ts`, which reads
   // `import.meta.env.BASE_URL`. The custom-domain Pages build and the Cloudflare
   // Worker build both serve the root; PUBLIC_BASE_PATH is validated above for
   // any deliberate project-site path.
   base,
-  trailingSlash: 'ignore',
+  trailingSlash: "ignore",
   build: {
-    format: 'directory'
+    format: "directory",
   },
   integrations: [excludeInternalRoutes()],
-  vite: { plugins: [devUrlAliases()] }
+  vite: { plugins: [devUrlAliases()] },
 });

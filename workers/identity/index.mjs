@@ -28,6 +28,8 @@ const FLOW_MS = 600000,
   OTP_MS = 300000,
   SESSION_MS = 12 * 3600000;
 const providers = ["orcid", "google", "microsoft"];
+const validAppwriteEnvironment = (env) =>
+  env.APPWRITE_ENV === "sandbox" || env.APPWRITE_ENV === "production";
 const clean = (v, max) => {
   demand(
     typeof v === "string" &&
@@ -171,7 +173,7 @@ export function createAuthHandler({
       }
       demand(
         env.AUTH_ENABLED === "true" &&
-          env.APPWRITE_ENV === "sandbox" &&
+          validAppwriteEnvironment(env) &&
           typeof env.AUTH_RATE_SECRET === "string" &&
           env.AUTH_RATE_SECRET.length >= 32,
         503,
@@ -541,7 +543,7 @@ export async function scheduledIdentity(env, now = Date.now(), task) {
   demand(Object.hasOwn(enabled, task ?? ""), 503, "unknown_schedule_task");
   if (!enabled[task]) return {};
   demand(
-    env.APPWRITE_ENV === "sandbox" && id(env.EVENT_ID),
+    validAppwriteEnvironment(env) && id(env.EVENT_ID),
     503,
     "sandbox_only",
   );

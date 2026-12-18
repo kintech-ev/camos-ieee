@@ -7,6 +7,7 @@ applyTo: "**/*"
 Apply these rules to every file type unless a more specific instruction file overrides them.
 
 <!-- clean-code-skills:begin v4.0.0 -->
+
 ## Clean Code Rules (clean-code-skills)
 
 Non-negotiable for all code work.

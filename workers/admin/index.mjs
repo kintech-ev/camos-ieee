@@ -29,6 +29,21 @@ function json(body, status = 200, cookies = []) {
   for (const c of cookies) h.append("Set-Cookie", c);
   return new Response(JSON.stringify(body), { status, headers: h });
 }
+export function validateStaffEnvironment(env) {
+  if (!["sandbox", "production"].includes(env.APPWRITE_ENV)) return false;
+  return (
+    env.ADMIN_ENABLED === "true" &&
+    typeof env.ADMIN_RATE_SECRET === "string" &&
+    env.ADMIN_RATE_SECRET.length >= 32 &&
+    typeof env.STAFF_APPWRITE_ENDPOINT === "string" &&
+    env.STAFF_APPWRITE_ENDPOINT.length > 0 &&
+    typeof env.STAFF_AUTH_KEY === "string" &&
+    env.STAFF_AUTH_KEY.length > 0 &&
+    id(env.STAFF_APPWRITE_PROJECT_ID) &&
+    id(env.APPWRITE_PROJECT_ID) &&
+    env.STAFF_APPWRITE_PROJECT_ID !== env.APPWRITE_PROJECT_ID
+  );
+}
 export function createAdminHandler({
   staffFactory = staffStore,
   stateFactory = durableState,
@@ -64,17 +79,7 @@ export function createAdminHandler({
         );
         return new Response(a.body, { status: a.status, headers: h });
       }
-      demand(
-        env.ADMIN_ENABLED === "true" &&
-          env.APPWRITE_ENV === "sandbox" &&
-          typeof env.ADMIN_RATE_SECRET === "string" &&
-          env.ADMIN_RATE_SECRET.length >= 32 &&
-          id(env.STAFF_APPWRITE_PROJECT_ID) &&
-          id(env.APPWRITE_PROJECT_ID) &&
-          env.STAFF_APPWRITE_PROJECT_ID !== env.APPWRITE_PROJECT_ID,
-        503,
-        "staff_disabled",
-      );
+      demand(validateStaffEnvironment(env), 503, "staff_disabled");
       if (req.headers.has("sec-fetch-site"))
         demand(
           ["same-origin", "none"].includes(req.headers.get("sec-fetch-site")),

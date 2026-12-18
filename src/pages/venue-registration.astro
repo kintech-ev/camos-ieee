@@ -1,7 +1,7 @@
 ---
-import BaseLayout from '../components/BaseLayout.astro';
-import PageHero from '../components/PageHero.astro';
-import SidebarPanel from '../components/SidebarPanel.astro';
+import BaseLayout from "../components/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import SidebarPanel from "../components/SidebarPanel.astro";
 import {
   conference,
   earlyBirdNotice,
@@ -13,18 +13,26 @@ import {
   registrationHighlights,
   registrationPeriods,
   statusFacts,
-} from '../content';
-import { withBase } from '../paths';
+} from "../content";
+import { withBase } from "../paths";
 let participantOrigin: string | undefined;
-if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
+if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === "true") {
   const value = import.meta.env.PUBLIC_PARTICIPANT_AUTH_ORIGIN;
   const origin = new URL(value);
-  if (origin.protocol !== 'https:' || origin.origin !== value || origin.username || origin.password) {
-    throw new Error('Participant identity requires an exact approved HTTPS origin');
+  if (
+    origin.protocol !== "https:" ||
+    origin.origin !== value ||
+    origin.username ||
+    origin.password
+  ) {
+    throw new Error(
+      "Participant identity requires an exact approved HTTPS origin",
+    );
   }
   participantOrigin = origin.origin;
 }
 ---
+
 <BaseLayout title="Venue & Registration" active="/venue-registration">
   <PageHero
     eyebrow={`Attend ${conference.shortName}`}
@@ -32,7 +40,12 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
     description={`Venue planning, ${conference.formatShort.toLowerCase()} participation, registration fees and schedule status for ${conference.dates}.`}
     image="/assets/split-hero.webp"
   />
-  <nav class="breadcrumbs" aria-label="Breadcrumb"><div class="container"><a href={withBase('/')}>Home</a> / <span aria-current="page">Venue & Registration</span></div></nav>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <div class="container">
+      <a href={withBase("/")}>Home</a> /{" "}
+      <span aria-current="page">Venue & Registration</span>
+    </div>
+  </nav>
 
   <section class="section">
     <div class="container content-with-sidebar">
@@ -40,16 +53,38 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
         <div class="notice warning">
           <strong>{registration.statusLabel}</strong>
           <p>{registration.paymentNote}</p>
-          {import.meta.env.DEV && <p><a class="button button-primary" href={withBase('/registration-preview')}>Open local registration prototype</a></p>}
-          {participantOrigin && <p><a class="button button-primary" href={participantOrigin}>Participant sign-in</a></p>}
-          <p style="margin-top:.75rem"><a class="button button-primary" href={conference.submissionUrl}>Paper submissions: EasyChair CFP</a></p>
+          {import.meta.env.DEV && (
+            <p>
+              <a
+                class="button button-primary"
+                href={withBase("/registration-preview")}
+              >
+                Open local registration prototype
+              </a>
+            </p>
+          )}
+          {participantOrigin && (
+            <p>
+              <a class="button button-primary" href={participantOrigin}>
+                Participant sign-in
+              </a>
+            </p>
+          )}
+          <p style="margin-top:.75rem">
+            <a class="button button-primary" href={conference.submissionUrl}>
+              Paper submissions: EasyChair CFP
+            </a>
+          </p>
         </div>
 
         <div class="content-block">
           <p class="eyebrow">Registration</p>
           <h2>Registration fees</h2>
           <p>
-            Five registration categories and four fee periods are listed for {conference.shortName}. {registration.amountNote} The proposed fee amounts and period dates are subject to organizing committee approval; no payment is enabled.
+            Five registration categories and four fee periods are listed for{" "}
+            {conference.shortName}. {registration.amountNote} The proposed fee
+            amounts and period dates are subject to organizing committee
+            approval; no payment is enabled.
           </p>
           <div class="fee-grid">
             {registrationCategories.map((category) => (
@@ -71,20 +106,31 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
 
         <div class="content-block">
           <h3 id="fee-comparison-heading">Fee comparison by period</h3>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="fee-comparison-heading">
+          <div
+            class="table-scroll"
+            tabindex="0"
+            role="region"
+            aria-labelledby="fee-comparison-heading"
+          >
             <table class="fee-table">
-              <caption class="visually-hidden">Registration fees by category and period, in EUR</caption>
+              <caption class="visually-hidden">
+                Registration fees by category and period, in EUR
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Category</th>
-                  {registrationPeriods.map((period) => <th scope="col">{period.label}</th>)}
+                  {registrationPeriods.map((period) => (
+                    <th scope="col">{period.label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {registrationCategories.map((category) => (
                   <tr>
                     <th scope="row">{category.label}</th>
-                    {registrationPeriods.map((period) => <td>{formatFee(category.fees[period.id])}</td>)}
+                    {registrationPeriods.map((period) => (
+                      <td>{formatFee(category.fees[period.id])}</td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
@@ -104,7 +150,11 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
               {registrationPeriods.map((period) => (
                 <div>
                   <dt>{period.label}</dt>
-                  <dd>{period.until ? `until ${formatDeadline(period.until)}` : conference.dates}</dd>
+                  <dd>
+                    {period.until
+                      ? `until ${formatDeadline(period.until)}`
+                      : conference.dates}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -113,15 +163,30 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
 
         <div class="notice success">
           <strong>{earlyBirdNotice.title}</strong>
-          <p>{earlyBirdNotice.beforeEmail} <a href={`mailto:${conference.contactEmail}`}>{conference.contactEmail}</a> {earlyBirdNotice.afterEmail}</p>
+          <p>
+            {earlyBirdNotice.beforeEmail}{" "}
+            <a href={`mailto:${conference.contactEmail}`}>
+              {conference.contactEmail}
+            </a>{" "}
+            {earlyBirdNotice.afterEmail}
+          </p>
         </div>
 
         <div class="content-block">
           <p class="eyebrow">Pricing principles</p>
           <h2>What the fee schedule includes</h2>
           <ul>
-            <li>Maximum registration fee: <strong>{formatFee(registrationHighlights.maxFee)}</strong>.</li>
-            <li>{registration.onlineNote} Super early bird online participation is <strong>{formatFee(registrationHighlights.onlineSuperEarly)}</strong>.</li>
+            <li>
+              Maximum registration fee:{" "}
+              <strong>{formatFee(registrationHighlights.maxFee)}</strong>.
+            </li>
+            <li>
+              {registration.onlineNote} Super early bird online participation is{" "}
+              <strong>
+                {formatFee(registrationHighlights.onlineSuperEarly)}
+              </strong>
+              .
+            </li>
             <li>{registration.publicationNote}</li>
           </ul>
           <h3>First-author fee reduction</h3>
@@ -136,7 +201,19 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
               <summary>{item.title}</summary>
               <p>
                 {item.body}
-                {item.link && <> <a href={item.link.href} target="_blank" rel="noopener noreferrer">{item.link.label}</a>.</>}
+                {item.link && (
+                  <>
+                    {" "}
+                    <a
+                      href={item.link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {item.link.label}
+                    </a>
+                    .
+                  </>
+                )}
               </p>
             </details>
           ))}
@@ -144,20 +221,38 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
 
         <div class="content-block">
           <p class="eyebrow">Host city</p>
-          <h2>{conference.shortName} in {conference.city}</h2>
+          <h2>
+            {conference.shortName} in {conference.city}
+          </h2>
           <p>
-            The first edition of CAMoS is planned for {conference.dates} in {conference.city}, {conference.country}. The conference is planned in {conference.formatShort.toLowerCase()} format, enabling both on-site and online presentations.
+            The first edition of CAMoS is planned for {conference.dates} in{" "}
+            {conference.city}, {conference.country}. The conference is planned
+            in {conference.formatShort.toLowerCase()} format, enabling both
+            on-site and online presentations.
           </p>
           <p>
-            Prof. Dr. Ivan Aleksi; Prof. Dr. Tomislav Matic; and Prof. Dr. Vinko Lešić serve as Local Organizing Chairs and will support the verification of suitable facilities, availability and costs in {conference.country}, together with local organizational preparation.
+            Prof. Dr. Ivan Aleksi; Prof. Dr. Tomislav Matic; and Prof. Dr. Vinko
+            Lešić serve as Local Organizing Chairs and will support the
+            verification of suitable facilities, availability and costs in{" "}
+            {conference.country}, together with local organizational
+            preparation.
           </p>
         </div>
 
         <div class="content-block">
           <p class="eyebrow">Venue</p>
           <h2>Radisson Blu Resort &amp; Spa, {conference.city}</h2>
-          <address>Put Trstenika 19, 21000 {conference.city}, {conference.country}</address>
-          <p><a href="https://www.radissonhotels.com/en-us/hotels/radisson-blu-resort-split-spa" rel="noopener noreferrer">Official hotel website</a></p>
+          <address>
+            Put Trstenika 19, 21000 {conference.city}, {conference.country}
+          </address>
+          <p>
+            <a
+              href="https://www.radissonhotels.com/en-us/hotels/radisson-blu-resort-split-spa"
+              rel="noopener noreferrer"
+            >
+              Official hotel website
+            </a>
+          </p>
         </div>
 
         <div class="content-block">
@@ -170,7 +265,11 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
           <p class="eyebrow">{conference.formatShort} participation</p>
           <h2>On-site and online presentations</h2>
           <p>
-            {conference.formatShort} participation is planned so accepted presenters can participate either in {conference.city} or online. Exact technical requirements, presentation formats, time-zone handling and remote-session procedures will be published with the final conference program and author instructions.
+            {conference.formatShort} participation is planned so accepted
+            presenters can participate either in {conference.city} or online.
+            Exact technical requirements, presentation formats, time-zone
+            handling and remote-session procedures will be published with the
+            final conference program and author instructions.
           </p>
         </div>
       </div>
@@ -180,19 +279,38 @@ if (import.meta.env.PUBLIC_PARTICIPANT_AUTH_ENABLED === 'true') {
           <table class="info-table">
             <caption class="visually-hidden">Conference at a glance</caption>
             <tbody>
-              <tr><th scope="row">Date</th><td>{conference.dates}</td></tr>
-              <tr><th scope="row">City</th><td>{conference.city}</td></tr>
-              <tr><th scope="row">Country</th><td>{conference.country}</td></tr>
-              <tr><th scope="row">Format</th><td>{conference.format}</td></tr>
-              <tr><th scope="row">Venue</th><td>Radisson Blu Resort &amp; Spa, {conference.city}</td></tr>
+              <tr>
+                <th scope="row">Date</th>
+                <td>{conference.dates}</td>
+              </tr>
+              <tr>
+                <th scope="row">City</th>
+                <td>{conference.city}</td>
+              </tr>
+              <tr>
+                <th scope="row">Country</th>
+                <td>{conference.country}</td>
+              </tr>
+              <tr>
+                <th scope="row">Format</th>
+                <td>{conference.format}</td>
+              </tr>
+              <tr>
+                <th scope="row">Venue</th>
+                <td>Radisson Blu Resort &amp; Spa, {conference.city}</td>
+              </tr>
             </tbody>
           </table>
         </SidebarPanel>
         <SidebarPanel title="Registration Status" tone="blue">
           <ul>
             <li>{registration.statusLabel}</li>
-            <li>{registration.feeStatusLabel}, in {registration.currency}</li>
-            <li>Period dates — {registration.scheduleStatusLabel.toLowerCase()}</li>
+            <li>
+              {registration.feeStatusLabel}, in {registration.currency}
+            </li>
+            <li>
+              Period dates — {registration.scheduleStatusLabel.toLowerCase()}
+            </li>
             <li>Payment — {registration.paymentLabel.toLowerCase()}</li>
           </ul>
         </SidebarPanel>

@@ -8,7 +8,7 @@
 
 **Input**: User description: "Add production delivery infrastructure for the existing CAMoS 2027 conference website without redesigning or rebuilding the existing website. The solution must provide GitHub Pages hosting for the existing static Astro website, GitHub as the source repository, main as the production branch, automatic production deployment after changes reach main, CI validation before code can be promoted to production, npm run check as the mandatory application quality gate, security checks suitable for a static Astro conference website, no secrets committed to the repository, a GitHub-provided project-site URL until an official conference domain is approved, future support for the matching www hostname without rebuilding or migrating the website, documented rollback and deployment procedures, clear separation between validation and publication, and preservation of all existing CAMoS specifications, content, design system, branding, and conference facts. Do not recreate the existing website specification, redesign the website, purchase or register a domain, invent IEEE approvals or conference information, or omit explicit manual checkpoints for repository authorization, GitHub Pages enablement, and required account-level setup."
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Validate a proposed change (Priority: P1)
 
@@ -77,7 +77,7 @@ As a release owner, I want the future approved conference domain and www hostnam
 - The future domain is absent, invalid, or not yet verified; the GitHub Pages project-site URL must remain the supported fallback.
 - A workflow is triggered by an unrelated file-only change or documentation-only change; the repository must apply the defined validation and publication policy consistently rather than silently bypassing required checks.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -102,7 +102,7 @@ As a release owner, I want the future approved conference domain and www hostnam
 - **FR-019**: The publication workflow MUST make the production release traceable to the source commit and approved promotion event.
 - **FR-020**: The workflow MUST document a rollback procedure that can return production to the last known-good state without changing conference content or requiring a new application build, and MUST document how to retry a failed publication safely.
 
-### Key Entities *(include if feature involves data)*
+### Key Entities _(include if feature involves data)_
 
 - **Production environment**: The single published context with its own branch trigger, URL, permissions, and deployment history.
 - **Validation result**: The recorded outcome of content, build, security, and policy checks required before promotion.
@@ -112,7 +112,7 @@ As a release owner, I want the future approved conference domain and www hostnam
 - **Base path**: The repository-derived sub-path under which the published site is served, from which all internal links, artwork, and canonical URLs are resolved.
 - **Release record**: The source commit, pull request or merge event, checks, deployment target, URL, and outcome associated with a published release.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

@@ -6,14 +6,15 @@ import {
   returnUrl,
   outbound,
   assertUpstream,
+  paymentEnvironment,
 } from "./security.mjs";
 const stripeBase = "https://api.stripe.com/v1";
-const paypalBase = "https://api-m.sandbox.paypal.com";
-const stripeId = (v) => providerId(v) && v.startsWith("cs_test_");
+const stripeId = (v, contract) =>
+  providerId(v) && v.startsWith(contract.stripeSessionPrefix);
 const piId = (v) => providerId(v) && v.startsWith("pi_");
 export async function paymentIdempotencyKey(env, attempt, operation) {
   const scope = [
-    "camos-sandbox-v4",
+    env.PAYMENT_ENV === "sandbox" ? "camos-sandbox-v4" : "camos-production-v1",
     env.APPWRITE_PROJECT_ID,
     env.EVENT_ID,
     attempt.provider,
@@ -37,6 +38,8 @@ const nonceMatches = (metadata, a) =>
 const validPayPalId = (v) =>
   typeof v === "string" && /^[A-Z0-9]{8,40}$/.test(v);
 export function makeProviders(env, fetcher = fetch) {
+  const contract = paymentEnvironment(env);
+  const paypalBase = contract.paypalApiBase;
   const stripe = async (path, method = "GET", params, key) =>
     assertUpstream(
       await outbound(fetcher, stripeBase + path, {
@@ -86,8 +89,8 @@ export function makeProviders(env, fetcher = fetch) {
     );
   const stripeContract = (s, a) => {
     demand(
-      stripeId(s.id) &&
-        s.livemode === false &&
+      stripeId(s.id, contract) &&
+        s.livemode === contract.stripeLivemode &&
         s.mode === "payment" &&
         s.client_reference_id === a.$id &&
         s.metadata?.registration_id === a.$id &&
@@ -150,7 +153,10 @@ export function makeProviders(env, fetcher = fetch) {
         );
         stripeContract(s, a);
         demand(s.status === "open", 409, "checkout_not_open");
-        return { providerRef: s.id, checkoutUrl: checkoutUrl(s.url, "stripe") };
+        return {
+          providerRef: s.id,
+          checkoutUrl: checkoutUrl(s.url, "stripe", contract.mode),
+        };
       }
       const o = await paypal(
         "/v2/checkout/orders",
@@ -186,11 +192,14 @@ export function makeProviders(env, fetcher = fetch) {
           ?.href ||
         full.links?.find((x) => ["approve", "payer-action"].includes(x.rel))
           ?.href;
-      return { providerRef: o.id, checkoutUrl: checkoutUrl(link, "paypal") };
+      return {
+        providerRef: o.id,
+        checkoutUrl: checkoutUrl(link, "paypal", contract.mode),
+      };
     },
     async expire(a) {
       demand(
-        a.provider === "stripe" && stripeId(a.providerRef),
+        a.provider === "stripe" && stripeId(a.providerRef, contract),
         409,
         "invalid_provider_reference",
       );
@@ -209,7 +218,11 @@ export function makeProviders(env, fetcher = fetch) {
     },
     async verify(a) {
       if (a.provider === "stripe") {
-        demand(stripeId(a.providerRef), 409, "invalid_provider_reference");
+        demand(
+          stripeId(a.providerRef, contract),
+          409,
+          "invalid_provider_reference",
+        );
         const s = await stripe("/checkout/sessions/" + a.providerRef);
         stripeContract(s, a);
         if (s.payment_status !== "paid" || s.status !== "complete") return null;
@@ -217,7 +230,7 @@ export function makeProviders(env, fetcher = fetch) {
         const pi = await stripe("/payment_intents/" + s.payment_intent);
         demand(
           pi.id === s.payment_intent &&
-            pi.livemode === false &&
+            pi.livemode === contract.stripeLivemode &&
             pi.status === "succeeded" &&
             pi.currency === "eur" &&
             pi.amount === a.amountMinor &&
@@ -236,7 +249,7 @@ export function makeProviders(env, fetcher = fetch) {
         demand(
           charge.id === pi.latest_charge &&
             charge.payment_intent === pi.id &&
-            charge.livemode === false &&
+            charge.livemode === contract.stripeLivemode &&
             charge.paid === true &&
             charge.captured === true &&
             charge.disputed === false &&
@@ -323,7 +336,7 @@ export function makeProviders(env, fetcher = fetch) {
           const p = await stripe("/payment_intents/" + s.payment_intent);
           if (
             p.id !== s.payment_intent ||
-            p.livemode !== false ||
+            p.livemode !== contract.stripeLivemode ||
             p.status !== "canceled" ||
             p.amount_received !== 0 ||
             p.metadata?.registration_id !== a.$id ||
@@ -462,7 +475,7 @@ export function makeProviders(env, fetcher = fetch) {
         const c = await stripe("/charges/" + r.charge);
         demand(
           c.id === r.charge &&
-            c.livemode === false &&
+            c.livemode === contract.stripeLivemode &&
             c.payment_intent === a.paymentRef &&
             c.currency === "eur" &&
             c.amount === a.amountMinor &&
@@ -511,9 +524,7 @@ export function makeProviders(env, fetcher = fetch) {
           !u.port &&
           !u.search &&
           !u.hash &&
-          ["api.sandbox.paypal.com", "api-m.sandbox.paypal.com"].includes(
-            u.hostname,
-          ) &&
+          contract.paypalApiHosts.includes(u.hostname) &&
           u.pathname === "/v2/payments/captures/" + a.paymentRef,
         409,
         "refund_capture_binding_missing",
@@ -583,9 +594,7 @@ export function makeProviders(env, fetcher = fetch) {
           !cert.username &&
           !cert.password &&
           !cert.port &&
-          ["api.sandbox.paypal.com", "api-m.sandbox.paypal.com"].includes(
-            cert.hostname,
-          ) &&
+          contract.paypalApiHosts.includes(cert.hostname) &&
           cert.pathname.startsWith("/v1/notifications/certs/"),
         400,
         "invalid_webhook_headers",
@@ -610,7 +619,7 @@ export function makeProviders(env, fetcher = fetch) {
       const d = await stripe("/disputes/" + ref);
       demand(
         d.id === ref &&
-          d.livemode === false &&
+          d.livemode === contract.stripeLivemode &&
           d.currency === "eur" &&
           Number.isSafeInteger(d.amount) &&
           d.amount > 0 &&
@@ -622,7 +631,7 @@ export function makeProviders(env, fetcher = fetch) {
       const c = await stripe("/charges/" + d.charge);
       demand(
         c.id === d.charge &&
-          c.livemode === false &&
+          c.livemode === contract.stripeLivemode &&
           piId(c.payment_intent) &&
           (!d.payment_intent || c.payment_intent === d.payment_intent) &&
           c.currency === "eur" &&
@@ -713,14 +722,20 @@ export function makeProviders(env, fetcher = fetch) {
       );
       const c = await stripe("/charges/" + charge);
       demand(
-        c.id === charge && c.livemode === false && piId(c.payment_intent),
+        c.id === charge &&
+          c.livemode === contract.stripeLivemode &&
+          piId(c.payment_intent),
         409,
         "charge_mismatch",
       );
       return c.payment_intent;
     },
     async stripeMatchesIntent(a, ref) {
-      demand(stripeId(a.providerRef) && piId(ref), 503, "binding_not_ready");
+      demand(
+        stripeId(a.providerRef, contract) && piId(ref),
+        503,
+        "binding_not_ready",
+      );
       const session = await stripe("/checkout/sessions/" + a.providerRef);
       stripeContract(session, a);
       demand(
@@ -733,7 +748,7 @@ export function makeProviders(env, fetcher = fetch) {
       demand(piId(ref), 400, "invalid_provider_reference");
       const pi = await stripe("/payment_intents/" + ref);
       demand(
-        pi.id === ref && pi.livemode === false,
+        pi.id === ref && pi.livemode === contract.stripeLivemode,
         409,
         "provider_reference_mismatch",
       );
@@ -768,9 +783,7 @@ export function makeProviders(env, fetcher = fetch) {
               !u.port &&
               !u.search &&
               !u.hash &&
-              ["api.sandbox.paypal.com", "api-m.sandbox.paypal.com"].includes(
-                u.hostname,
-              ) &&
+              contract.paypalApiHosts.includes(u.hostname) &&
               m
             )
               capture = m[1];

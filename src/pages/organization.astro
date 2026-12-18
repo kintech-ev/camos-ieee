@@ -1,46 +1,68 @@
 ---
-import BaseLayout from '../components/BaseLayout.astro';
-import PageHero from '../components/PageHero.astro';
-import SidebarPanel from '../components/SidebarPanel.astro';
-import { scientificLeadership, operationalRoles, technicalProgramCommittee, themes } from '../content';
-import { withBase } from '../paths';
+import BaseLayout from "../components/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import SidebarPanel from "../components/SidebarPanel.astro";
+import {
+  scientificLeadership,
+  operationalRoles,
+  technicalProgramCommittee,
+  themes,
+} from "../content";
+import { withBase } from "../paths";
 
 const orderedLeadership = [
-  ...scientificLeadership.filter(({ role }) => role === 'General Chair'),
-  ...scientificLeadership.filter(({ role }) => role.startsWith('General Co-Chair')),
-  ...scientificLeadership.filter(({ role }) => role === 'Industry Chair of Connectivity'),
-  ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair')),
+  ...scientificLeadership.filter(({ role }) => role === "General Chair"),
+  ...scientificLeadership.filter(({ role }) =>
+    role.startsWith("General Co-Chair"),
+  ),
+  ...scientificLeadership.filter(
+    ({ role }) => role === "Industry Chair of Connectivity",
+  ),
+  ...scientificLeadership.filter(({ role }) => role.startsWith("Cross-Chair")),
 ];
 const organizationRoles = [
   ...orderedLeadership.map((item) => ({
     ...item,
     role:
-      item.role === 'General Chair'
+      item.role === "General Chair"
         ? `${item.role} of ${item.area}`
-        : item.role.startsWith('General Co-Chair')
+        : item.role.startsWith("General Co-Chair")
           ? `${item.role} of ${item.area}`
-          : item.role === 'Cross-Chair in Cybersecurity'
+          : item.role === "Cross-Chair in Cybersecurity"
             ? item.role
             : item.role,
   })),
-  ...operationalRoles.map((item) => ({ ...item, area: '—' })),
-  ...scientificLeadership.filter(({ role }) => role === 'Honorary Chairs'),
+  ...operationalRoles.map((item) => ({ ...item, area: "—" })),
+  ...scientificLeadership.filter(({ role }) => role === "Honorary Chairs"),
 ];
 ---
+
 <BaseLayout title="Organization" active="/organization">
   <PageHero
     eyebrow="CAMoS 2027"
     title="Organization"
     description="Scientific, administrative and operational responsibilities for the first edition of CAMoS."
   />
-  <nav class="breadcrumbs" aria-label="Breadcrumb"><div class="container"><a href={withBase('/')}>Home</a> / <span aria-current="page">Organization</span></div></nav>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <div class="container">
+      <a href={withBase("/")}>Home</a> /{" "}
+      <span aria-current="page">Organization</span>
+    </div>
+  </nav>
 
   <section class="section">
     <div class="container content-with-sidebar">
       <div>
         <section class="organization-section">
-          <h2 id="organization-roles-heading">Scientific, Administrative and Operational Roles</h2>
-          <div class="table-scroll roles-table-scroll" tabindex="0" role="region" aria-labelledby="organization-roles-heading">
+          <h2 id="organization-roles-heading">
+            Scientific, Administrative and Operational Roles
+          </h2>
+          <div
+            class="table-scroll roles-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-labelledby="organization-roles-heading"
+          >
             <table class="organization-table unified-roles-table">
               <thead>
                 <tr>
@@ -52,7 +74,7 @@ const organizationRoles = [
                 {organizationRoles.map((item) => (
                   <tr>
                     <th scope="row">{item.role}</th>
-                    <td>{item.name.replace(/; /g, '\n')}</td>
+                    <td>{item.name.replace(/; /g, "\n")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -62,7 +84,12 @@ const organizationRoles = [
 
         <section class="organization-section">
           <h2 id="tpc-heading">Technical Program Committee (TPC)</h2>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tpc-heading">
+          <div
+            class="table-scroll"
+            tabindex="0"
+            role="region"
+            aria-labelledby="tpc-heading"
+          >
             <table class="organization-table tpc-table">
               <thead>
                 <tr>
@@ -79,16 +106,23 @@ const organizationRoles = [
             </table>
           </div>
         </section>
-
       </div>
 
       <div class="sidebar-stack">
         <SidebarPanel title="Organization Principle" tone="navy">
-          <p>Responsibilities are separated into scientific leadership, publication, local organization, web, finance, registration, publicity and international liaison.</p>
+          <p>
+            Responsibilities are separated into scientific leadership,
+            publication, local organization, web, finance, registration,
+            publicity and international liaison.
+          </p>
         </SidebarPanel>
         <SidebarPanel title="Scientific Areas" tone="blue">
           <ul>
-            {themes.map((theme) => <li><a href={withBase(`/#${theme.slug}`)}>{theme.label}</a></li>)}
+            {themes.map((theme) => (
+              <li>
+                <a href={withBase(`/#${theme.slug}`)}>{theme.label}</a>
+              </li>
+            ))}
           </ul>
         </SidebarPanel>
       </div>

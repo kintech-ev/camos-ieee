@@ -1,4 +1,5 @@
 <!-- clean-code-skills:begin v4.0.0 -->
+
 ## Clean Code Rules (clean-code-skills)
 
 Non-negotiable for all code work.

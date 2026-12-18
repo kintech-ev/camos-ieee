@@ -29,7 +29,16 @@ export function readCookies(req) {
   return c;
 }
 
-export function createStaffSession({ req, c, state, staff, limit, ip, fresh, json }) {
+export function createStaffSession({
+  req,
+  c,
+  state,
+  staff,
+  limit,
+  ip,
+  fresh,
+  json,
+}) {
   const flowKey =
     c[FLOW] && /^[A-Za-z0-9_-]{43}$/.test(c[FLOW])
       ? "staff-flow:" + c[FLOW]
@@ -117,7 +126,9 @@ export function createStaffSession({ req, c, state, staff, limit, ip, fresh, jso
       demand(!(await current()), 409, "sign_out_first");
       const b = await jsonBody(req, 1024);
       demand(
-        exact(b, ["code"]) && typeof b.code === "string" && /^\d{6}$/.test(b.code),
+        exact(b, ["code"]) &&
+          typeof b.code === "string" &&
+          /^\d{6}$/.test(b.code),
         400,
         "invalid_request",
       );

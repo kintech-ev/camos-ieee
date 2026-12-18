@@ -142,13 +142,17 @@ export function fixedUrl(raw) {
   );
   return u;
 }
-export function checkoutUrl(raw, provider) {
+export function checkoutUrl(raw, provider, mode) {
   try {
     const u = new URL(raw);
     const hosts =
       provider === "stripe"
         ? ["checkout.stripe.com"]
-        : ["www.sandbox.paypal.com"];
+        : mode === "production"
+          ? ["www.paypal.com"]
+          : mode === "sandbox"
+            ? ["www.sandbox.paypal.com"]
+            : [];
     demand(
       u.protocol === "https:" &&
         !u.username &&
@@ -230,17 +234,23 @@ export async function stripeSignature(raw, header, secret, now = Date.now()) {
   }
   return false;
 }
-export function sandbox(env) {
+export function paymentMode(env) {
   demand(
-    env.PAYMENT_ENV === "sandbox" && env.APPWRITE_ENV === "sandbox",
+    ["sandbox", "production"].includes(env.PAYMENT_ENV) &&
+      env.PAYMENT_ENV === env.APPWRITE_ENV,
     503,
-    "sandbox_only",
+    "invalid_payment_environment",
   );
+  return env.PAYMENT_ENV;
+}
+export function paymentEnvironment(env) {
+  const mode = paymentMode(env);
+  const production = mode === "production";
   demand(
     typeof env.STRIPE_SECRET_KEY === "string" &&
-      env.STRIPE_SECRET_KEY.startsWith("sk_test_"),
+      env.STRIPE_SECRET_KEY.startsWith(production ? "sk_live_" : "sk_test_"),
     503,
-    "stripe_test_key_required",
+    production ? "stripe_live_key_required" : "stripe_test_key_required",
   );
   demand(
     env.PAYPAL_CLIENT_ID &&
@@ -248,7 +258,7 @@ export function sandbox(env) {
       env.PAYPAL_MERCHANT_ID &&
       env.PAYPAL_WEBHOOK_ID,
     503,
-    "paypal_sandbox_config_required",
+    "paypal_config_required",
   );
   demand(
     env.STRIPE_WEBHOOK_SECRET &&
@@ -257,4 +267,24 @@ export function sandbox(env) {
     503,
     "service_config_required",
   );
+  return {
+    mode,
+    production,
+    stripeLivemode: production,
+    stripeSessionPrefix: production ? "cs_live_" : "cs_test_",
+    paypalApiHosts: production
+      ? ["api-m.paypal.com", "api.paypal.com"]
+      : ["api-m.sandbox.paypal.com", "api.sandbox.paypal.com"],
+    paypalApiBase: production
+      ? "https://api-m.paypal.com"
+      : "https://api-m.sandbox.paypal.com",
+    paypalCheckoutHost: production
+      ? "www.paypal.com"
+      : "www.sandbox.paypal.com",
+  };
+}
+export function paymentMutationsEnabled(env) {
+  return paymentMode(env) === "production"
+    ? env.ENABLE_LIVE_CHECKOUT === "true"
+    : env.ENABLE_SANDBOX_CHECKOUT === "true";
 }

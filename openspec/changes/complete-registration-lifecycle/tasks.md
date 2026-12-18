@@ -1,4 +1,5 @@
 # Tasks
+
 - [x] Versioned policy, participant cancellation and independent refund approval.
 - [x] Sandbox Stripe/PayPal full-refund evidence and durable reconciliation.
 - [x] Immutable student-proof replacement, version-specific review, superseded-only retention.
@@ -10,6 +11,7 @@
 - [ ] Committee-approved policies, retention/deletion scope, production enablement and operational sign-off.
 
 ## Operational recovery increment (v9)
+
 - [x] Policy-derived partial cancellation refund with dual authorization and provider verification.
 - [x] Archive confirmed terminal unpaid checkout; unique attempt nonce, shared per-registration lease, owner-scoped history and bounded retry.
 - [x] Provider-confirmed Stripe/PayPal dispute tracking, financial hold and audited acknowledgement.

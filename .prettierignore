@@ -1,0 +1,12 @@
+node_modules/
+dist/
+admin-dist/
+auth-dist/
+.astro/
+.wrangler/
+.agents/skills/
+package-lock.json
+.agents/
+openspec/
+*.md
+preview/index.html

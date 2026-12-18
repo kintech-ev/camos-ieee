@@ -10,7 +10,7 @@ on:
       - main
       - develop
   schedule:
-    - cron: '30 3 * * 1'
+    - cron: "30 3 * * 1"
   workflow_dispatch:
 
 permissions:

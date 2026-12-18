@@ -6,6 +6,7 @@ import {
   parseJson,
   stripeSignature,
   providerId,
+  paymentEnvironment,
 } from "./security.mjs";
 import { acquireAttemptLease, archiveKey } from "./recovery.mjs";
 import { recordDispute, disputeKey } from "./disputes.mjs";
@@ -38,7 +39,11 @@ export async function handleProviderWebhook({
       "invalid_webhook_signature",
     );
     const event = parseJson(raw);
-    demand(event.livemode === false, 400, "sandbox_event_required");
+    demand(
+      event.livemode === paymentEnvironment(env).stripeLivemode,
+      400,
+      "payment_mode_event_required",
+    );
     const disputeEvent = [
       "charge.dispute.created",
       "charge.dispute.updated",
@@ -65,7 +70,8 @@ export async function handleProviderWebhook({
               await providers.stripeMatchesIntent(a, d.paymentRef);
               currentMatches = true;
             } catch (error) {
-              if (!(error instanceof Fault) || error.status !== 409) throw error;
+              if (!(error instanceof Fault) || error.status !== 409)
+                throw error;
             }
           }
           if (!currentMatches) {

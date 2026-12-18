@@ -1,4 +1,5 @@
 ## Implementation
+
 - [x] Implement identity Worker, Appwrite OTP and custom token REST adapter.
 - [x] Implement ORCID code exchange and Google/Microsoft signed OIDC validation.
 - [x] Implement atomic state, replay prevention, rate limits, cookie/session controls, explicit private identity linking.

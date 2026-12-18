@@ -15,18 +15,23 @@ public/assets/   CAMoS logo variants, favicon and web artwork
 ## Page model
 
 ### Home
+
 Utility bar → CAMoS masthead → primary nav → Split hero → planning update → welcome/content + sidebar → themes → review/publication → scientific leadership → Split teaser → footer.
 
 ### Call for Papers
+
 Page hero → breadcrumb → author content + sidebar → submission categories → topics → rolling review/publication.
 
 ### Organization
+
 Page hero → scientific leadership table → operational roles table → status explanation + sidebar.
 
 ### Venue & Registration
+
 Split hero → venue status → registration tiers → participation support → hybrid participation + sidebar.
 
 ### Design System
+
 Live implementations of the exact tokens/components used above. This route is internal/noindex and not in public navigation.
 
 ## Technical decisions

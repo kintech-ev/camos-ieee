@@ -1,43 +1,426 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CAMoS 2027 | Participant access</title><link rel="stylesheet" href="/auth.css"><script type="module" src="/auth.js"></script></head>
-<body>
-<header><img src="/logo.webp" alt="CAMoS 2027"><span>Participant portal</span></header>
-<main class="layout">
-<aside class="conference">
- <div><p>2–6 August 2027 · Split, Croatia</p><h1>CAMoS 2027</h1><p>International Conference on Connectivity, Automation and Mobile Systems</p></div>
-</aside>
-<section class="workspace" aria-live="polite">
- <div class="environment">Staging environment · Use test identities and sandbox payments only.</div>
- <div id="message" role="status"></div>
- <section id="access" hidden>
- <h2 id="access-title">Sign in to CAMoS</h2><p id="access-copy">Use your academic identity or a one-time email code.</p>
- <div class="tabs"><button type="button" id="login-tab" aria-pressed="true">Sign in</button><button type="button" id="register-tab" aria-pressed="false">Create account</button></div>
- <div class="providers"><button data-provider="orcid">Continue with ORCID</button><button data-provider="google">Continue with Google</button><button data-provider="microsoft">Continue with Microsoft</button></div>
- <div class="separator">or use email</div>
- <form id="email-form"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" maxlength="254" required><button class="primary" type="submit">Send verification code</button></form>
- </section>
- <section id="contact" hidden><h2>Verify your contact email</h2><p id="link-copy"></p><form id="contact-form"><label for="contact-email">Email address</label><input id="contact-email" type="email" maxlength="254" autocomplete="email" required><label class="check"><input id="link-consent" type="checkbox" required> I want to link this verified external identity to my CAMoS account.</label><button class="primary">Send verification code</button></form><button type="button" class="text-button" data-cancel>Cancel</button></section>
- <section id="otp" hidden><h2>Check your email</h2><p>Enter the six-digit code sent to your mailbox. Codes are never displayed on this page.</p><form id="otp-form"><label for="code">Verification code</label><input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required><button class="primary">Verify code</button></form><button type="button" class="text-button" data-cancel>Start again / use another email</button></section>
- <section id="participant" hidden><h2>My participant account</h2><p>Contact email: <strong id="verified-email"></strong></p><p class="verified">Email verified</p><div id="linked"></div><h3>Participant information</h3><form id="profile-form"><label for="name">Full name</label><input id="name" maxlength="128" required autocomplete="name"><label for="institution">Institution / organization</label><input id="institution" maxlength="180" autocomplete="organization"><div id="suggestions"></div><label for="country">Country</label><input id="country" maxlength="100" required autocomplete="country-name"><button class="primary">Save profile</button></form><p class="muted">Your profile is separate from your conference registration.</p><div class="actions"><button class="primary" id="open-registration">My conference registration</button><button class="secondary" id="logout">Sign out</button></div></section>
-<section id="registration" hidden>
- <div class="section-heading"><p class="eyebrow">Conference registration</p><h2 id="reg-heading">My registration</h2><p id="reg-status" role="status"></p></div>
- <div id="reg-editor" hidden>
-  <ol class="steps" id="reg-steps" aria-label="Registration progress"><li>Category</li><li>Participant</li><li>Billing</li><li>Review</li></ol>
-  <form id="registration-form">
-   <fieldset id="reg-category-step"><legend>Choose your category</legend><div id="reg-categories" class="category-list"></div><p class="muted">Author and student requirements are reviewed separately. Missing approval prevents payment.</p>
-    <div id="reg-paper-box" hidden><label for="reg-paperId">EasyChair paper reference (if available)</label><input id="reg-paperId" maxlength="64" pattern="[A-Za-z0-9._-]*"><p class="muted">This reference does not submit or register a paper in EasyChair.</p></div>
-   </fieldset>
-   <fieldset id="reg-participant-step" hidden><legend>Participant details</legend><label>Verified contact email</label><p id="reg-contact-email"></p><label for="reg-name">Full name</label><input id="reg-name" maxlength="128" autocomplete="name"><label for="reg-institution">Institution / organization</label><input id="reg-institution" maxlength="180" autocomplete="organization"><label for="reg-country">Country</label><input id="reg-country" maxlength="100" autocomplete="country-name"></fieldset>
-   <fieldset id="reg-billing-step" hidden><legend>Who is paying?</legend><label for="reg-payerType">Payer</label><select id="reg-payerType"><option value="">Select payer</option><option value="self">I am paying</option><option value="institution">Institution / company</option><option value="individual">Another individual</option></select><div id="reg-payer-fields" hidden><label for="reg-payerName">Payer name / organization</label><input id="reg-payerName" maxlength="180"><label for="reg-payerEmail">Billing email</label><input id="reg-payerEmail" type="email" maxlength="254"><label for="reg-payerCountry">Billing country</label><input id="reg-payerCountry" maxlength="100"></div><p class="muted">No card or tax information is collected by this form.</p></fieldset>
-   <fieldset id="reg-review-step" hidden><legend>Review your registration</legend><dl id="reg-summary"></dl><p id="reg-policy-copy"></p><label id="reg-policy-box" class="check" hidden><input id="reg-accept" type="checkbox"> I accept the applicable registration policies. <a id="reg-policy-link" target="_blank" rel="noopener noreferrer">Read policies</a></label></fieldset>
-  </form>
-  <div class="actions"><button type="button" id="reg-back" class="secondary">Back</button><button type="button" id="reg-next" class="primary">Continue</button><button type="button" id="reg-submit" class="primary" hidden>Submit registration</button></div>
-  <div class="reg-bottom"><button type="button" id="reg-save">Save and exit</button><button type="button" id="reg-reload" class="text-button">Reload saved version</button></div>
-  <p class="muted">Save and exit saves the draft to your account and signs you out. You can resume it after signing in again.</p>
- </div>
- <div id="reg-submitted" hidden><h3>Registration submitted</h3><p>Your own registration is recorded. Submission is not confirmation of attendance or payment.</p><dl id="reg-final-summary"></dl><section id="reg-document" class="payment-panel" hidden><h3>Student evidence</h3><p id="reg-document-status" role="status"></p><div id="reg-document-form" hidden><label for="reg-document-file">Current student enrollment evidence (PDF, maximum 2 MiB)</label><input type="file" id="reg-document-file" accept="application/pdf,.pdf"><p class="muted">Only the authorized review team can access the document. Check the file before sending; a replacement round must be authorized by the review team.</p><button id="reg-document-upload" type="button" class="primary">Upload evidence</button></div></section><section id="reg-cancellation" class="payment-panel" hidden><h3>Cancellation request</h3><p id="reg-cancellation-status"></p><div id="reg-cancellation-form" hidden><label for="reg-cancellation-reason">Reason for cancellation</label><textarea id="reg-cancellation-reason" maxlength="500" rows="3"></textarea><p class="muted">Requesting cancellation blocks new checkout. Refunds require separate approval and provider confirmation. A request cannot be withdrawn automatically.</p><button type="button" id="reg-cancellation-request" class="secondary">Request cancellation</button></div></section><section id="reg-privacy" class="payment-panel" hidden><h3>Privacy request</h3><p id="reg-privacy-status"></p><div id="reg-privacy-form" hidden><label class="check"><input id="reg-privacy-confirm" type="checkbox"> Request review of registration personal data redaction.</label><label id="reg-delete-account-label" class="check" hidden><input id="reg-delete-account" type="checkbox"> Also request permanent deletion of my CAMoS participant account (after review).</label><button type="button" id="reg-privacy-request" class="secondary">Submit privacy request</button><p class="muted">Account, external provider and legally retained records are handled separately. This request does not cancel your registration.</p></div></section><section id="reg-price" class="payment-panel" hidden><h3>Price reservation</h3><p id="reg-price-status"></p><div id="reg-reprice-form" hidden><label class="check"><input id="reg-reprice-accept" type="checkbox"> I accept the current fee and policy.</label><button type="button" id="reg-reprice" class="secondary">Accept current price</button></div></section><section id="reg-certificate" class="payment-panel" hidden><div id="certificate-print" class="certificate-sheet"><h2>Certificate of attendance</h2><p>International Conference on Connectivity, Automation and Mobile Systems · CAMoS 2027</p><p>This certifies the attendance of</p><h3 id="certificate-name"></h3><p id="certificate-issuer"></p><p id="certificate-issued"></p><p>Verification code: <strong id="certificate-code"></strong></p></div><button id="reg-print-certificate" type="button" class="secondary">Print / save as PDF</button></section><p id="reg-receipt-status" class="muted"></p><button type="button" id="reg-receipt" class="secondary" hidden>Send submission acknowledgement</button><div class="payment-panel"><h3>Payment</h3><p id="reg-payment-status"></p><div class="actions" id="reg-checkout" hidden><button id="reg-stripe" class="primary">Pay with Stripe</button><button id="reg-paypal" class="secondary">Pay with PayPal</button></div><div class="actions"><button id="reg-payment-history" type="button" class="secondary" hidden>Previous attempts</button><button id="reg-refresh-payment" type="button" class="secondary" hidden>Refresh payment status</button><button id="reg-recover-payment" type="button" class="secondary" hidden>Check expired checkout and start again</button><button id="reg-capture" type="button" class="primary" hidden>Complete PayPal payment</button></div><ul id="reg-payment-history-list" hidden></ul><p class="muted">Payments use hosted checkout. A return from a provider does not establish payment or registration confirmation.</p></div></div>
- <button id="reg-account" class="text-button" type="button">Back to my account</button>
-</section>
-</section></main>
-<footer>CAMoS 2027 · Participant access <a href="/verify.html">Verify a certificate</a></footer>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>CAMoS 2027 | Participant access</title>
+    <link rel="stylesheet" href="/auth.css" />
+    <script type="module" src="/auth.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="/logo.webp" alt="CAMoS 2027" /><span>Participant portal</span>
+    </header>
+    <main class="layout">
+      <aside class="conference">
+        <div>
+          <p>2–6 August 2027 · Split, Croatia</p>
+          <h1>CAMoS 2027</h1>
+          <p>
+            International Conference on Connectivity, Automation and Mobile
+            Systems
+          </p>
+        </div>
+      </aside>
+      <section class="workspace" aria-live="polite">
+        <div class="environment">
+          Staging environment · Use test identities and sandbox payments only.
+        </div>
+        <div id="message" role="status"></div>
+        <section id="access" hidden>
+          <h2 id="access-title">Sign in to CAMoS</h2>
+          <p id="access-copy">
+            Use your academic identity or a one-time email code.
+          </p>
+          <div class="tabs">
+            <button type="button" id="login-tab" aria-pressed="true">
+              Sign in</button
+            ><button type="button" id="register-tab" aria-pressed="false">
+              Create account
+            </button>
+          </div>
+          <div class="providers">
+            <button data-provider="orcid">Continue with ORCID</button
+            ><button data-provider="google">Continue with Google</button
+            ><button data-provider="microsoft">Continue with Microsoft</button>
+          </div>
+          <div class="separator">or use email</div>
+          <form id="email-form">
+            <label for="email">Email address</label
+            ><input
+              id="email"
+              type="email"
+              autocomplete="email"
+              maxlength="254"
+              required
+            /><button class="primary" type="submit">
+              Send verification code
+            </button>
+          </form>
+        </section>
+        <section id="contact" hidden>
+          <h2>Verify your contact email</h2>
+          <p id="link-copy"></p>
+          <form id="contact-form">
+            <label for="contact-email">Email address</label
+            ><input
+              id="contact-email"
+              type="email"
+              maxlength="254"
+              autocomplete="email"
+              required
+            /><label class="check"
+              ><input id="link-consent" type="checkbox" required /> I want to
+              link this verified external identity to my CAMoS account.</label
+            ><button class="primary">Send verification code</button>
+          </form>
+          <button type="button" class="text-button" data-cancel>Cancel</button>
+        </section>
+        <section id="otp" hidden>
+          <h2>Check your email</h2>
+          <p>
+            Enter the six-digit code sent to your mailbox. Codes are never
+            displayed on this page.
+          </p>
+          <form id="otp-form">
+            <label for="code">Verification code</label
+            ><input
+              id="code"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              autocomplete="one-time-code"
+              required
+            /><button class="primary">Verify code</button>
+          </form>
+          <button type="button" class="text-button" data-cancel>
+            Start again / use another email
+          </button>
+        </section>
+        <section id="participant" hidden>
+          <h2>My participant account</h2>
+          <p>Contact email: <strong id="verified-email"></strong></p>
+          <p class="verified">Email verified</p>
+          <div id="linked"></div>
+          <h3>Participant information</h3>
+          <form id="profile-form">
+            <label for="name">Full name</label
+            ><input
+              id="name"
+              maxlength="128"
+              required
+              autocomplete="name"
+            /><label for="institution">Institution / organization</label
+            ><input
+              id="institution"
+              maxlength="180"
+              autocomplete="organization"
+            />
+            <div id="suggestions"></div>
+            <label for="country">Country</label
+            ><input
+              id="country"
+              maxlength="100"
+              required
+              autocomplete="country-name"
+            /><button class="primary">Save profile</button>
+          </form>
+          <p class="muted">
+            Your profile is separate from your conference registration.
+          </p>
+          <div class="actions">
+            <button class="primary" id="open-registration">
+              My conference registration</button
+            ><button class="secondary" id="logout">Sign out</button>
+          </div>
+        </section>
+        <section id="registration" hidden>
+          <div class="section-heading">
+            <p class="eyebrow">Conference registration</p>
+            <h2 id="reg-heading">My registration</h2>
+            <p id="reg-status" role="status"></p>
+          </div>
+          <div id="reg-editor" hidden>
+            <ol class="steps" id="reg-steps" aria-label="Registration progress">
+              <li>Category</li>
+              <li>Participant</li>
+              <li>Billing</li>
+              <li>Review</li>
+            </ol>
+            <form id="registration-form">
+              <fieldset id="reg-category-step">
+                <legend>Choose your category</legend>
+                <div id="reg-categories" class="category-list"></div>
+                <p class="muted">
+                  Author and student requirements are reviewed separately.
+                  Missing approval prevents payment.
+                </p>
+                <div id="reg-paper-box" hidden>
+                  <label for="reg-paperId"
+                    >EasyChair paper reference (if available)</label
+                  ><input
+                    id="reg-paperId"
+                    maxlength="64"
+                    pattern="[A-Za-z0-9._-]*"
+                  />
+                  <p class="muted">
+                    This reference does not submit or register a paper in
+                    EasyChair.
+                  </p>
+                </div>
+              </fieldset>
+              <fieldset id="reg-participant-step" hidden>
+                <legend>Participant details</legend>
+                <label>Verified contact email</label>
+                <p id="reg-contact-email"></p>
+                <label for="reg-name">Full name</label
+                ><input
+                  id="reg-name"
+                  maxlength="128"
+                  autocomplete="name"
+                /><label for="reg-institution">Institution / organization</label
+                ><input
+                  id="reg-institution"
+                  maxlength="180"
+                  autocomplete="organization"
+                /><label for="reg-country">Country</label
+                ><input
+                  id="reg-country"
+                  maxlength="100"
+                  autocomplete="country-name"
+                />
+              </fieldset>
+              <fieldset id="reg-billing-step" hidden>
+                <legend>Who is paying?</legend>
+                <label for="reg-payerType">Payer</label
+                ><select id="reg-payerType">
+                  <option value="">Select payer</option>
+                  <option value="self">I am paying</option>
+                  <option value="institution">Institution / company</option>
+                  <option value="individual">Another individual</option>
+                </select>
+                <div id="reg-payer-fields" hidden>
+                  <label for="reg-payerName">Payer name / organization</label
+                  ><input id="reg-payerName" maxlength="180" /><label
+                    for="reg-payerEmail"
+                    >Billing email</label
+                  ><input
+                    id="reg-payerEmail"
+                    type="email"
+                    maxlength="254"
+                  /><label for="reg-payerCountry">Billing country</label
+                  ><input id="reg-payerCountry" maxlength="100" />
+                </div>
+                <p class="muted">
+                  No card or tax information is collected by this form.
+                </p>
+              </fieldset>
+              <fieldset id="reg-review-step" hidden>
+                <legend>Review your registration</legend>
+                <dl id="reg-summary"></dl>
+                <p id="reg-policy-copy"></p>
+                <label id="reg-policy-box" class="check" hidden
+                  ><input id="reg-accept" type="checkbox" /> I accept the
+                  applicable registration policies.
+                  <a
+                    id="reg-policy-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Read policies</a
+                  ></label
+                >
+              </fieldset>
+            </form>
+            <div class="actions">
+              <button type="button" id="reg-back" class="secondary">Back</button
+              ><button type="button" id="reg-next" class="primary">
+                Continue</button
+              ><button type="button" id="reg-submit" class="primary" hidden>
+                Submit registration
+              </button>
+            </div>
+            <div class="reg-bottom">
+              <button type="button" id="reg-save">Save and exit</button
+              ><button type="button" id="reg-reload" class="text-button">
+                Reload saved version
+              </button>
+            </div>
+            <p class="muted">
+              Save and exit saves the draft to your account and signs you out.
+              You can resume it after signing in again.
+            </p>
+          </div>
+          <div id="reg-submitted" hidden>
+            <h3>Registration submitted</h3>
+            <p>
+              Your own registration is recorded. Submission is not confirmation
+              of attendance or payment.
+            </p>
+            <dl id="reg-final-summary"></dl>
+            <section id="reg-document" class="payment-panel" hidden>
+              <h3>Student evidence</h3>
+              <p id="reg-document-status" role="status"></p>
+              <div id="reg-document-form" hidden>
+                <label for="reg-document-file"
+                  >Current student enrollment evidence (PDF, maximum 2
+                  MiB)</label
+                ><input
+                  type="file"
+                  id="reg-document-file"
+                  accept="application/pdf,.pdf"
+                />
+                <p class="muted">
+                  Only the authorized review team can access the document. Check
+                  the file before sending; a replacement round must be
+                  authorized by the review team.
+                </p>
+                <button id="reg-document-upload" type="button" class="primary">
+                  Upload evidence
+                </button>
+              </div>
+            </section>
+            <section id="reg-cancellation" class="payment-panel" hidden>
+              <h3>Cancellation request</h3>
+              <p id="reg-cancellation-status"></p>
+              <div id="reg-cancellation-form" hidden>
+                <label for="reg-cancellation-reason"
+                  >Reason for cancellation</label
+                ><textarea
+                  id="reg-cancellation-reason"
+                  maxlength="500"
+                  rows="3"
+                ></textarea>
+                <p class="muted">
+                  Requesting cancellation blocks new checkout. Refunds require
+                  separate approval and provider confirmation. A request cannot
+                  be withdrawn automatically.
+                </p>
+                <button
+                  type="button"
+                  id="reg-cancellation-request"
+                  class="secondary"
+                >
+                  Request cancellation
+                </button>
+              </div>
+            </section>
+            <section id="reg-privacy" class="payment-panel" hidden>
+              <h3>Privacy request</h3>
+              <p id="reg-privacy-status"></p>
+              <div id="reg-privacy-form" hidden>
+                <label class="check"
+                  ><input id="reg-privacy-confirm" type="checkbox" /> Request
+                  review of registration personal data redaction.</label
+                ><label id="reg-delete-account-label" class="check" hidden
+                  ><input id="reg-delete-account" type="checkbox" /> Also
+                  request permanent deletion of my CAMoS participant account
+                  (after review).</label
+                ><button
+                  type="button"
+                  id="reg-privacy-request"
+                  class="secondary"
+                >
+                  Submit privacy request
+                </button>
+                <p class="muted">
+                  Account, external provider and legally retained records are
+                  handled separately. This request does not cancel your
+                  registration.
+                </p>
+              </div>
+            </section>
+            <section id="reg-price" class="payment-panel" hidden>
+              <h3>Price reservation</h3>
+              <p id="reg-price-status"></p>
+              <div id="reg-reprice-form" hidden>
+                <label class="check"
+                  ><input id="reg-reprice-accept" type="checkbox" /> I accept
+                  the current fee and policy.</label
+                ><button type="button" id="reg-reprice" class="secondary">
+                  Accept current price
+                </button>
+              </div>
+            </section>
+            <section id="reg-certificate" class="payment-panel" hidden>
+              <div id="certificate-print" class="certificate-sheet">
+                <h2>Certificate of attendance</h2>
+                <p>
+                  International Conference on Connectivity, Automation and
+                  Mobile Systems · CAMoS 2027
+                </p>
+                <p>This certifies the attendance of</p>
+                <h3 id="certificate-name"></h3>
+                <p id="certificate-issuer"></p>
+                <p id="certificate-issued"></p>
+                <p>
+                  Verification code: <strong id="certificate-code"></strong>
+                </p>
+              </div>
+              <button
+                id="reg-print-certificate"
+                type="button"
+                class="secondary"
+              >
+                Print / save as PDF
+              </button>
+            </section>
+            <p id="reg-receipt-status" class="muted"></p>
+            <button type="button" id="reg-receipt" class="secondary" hidden>
+              Send submission acknowledgement
+            </button>
+            <div class="payment-panel">
+              <h3>Payment</h3>
+              <p id="reg-payment-status"></p>
+              <div class="actions" id="reg-checkout" hidden>
+                <button id="reg-stripe" class="primary">Pay with Stripe</button
+                ><button id="reg-paypal" class="secondary">
+                  Pay with PayPal
+                </button>
+              </div>
+              <div class="actions">
+                <button
+                  id="reg-payment-history"
+                  type="button"
+                  class="secondary"
+                  hidden
+                >
+                  Previous attempts</button
+                ><button
+                  id="reg-refresh-payment"
+                  type="button"
+                  class="secondary"
+                  hidden
+                >
+                  Refresh payment status</button
+                ><button
+                  id="reg-recover-payment"
+                  type="button"
+                  class="secondary"
+                  hidden
+                >
+                  Check expired checkout and start again</button
+                ><button id="reg-capture" type="button" class="primary" hidden>
+                  Complete PayPal payment
+                </button>
+              </div>
+              <ul id="reg-payment-history-list" hidden></ul>
+              <p class="muted">
+                Payments use hosted checkout. A return from a provider does not
+                establish payment or registration confirmation.
+              </p>
+            </div>
+          </div>
+          <button id="reg-account" class="text-button" type="button">
+            Back to my account
+          </button>
+        </section>
+      </section>
+    </main>
+    <footer>
+      CAMoS 2027 · Participant access
+      <a href="/verify.html">Verify a certificate</a>
+    </footer>
+  </body>
+</html>

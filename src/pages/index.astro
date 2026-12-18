@@ -1,8 +1,8 @@
 ---
-import BaseLayout from '../components/BaseLayout.astro';
-import HomeHero from '../components/HomeHero.astro';
-import SidebarPanel from '../components/SidebarPanel.astro';
-import { getAuthorTemplateUrl } from '../author-template.mjs';
+import BaseLayout from "../components/BaseLayout.astro";
+import HomeHero from "../components/HomeHero.astro";
+import SidebarPanel from "../components/SidebarPanel.astro";
+import { getAuthorTemplateUrl } from "../author-template.mjs";
 import {
   conference,
   importantUpdates,
@@ -11,20 +11,28 @@ import {
   scientificLeadership,
   statusFacts,
   supportingInstitutions,
-} from '../content';
-import { withBase } from '../paths';
+} from "../content";
+import { withBase } from "../paths";
 
 const templateUrl = getAuthorTemplateUrl();
-const updates = importantUpdates.filter((item) => !item.requiresTemplate || templateUrl);
+const updates = importantUpdates.filter(
+  (item) => !item.requiresTemplate || templateUrl,
+);
 ---
+
 <BaseLayout active="/">
   <HomeHero />
 
   <section class="announcement" aria-label="Conference announcement">
     <div class="container announcement-inner">
       <span class="announcement-label">Planning update</span>
-      <strong>{conference.dates} · {conference.city}, {conference.country} · {conference.format}</strong>
-      <a class="announcement-link" href={withBase('/venue-registration')}>Venue & registration status <span aria-hidden="true">→</span></a>
+      <strong>
+        {conference.dates} · {conference.city}, {conference.country} ·{" "}
+        {conference.format}
+      </strong>
+      <a class="announcement-link" href={withBase("/venue-registration")}>
+        Venue & registration status <span aria-hidden="true">→</span>
+      </a>
     </div>
   </section>
 
@@ -35,10 +43,18 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
           <p class="eyebrow">Welcome to CAMoS 2027</p>
           <h2>A conference built around systems that move, act and connect</h2>
           <p>
-            {conference.summary} The conference is organized and promoted by {conference.organizer} and is planned as a {conference.formatShort.toLowerCase()} event in {conference.location}, {conference.dates}.
+            {conference.summary} The conference is organized and promoted by{" "}
+            {conference.organizer} and is planned as a{" "}
+            {conference.formatShort.toLowerCase()} event in{" "}
+            {conference.location}, {conference.dates}.
           </p>
           <p>
-            CAMoS is structured around three scientific themes, Connectivity, Automation and Mobile Systems, while also welcoming work at their intersections, including digital twins, cyber-physical systems, intelligent transportation, 5G/6G, V2X, autonomous systems, distributed intelligence, AI, security, sustainability and emerging connected applications.
+            CAMoS is structured around three scientific themes, Connectivity,
+            Automation and Mobile Systems, while also welcoming work at their
+            intersections, including digital twins, cyber-physical systems,
+            intelligent transportation, 5G/6G, V2X, autonomous systems,
+            distributed intelligence, AI, security, sustainability and emerging
+            connected applications.
           </p>
         </div>
 
@@ -50,10 +66,22 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
         </div>
 
         <div class="fact-strip" role="group" aria-label="Conference facts">
-          <div class="fact"><strong>{conference.dates}</strong><span>Conference dates</span></div>
-          <div class="fact"><strong>{conference.city}</strong><span>{conference.country}</span></div>
-          <div class="fact"><strong>{conference.formatShort}</strong><span>On-site and online participation planned</span></div>
-          <div class="fact"><strong>3 themes</strong><span>Connectivity · Automation · Mobile Systems</span></div>
+          <div class="fact">
+            <strong>{conference.dates}</strong>
+            <span>Conference dates</span>
+          </div>
+          <div class="fact">
+            <strong>{conference.city}</strong>
+            <span>{conference.country}</span>
+          </div>
+          <div class="fact">
+            <strong>{conference.formatShort}</strong>
+            <span>On-site and online participation planned</span>
+          </div>
+          <div class="fact">
+            <strong>3 themes</strong>
+            <span>Connectivity · Automation · Mobile Systems</span>
+          </div>
         </div>
       </div>
 
@@ -71,7 +99,13 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
         </SidebarPanel>
         <SidebarPanel title="Quick Links" tone="blue">
           <ul>
-            {quickLinks.map((item) => <li><a href={withBase(item.href)}>{item.label} <span aria-hidden="true">→</span></a></li>)}
+            {quickLinks.map((item) => (
+              <li>
+                <a href={withBase(item.href)}>
+                  {item.label} <span aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
           </ul>
         </SidebarPanel>
       </div>
@@ -84,17 +118,26 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
         <div>
           <p class="eyebrow">Scientific themes</p>
           <h2>Connectivity · Automation · Mobile Systems</h2>
-          <p>Three central themes, each spanning physical, digital and cyber-physical systems.</p>
+          <p>
+            Three central themes, each spanning physical, digital and
+            cyber-physical systems.
+          </p>
         </div>
-        <a class="button button-outline" href={withBase('/call-for-papers')}>See full scope</a>
+        <a class="button button-outline" href={withBase("/call-for-papers")}>
+          See full scope
+        </a>
       </div>
 
       <div class="theme-grid">
         {themes.map((theme, index) => (
-          <article class:list={['theme-card', theme.accent]} id={theme.slug}>
-            <span class="theme-number">0{index + 1} · {theme.label}</span>
+          <article class:list={["theme-card", theme.accent]} id={theme.slug}>
+            <span class="theme-number">
+              0{index + 1} · {theme.label}
+            </span>
             <h3>{theme.label}</h3>
-            <p><strong>{theme.lead}</strong></p>
+            <p>
+              <strong>{theme.lead}</strong>
+            </p>
             <p>{theme.description}</p>
             <p>{theme.bridge}</p>
             <div class="theme-chair">
@@ -113,14 +156,20 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
         <div>
           <p class="eyebrow light">Conference model</p>
           <h2>Peer review, awards and publication pathway</h2>
-          <p style="color:#d9e8f2">The scientific model is being designed for timely review, clear publication requirements and recognition of outstanding work.</p>
+          <p style="color:#d9e8f2">
+            The scientific model is being designed for timely review, clear
+            publication requirements and recognition of outstanding work.
+          </p>
         </div>
       </div>
       <div class="theme-grid">
         <div class="theme-card">
           <span class="theme-number">Review</span>
           <h3>{statusFacts.reviewLabel}</h3>
-          <p>{statusFacts.reviewProcess} Exact operational dates are not yet confirmed.</p>
+          <p>
+            {statusFacts.reviewProcess} Exact operational dates are not yet
+            confirmed.
+          </p>
         </div>
         <div class="theme-card">
           <span class="theme-number">Publication</span>
@@ -142,17 +191,24 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
         <div>
           <p class="eyebrow">Scientific leadership</p>
           <h2>Three themes, three General Chairs</h2>
-          <p>Scientific leadership follows the conference's core thematic structure.</p>
+          <p>
+            Scientific leadership follows the conference's core thematic
+            structure.
+          </p>
         </div>
-        <a href={withBase('/organization')} class="button button-outline">Full organization</a>
+        <a href={withBase("/organization")} class="button button-outline">
+          Full organization
+        </a>
       </div>
       <div class="leadership-grid">
-        {scientificLeadership.filter((person) => person.role === 'General Chair').map((person) => (
-          <article class="person-card">
-            <span class="role">General Chair of {person.area}</span>
-            <h3>{person.name}</h3>
-          </article>
-        ))}
+        {scientificLeadership
+          .filter((person) => person.role === "General Chair")
+          .map((person) => (
+            <article class="person-card">
+              <span class="role">General Chair of {person.area}</span>
+              <h3>{person.name}</h3>
+            </article>
+          ))}
       </div>
     </div>
   </section>
@@ -162,7 +218,15 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
       <div class="section-heading">
         <h2 id="organizer">Organizer</h2>
       </div>
-      <img class="organizer-logo" src={withBase(conference.organizerLogoPath)} alt={conference.organizer} width="2172" height="724" loading="lazy" decoding="async" />
+      <img
+        class="organizer-logo"
+        src={withBase(conference.organizerLogoPath)}
+        alt={conference.organizer}
+        width="2172"
+        height="724"
+        loading="lazy"
+        decoding="async"
+      />
     </div>
   </section>
 
@@ -173,7 +237,14 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
       </div>
       <ul class="supporting-institutions" role="list">
         {supportingInstitutions.map(({ name, file }) => (
-          <li><img src={withBase(`/assets/${file}`)} alt={name} loading="lazy" decoding="async" /></li>
+          <li>
+            <img
+              src={withBase(`/assets/${file}`)}
+              alt={name}
+              loading="lazy"
+              decoding="async"
+            />
+          </li>
         ))}
       </ul>
     </div>
@@ -183,7 +254,7 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
     <div class="container split-feature">
       <div class="split-feature-media">
         <img
-          src={withBase('/assets/split-hero.webp')}
+          src={withBase("/assets/split-hero.webp")}
           alt={`${conference.location} coastal view`}
           width="1672"
           height="941"
@@ -195,10 +266,18 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
         <p class="eyebrow">{conference.location}</p>
         <h2>Host city for {conference.shortName}</h2>
         <p>
-          The first CAMoS edition is planned for {conference.city}, {conference.dates}. Local organizational work includes identifying suitable facilities, confirming availability and cost, and preparing the on-site conference infrastructure.
+          The first CAMoS edition is planned for {conference.city},{" "}
+          {conference.dates}. Local organizational work includes identifying
+          suitable facilities, confirming availability and cost, and preparing
+          the on-site conference infrastructure.
         </p>
-        <p>{conference.formatShort} participation is planned, enabling both in-person and online presentations.</p>
-        <a href={withBase('/venue-registration')} class="button button-primary">Venue & registration details</a>
+        <p>
+          {conference.formatShort} participation is planned, enabling both
+          in-person and online presentations.
+        </p>
+        <a href={withBase("/venue-registration")} class="button button-primary">
+          Venue & registration details
+        </a>
       </div>
     </div>
   </section>

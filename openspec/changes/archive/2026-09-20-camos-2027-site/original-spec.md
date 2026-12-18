@@ -5,6 +5,7 @@
 **Primary visual reference:** https://noms2027.ieee-noms.org/
 
 ## Goal
+
 Deliver the official CAMoS 2027 public website as a real Astro site with an IEEE/NOMS-inspired conference information architecture while preserving the CAMoS identity and the confirmed conference facts.
 
 ## Public routes
@@ -35,15 +36,19 @@ Internal-only reference:
 ## User scenarios
 
 ### Visitor discovering the conference
+
 A visitor arriving at the homepage can understand in under one screen what CAMoS is, when and where it happens, and the three scientific themes.
 
 ### Researcher considering submission
+
 A researcher can find the technical scope, planned submission categories, rolling-review model, publication status, and clearly see which details are still to be announced.
 
 ### Participant planning attendance
+
 A participant can find dates, Split/Croatia, hybrid status, venue status, registration tier planning, and fee-reduction policy without relying on hidden menus.
 
 ### Organizer checking responsibilities
+
 An organizer can find scientific leadership, operational roles, and whether each appointment is confirmed, planned, open, or subject to confirmation.
 
 ## UX requirements

@@ -11,7 +11,7 @@ on:
 # that canonical origin.
 env:
   PUBLIC_SITE_URL: https://camos.ieee.org
-  PUBLIC_BASE_PATH: '/'
+  PUBLIC_BASE_PATH: "/"
 
 permissions:
   contents: read
@@ -144,7 +144,7 @@ jobs:
     # in the `build` job: no base path and the Worker URL as the canonical origin.
     env:
       PUBLIC_SITE_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://camos-ieee.lpds-cb4.workers.dev' }}
-      PUBLIC_BASE_PATH: ''
+      PUBLIC_BASE_PATH: ""
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

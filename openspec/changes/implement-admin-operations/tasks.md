@@ -1,4 +1,5 @@
 # Increment v7
+
 - [x] Separate admin Worker and responsive accessible-by-design staff UI.
 - [x] Appwrite staff email OTP/TOTP, server-side permissions and isolated origins.
 - [x] Private student evidence upload and audited download/review.

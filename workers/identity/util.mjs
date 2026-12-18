@@ -1,4 +1,9 @@
-import { demand, id, fixedUrl, outbound } from "../registration-payment/security.mjs";
+import {
+  demand,
+  id,
+  fixedUrl,
+  outbound,
+} from "../registration-payment/security.mjs";
 
 export const iso = (n) => new Date(n).toISOString();
 

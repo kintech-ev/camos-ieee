@@ -4,7 +4,8 @@ import {
   id,
   validAmount,
   jsonBody,
-  sandbox,
+  paymentEnvironment,
+  paymentMutationsEnabled,
   checkoutUrl,
   fixedUrl,
   providerId,
@@ -76,7 +77,7 @@ function publicStatus(a, r, env, now) {
     a.reviewRequired === true ||
     (a.paid === true && !matchesSettlement(r, a, env, Date.parse(a.paidAt))) ||
     (a.paid !== true &&
-      (env.ENABLE_SANDBOX_CHECKOUT !== "true" ||
+      (!paymentMutationsEnabled(env) ||
         !validQuote(r, env, now) ||
         quoteDrifted(r, a) ||
         now / 1000 >= a.checkoutExpires));
@@ -210,7 +211,7 @@ export async function verifySettlement(
     return store.patchAttempt(a.$id, { reviewRequired: true });
   const review =
     !matchesSettlement(registration, current, env, paidAt) ||
-    (current.paid !== true && env.ENABLE_SANDBOX_CHECKOUT !== "true");
+    (current.paid !== true && !paymentMutationsEnabled(env));
   const settled = await store.patchAttempt(a.$id, {
     paid: true,
     paymentRef: evidence.paymentRef,
@@ -264,7 +265,7 @@ export function createHandler({
           },
         });
       }
-      sandbox(env);
+      const paymentConfig = paymentEnvironment(env);
       demand(
         env.EDGE_LIMIT?.limit && env.ACCOUNT_LIMIT?.limit,
         503,
@@ -442,7 +443,7 @@ export function createHandler({
       }
       if (op === "create") {
         demand(
-          env.ENABLE_SANDBOX_CHECKOUT === "true" &&
+          paymentMutationsEnabled(env) &&
             typeof env.APPROVED_POLICY_VERSION === "string" &&
             env.APPROVED_POLICY_VERSION.length > 0,
           503,
@@ -561,7 +562,12 @@ export function createHandler({
         return response(
           {
             ...publicStatus(a, latest, env, now()),
-            checkoutUrl: checkoutUrl(a.checkoutUrl, a.provider),
+            checkoutUrl: checkoutUrl(
+              a.checkoutUrl,
+              a.provider,
+              paymentConfig.mode,
+            ),
+            environment: paymentConfig.mode,
           },
           200,
           origin,
@@ -572,8 +578,10 @@ export function createHandler({
       demand(Object.keys(body).length === 0, 400, "invalid_request");
       if (op === "capture") {
         demand(a.provider === "paypal", 409, "invalid_provider");
+        if (paymentConfig.mode === "production")
+          demand(paymentMutationsEnabled(env), 503, "checkout_disabled");
         if (
-          env.ENABLE_SANDBOX_CHECKOUT === "true" &&
+          paymentMutationsEnabled(env) &&
           !a.paid &&
           !a.reviewRequired &&
           now() / 1000 < a.checkoutExpires &&
@@ -610,7 +618,7 @@ export function createHandler({
       if (
         a.providerRef &&
         !a.paid &&
-        (env.ENABLE_SANDBOX_CHECKOUT !== "true" ||
+        (!paymentMutationsEnabled(env) ||
           !validQuote(r, env, now()) ||
           quoteDrifted(r, a) ||
           now() / 1000 >= a.checkoutExpires)
@@ -724,7 +732,7 @@ export async function scheduledPayments(env, now = Date.now(), task) {
       ? env.ENABLE_REFUND_PROCESSOR === "true"
       : env.ENABLE_PAYMENT_RECONCILIATION === "true";
   if (!enabled) return { processed: 0 };
-  sandbox(env);
+  paymentEnvironment(env);
   const state = durableState(env),
     key = "payment-cron:" + env.EVENT_ID + ":" + task,
     claim = random();

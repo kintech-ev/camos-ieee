@@ -1,4 +1,5 @@
 ## Tasks
+
 - [x] Implement private versioned registration persistence and atomic submission.
 - [x] Implement conditional server quote and private sandbox payment bridge.
 - [x] Connect registration wizard and save/sign-out/resume behavior.

@@ -1,2 +1,3 @@
 # Design
+
 The Astro institutional site is independent. The offline preview is synthetic. Appwrite is the server-side data and identity boundary. The payment Worker uses one immutable attempt per registration, a server-issued EUR quote, provider idempotency and verified provider status. Use Stripe Checkout Sessions and PayPal Orders v2. The browser cannot set price, ownership or success; return URLs are not evidence. See docs/PAYMENT-SANDBOX.md for schema and release gates. Verified ORCID employment/education suggestions remain editable and unrelated to student proof. No live checkout is supported.

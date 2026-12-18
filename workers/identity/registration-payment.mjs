@@ -36,7 +36,8 @@ export async function handlePaymentBridge({
     body = await jsonBody(req, 1024);
     demand(
       op === "create"
-        ? keys(body, ["provider"]) && ["stripe", "paypal"].includes(body.provider)
+        ? keys(body, ["provider"]) &&
+            ["stripe", "paypal"].includes(body.provider)
         : keys(body, []),
       400,
       "invalid_payment_request",
@@ -48,7 +49,7 @@ export async function handlePaymentBridge({
       409,
       "quote_not_approved",
     );
-  // The browser never sees an Appwrite JWT. Only the bound sandbox worker receives it.
+  // The browser never sees an Appwrite JWT. Only the private bound Worker receives it.
   const jwt = await identity.jwt(session);
   const participantAddress = clientAddress(req.headers.get("cf-connecting-ip"));
   const r = await outbound(
@@ -63,7 +64,9 @@ export async function handlePaymentBridge({
         Origin: env.AUTH_ORIGIN,
         Authorization: "Bearer " + jwt,
         "Content-Type": "application/json",
-        ...(participantAddress ? { "X-Camos-Client-IP": participantAddress } : {}),
+        ...(participantAddress
+          ? { "X-Camos-Client-IP": participantAddress }
+          : {}),
       },
       ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
     },
@@ -134,7 +137,14 @@ export async function handlePaymentBridge({
   }
   if (op === "create") {
     demand(a.provider === body.provider, 502, "invalid_payment_response");
-    result.checkoutUrl = checkoutUrl(a.checkoutUrl, a.provider);
+    demand(
+      ["sandbox", "production"].includes(env.APPWRITE_ENV) &&
+        a.environment === env.APPWRITE_ENV,
+      502,
+      "invalid_payment_environment",
+    );
+    result.environment = a.environment;
+    result.checkoutUrl = checkoutUrl(a.checkoutUrl, a.provider, a.environment);
   }
   return result;
 }

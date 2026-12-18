@@ -1,23 +1,42 @@
 ---
-import '../styles.css';
-import { model, shell } from '../portal/preview.mjs';
-import client from '../portal/client.js?raw';
-import { withBase } from '../paths';
+import "../styles.css";
+import { model, shell } from "../portal/preview.mjs";
+import client from "../portal/client.js?raw";
+import { withBase } from "../paths";
 export function getStaticPaths() {
   if (!import.meta.env.DEV) return [];
   return [
-    {params:{portal:'registration-preview'},props:{initial:'welcome'}},
-    {params:{portal:'auth/login'},props:{initial:'login'}},
-    {params:{portal:'auth/register'},props:{initial:'account-create'}},
-    {params:{portal:'auth/verify'},props:{initial:'verify'}},
-    {params:{portal:'admin/login'},props:{initial:'staff-login'}},
-    {params:{portal:'register'},props:{initial:'register'}},
-    {params:{portal:'participant'},props:{initial:'participant'}},
-    {params:{portal:'admin'},props:{initial:'admin'}},
+    {
+      params: { portal: "registration-preview" },
+      props: { initial: "welcome" },
+    },
+    { params: { portal: "auth/login" }, props: { initial: "login" } },
+    {
+      params: { portal: "auth/register" },
+      props: { initial: "account-create" },
+    },
+    { params: { portal: "auth/verify" }, props: { initial: "verify" } },
+    { params: { portal: "admin/login" }, props: { initial: "staff-login" } },
+    { params: { portal: "register" }, props: { initial: "register" } },
+    { params: { portal: "participant" }, props: { initial: "participant" } },
+    { params: { portal: "admin" }, props: { initial: "admin" } },
   ];
 }
-const data = model((name:string)=>withBase('/assets/'+name), {publicRegistrationUrl: withBase('/venue-registration')});
+const data = model((name: string) => withBase("/assets/" + name), {
+  publicRegistrationUrl: withBase("/venue-registration"),
+});
 ---
+
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><title>CAMoS 2027 · Registration preview</title></head>
-<body><Fragment set:html={shell(data,Astro.props.initial)}/><script is:inline set:html={client}></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>CAMoS 2027 · Registration preview</title>
+  </head>
+  <body>
+    <Fragment set:html={shell(data, Astro.props.initial)} />
+    <script is:inline set:html={client}></script>
+  </body>
+</html>

@@ -1,4 +1,5 @@
 ## 1. Consolidate registration landing
+
 - [x] Move category descriptions, registration guidance and cancellation notice into the canonical content module.
 - [x] Render FAQ guidance and category descriptions on `/venue-registration`.
 - [x] Reduce `/registration-preview` to a thin local prototype entry without duplicated landing content.

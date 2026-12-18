@@ -13,9 +13,9 @@ npm run dev
 
 The site is served at the domain root (`base: '/'` in `astro.config.mjs`), matching the custom-domain publication at https://camos.ieee.org:
 
-| Target | URL |
-|---|---|
-| Public site | http://localhost:4321 |
+| Target           | URL                                 |
+| ---------------- | ----------------------------------- |
+| Public site      | http://localhost:4321               |
 | `/design-system` | http://localhost:4321/design-system |
 
 Legacy `/camos-ieee/...` URLs are rewritten to the root in the local dev server.
@@ -51,22 +51,136 @@ The gate includes OpenGrep (`npm run scan:opengrep`) using `scripts/opengrep-rul
 
 Install Node.js 22.23.4 or newer, Git, npm, OpenGrep 2.1.0, the OpenSpec CLI and the CodeQL CLI bundle. Wrangler is installed by `npm ci`. OpenSpec and CodeQL are separate local installations; see [local CI and security setup](docs/LOCAL-CI-AND-SECURITY.md).
 
-| Command | Purpose |
-|---|---|
-| `npm ci` | Install locked dependencies. |
-| `npm run dev` | Start Astro development server. |
-| `npm run build` / `npm run preview` | Build / preview the static site. |
-| `npm run check` | Content guard, security and gate-configuration tests, OpenGrep, Astro check/build and site tests. |
-| `npm run ci:local` | Full local gate: OpenSpec, project checks, secrets, whitespace, npm audit, CodeQL, Workers build and Wrangler dry run. `npm audit` needs network access. |
-| `npm run codeql:local` | Run local CodeQL security-extended analysis over the tracked source tree. |
-| `npm run scan:opengrep` / `npm run scan:secrets` | Run the existing security and secret scans. |
-| `npm run test:security` / `npm run test:site` / `npm run test:gates` | Run security suites / site configuration tests / gate configuration tests. |
-| `npm run test:payments`, `test:identity`, `test:registration`, `test:portal`, `test:admin`, `test:lifecycle`, `test:operational`, `test:adapters`, `test:scheduled`, `test:keys`, `test:routes`, `test:guards` | Run an individual suite; prefix each with `npm run`. |
-| `npm run identity:build` / `npm run admin:build` | Build the corresponding sandbox assets. |
-| `npm run portal:preview` | Regenerate the offline prototype (`npm run check` fails if `preview/index.html` is stale). |
-| `npm run appwrite:schema` | Run the Appwrite schema tool; inspect its options and target before provisioning. |
-| `npm run deploy` / `npm run deploy:cloudflare` | Deployment commands; see the deployment section before running. |
-| `node scripts/prune-local-skills.mjs` | Preview removal of selected local skills; append `--apply` to remove them. |
+| Command                                                                                                                                                                                                        | Purpose                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`                                                                                                                                                                                                       | Install locked dependencies.                                                                                                                             |
+| `npm run dev`                                                                                                                                                                                                  | Start Astro development server.                                                                                                                          |
+| `npm run build` / `npm run preview`                                                                                                                                                                            | Build / preview the static site.                                                                                                                         |
+| `npm run check`                                                                                                                                                                                                | Content guard, security and gate-configuration tests, OpenGrep, Astro check/build and site tests.                                                        |
+| `npm run ci:local`                                                                                                                                                                                             | Full local gate: OpenSpec, project checks, secrets, whitespace, npm audit, CodeQL, Workers build and Wrangler dry run. `npm audit` needs network access. |
+| `npm run codeql:local`                                                                                                                                                                                         | Run local CodeQL security-extended analysis over the tracked source tree.                                                                                |
+| `npm run scan:opengrep` / `npm run scan:secrets`                                                                                                                                                               | Run the existing security and secret scans.                                                                                                              |
+| `npm run test:security` / `npm run test:site` / `npm run test:gates`                                                                                                                                           | Run security suites / site configuration tests / gate configuration tests.                                                                               |
+| `npm run test:payments`, `test:identity`, `test:registration`, `test:portal`, `test:admin`, `test:lifecycle`, `test:operational`, `test:adapters`, `test:scheduled`, `test:keys`, `test:routes`, `test:guards` | Run an individual suite; prefix each with `npm run`.                                                                                                     |
+| `npm run identity:build` / `npm run admin:build`                                                                                                                                                               | Build the corresponding sandbox assets.                                                                                                                  |
+| `npm run portal:preview`                                                                                                                                                                                       | Regenerate the offline prototype (`npm run check` fails if `preview/index.html` is stale).                                                               |
+| `npm run appwrite:schema`                                                                                                                                                                                      | Run the Appwrite schema tool; inspect its options and target before provisioning.                                                                        |
+| `npm run deploy` / `npm run deploy:cloudflare`                                                                                                                                                                 | Deployment commands; see the deployment section before running.                                                                                          |
+| `node scripts/prune-local-skills.mjs`                                                                                                                                                                          | Preview removal of selected local skills; append `--apply` to remove them.                                                                               |
+
+### Authentication production preparation
+
+The participant and staff Workers are separate from the public-site build.
+Production authentication remains disabled and is not qualified for release.
+The existing participant email OTP and Google, Microsoft and ORCID flows require
+an approved production participant/data Appwrite project, private identity-link
+table, email delivery, and separately registered provider clients. Use the same
+participant/data project for registrations and administrative data, and a
+different Appwrite project for staff identities.
+
+For participant authentication, configure the approved `AUTH_ORIGIN`,
+`APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID` and
+`AUTH_LINK_TABLE_ID` for production. Supply `AUTH_SESSION_KEY`, `AUTH_ROW_KEY`
+and `AUTH_RATE_SECRET` through the approved secret process. For each selected
+provider configure its client ID and secret; Microsoft also requires
+`MICROSOFT_TENANT`. Register the exact approved HTTPS callbacks
+`/api/auth/callback/google`, `/api/auth/callback/microsoft` or
+`/api/auth/callback/orcid` on the participant origin. Production ORCID uses
+`ORCID_ENV=public`; sandbox can use `sandbox` or separately authorized `public`
+credentials. A provider client or Appwrite key cannot be identified as
+production merely from its opaque value: verify its provenance and permissions
+in the respective service.
+
+For staff authentication, configure distinct HTTPS `ADMIN_ORIGIN` and
+`PARTICIPANT_ORIGIN`, the participant/data project settings, and
+`STAFF_APPWRITE_ENDPOINT` and `STAFF_APPWRITE_PROJECT_ID`. The staff project ID
+must differ from the participant/data project ID.
+Configure `STAFF_AUTH_KEY`, `ADMIN_RATE_SECRET`, and keys required by approved
+administrative operations through the secret process. Staff accounts must be
+provisioned through trusted Appwrite controls with verified email, TOTP and
+explicit server-authorized roles. There is no public staff signup or local
+username/password login. Verify actual MFA factors, role revocation, project
+isolation and email delivery against the selected Appwrite service.
+
+Do not put secret values in source, command arguments, logs or chat. Wrangler's
+`secret put` deploys a new version immediately; use an approved staged secret
+workflow and obtain deployment authorization before making remote changes.
+Keep `AUTH_ENABLED`, `ADMIN_ENABLED` and dependent production feature flags
+false until real-service qualification and owner approval. For rollback, disable
+the affected authentication and dependent features first and follow the
+approved deployment procedure; reverting code does not revoke external
+sessions or undo Appwrite data. See
+[`prepare-production-authentication`](openspec/changes/prepare-production-authentication/tasks.md)
+for the remaining qualification and approval steps.
+
+### Payment production preparation
+
+Live payments remain disabled and are not release-ready. The payment and identity
+Workers require separate, matching production Appwrite configuration; do not reuse
+sandbox credentials or data. Production rate-limit bindings are not configured:
+an operator must select account-unique namespaces before deployment. Review the
+qualification and approval prerequisites in
+[`prepare-payment-production`](openspec/changes/prepare-payment-production/tasks.md).
+
+The schema generator is local and does not apply changes. To redirect valid JSON,
+set `APPWRITE_ENV`, `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` and
+`APPWRITE_DATABASE_ID`, then use `npm run --silent appwrite:schema`. Review and
+qualify the manifest against the target Appwrite version before applying it.
+Never put credentials in the manifest or command line.
+
+For rollback, disable `ENABLE_LIVE_CHECKOUT` before rolling back Worker code.
+This stops checkout, capture and refund creation; existing provider evidence must
+be preserved and reconciled. Rollback does not reverse provider or Appwrite data.
+
+The payment API uses an Appwrite JWT through the private identity bridge.
+`GET /api/v1/registrations/{id}/payment` reads status;
+`POST .../payment/create` accepts only `{"provider":"stripe"}` or
+`{"provider":"paypal"}`; `POST .../payment/capture` and `POST .../payment/refresh`
+accept `{}`. The provider return is not proof of payment. Production capture and
+checkout are rejected while `ENABLE_LIVE_CHECKOUT` is false; refund creation is
+deferred. Configured reconciliation and pending-refund verification can still
+read provider evidence. Sandbox mutations require `ENABLE_SANDBOX_CHECKOUT`.
+
+Before provisioning, review the generated manifest's table IDs, indexes,
+row security and private permissions, then independently qualify transactions,
+recovery and least-privilege keys against the actual Appwrite version. Set
+payment configuration for the isolated project, database and tables, approved
+policy version, participant origin and return URL. The identity Worker uses
+separate session and row keys; configure its feature-specific keys and tables
+only after reviewing their scopes.
+
+The payment Worker requires secret values for `APPWRITE_API_KEY`,
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_ID`,
+`PAYPAL_CLIENT_SECRET`, `PAYPAL_MERCHANT_ID` and `PAYPAL_WEBHOOK_ID`.
+Use an approved secret-management process; do not put values in source,
+arguments, logs or chat. For example, the installed Wrangler accepts
+`npx --no-install wrangler secret put STRIPE_SECRET_KEY --config wrangler.payments.jsonc --env production`
+and prompts for the value. **This command deploys a new version immediately**;
+do not run it before deployment authorization.
+
+Register separately approved sandbox and production HTTPS endpoints at
+`/api/v1/webhooks/stripe` and `/api/v1/webhooks/paypal`. Subscribe to the
+supported event types in
+[`webhooks.mjs`](workers/registration-payment/webhooks.mjs), and verify
+signatures, duplicate and out-of-order delivery, alerting and reconciliation
+with real provider accounts. Configure Workers Logs and Traces, and monitor
+pending receipts, failures and review-required payments without logging secrets.
+The checked-in production payment environment lacks `EDGE_LIMIT` and
+`ACCOUNT_LIMIT`; choose account-unique production namespaces and configure both
+before deploying. Cloudflare rate limits are per location, not strict global
+quotas.
+
+Sandbox retains the previously committed `camos-sandbox-v4` idempotency scope.
+If the interim `camos-payments-v5` code was ever deployed, reconcile any
+in-flight attempts and refunds before switching versions; changing keys can
+otherwise repeat a provider mutation.
+
+Packaging can be checked without deploying using `npx --no-install wrangler deploy
+--config wrangler.payments.jsonc --env production --dry-run` and the equivalent
+command with `wrangler.identity.jsonc`. These checks do not prove external
+resources or provider behavior. Complete sandbox end-to-end testing, production
+Appwrite and webhook qualification, independent security review and owner
+approval before any live activation.
 
 To set up the commit gate once per clone (configures `core.hooksPath` and makes `.githooks/pre-commit` executable):
 
@@ -103,20 +217,20 @@ Main specs live in `openspec/specs/<capability>/spec.md`; a change's delta specs
 
 ## Where is everything?
 
-| Need | Location |
-|---|---|
-| Conference facts | `src/content.ts` |
-| Routes | `src/pages/` |
-| Shared UI | `src/components/` |
-| Design tokens and CSS | `src/styles.css` |
-| Web artwork | `public/assets/` |
-| Product specs | `openspec/specs/` |
-| Active changes | `openspec/changes/` |
-| Agent entry point | `AGENTS.md` |
-| Agent personas | `.agents/personas/` (canonical); `.github/agents/` and `.commandcode/agents/` are harness entry points |
-| Harness configuration | `harness.config.yaml` |
-| Design system, deployment and rollback | `docs/CONSTITUTION.md` |
-| Model routing | `model-routing.yaml` |
+| Need                                   | Location                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Conference facts                       | `src/content.ts`                                                                                       |
+| Routes                                 | `src/pages/`                                                                                           |
+| Shared UI                              | `src/components/`                                                                                      |
+| Design tokens and CSS                  | `src/styles.css`                                                                                       |
+| Web artwork                            | `public/assets/`                                                                                       |
+| Product specs                          | `openspec/specs/`                                                                                      |
+| Active changes                         | `openspec/changes/`                                                                                    |
+| Agent entry point                      | `AGENTS.md`                                                                                            |
+| Agent personas                         | `.agents/personas/` (canonical); `.github/agents/` and `.commandcode/agents/` are harness entry points |
+| Harness configuration                  | `harness.config.yaml`                                                                                  |
+| Design system, deployment and rollback | `docs/CONSTITUTION.md`                                                                                 |
+| Model routing                          | `model-routing.yaml`                                                                                   |
 
 ## Design reference
 
@@ -144,7 +258,7 @@ This increment rebuilds the participant registration and administration interfac
 
 ### Open without installing dependencies
 
-Open `preview/index.html` directly in a browser. The file contains the complete offline prototype, including the conference images and styles. After editing the source, regenerate it with Node 24:
+Open `preview/index.html` directly in a browser. The file contains the complete offline prototype, including the conference images and styles. `npm run format` regenerates it after formatting the sources, preserving its CSP hash. After editing the source without formatting, regenerate it with Node 24:
 
 ```bash
 npm run portal:preview
@@ -181,18 +295,23 @@ See [identity integration design](docs/IDENTITY-INTEGRATION.md) for production r
 Actual OAuth, Appwrite storage, authorized EasyChair import, payment integration, security enforcement, notifications and financial operations require a separate implementation and approval. The DOM-contract tests exercise the synthetic workflow but do not replace real-browser accessibility, responsive visual review, Astro typecheck, or production build qualification.
 
 ### Sandbox payment service (v3)
+
 The separate Worker implements Stripe Checkout and PayPal Orders REST adapters behind verified Appwrite JWT ownership checks. It is disabled by default and not deployed, and does not turn the offline UI into a live portal. See [sandbox provisioning](docs/PAYMENT-SANDBOX.md) and [security review](docs/SECURITY-REVIEW-v3.md). Test locally with `npm run test:payments`. ORCID affiliations are editable suggestions; the demo uses sample data.
 
 ### V4 security hardening
+
 See [local security review](docs/SECURITY-REVIEW-v4.md). Run `npm run test:security` (no external service credentials required). Full release gate remains `npm run check`. V4 introduces the private payment-event table, lastVerifiedAt and the explicit sandbox Appwrite configuration; provision a fresh isolated sandbox. No live checkout or deployment.
 
 ### V5 participant identity
+
 The separate identity Worker implements Appwrite email OTP, confidential ORCID authorization-code exchange and Google/Microsoft OIDC, with explicit first-link email proof, private identity mappings, durable rate limits and secure sessions. Run `npm run identity:build` to generate the real staging UI, then provision per [IDENTITY-SANDBOX.md](docs/IDENTITY-SANDBOX.md). The static v4 preview remains a simulation. No real enrollment, payment or staff authentication is enabled. Run `npm run test:security` for payment, identity and preview tests.
 
 ## V6 participant portal — Appwrite registration and Resend
+
 See [REGISTRATION-SANDBOX.md](docs/REGISTRATION-SANDBOX.md) for Resend SMTP, private schema generation, versioned drafts, atomic submission, conditional sandbox quote, Stripe/PayPal server-side binding and optional Resend acknowledgement. No deployment or production activation. Run `npm run test:registration` and `npm run identity:build`. All switches are off by default.
 
 ### Restricted staff administration (v7)
+
 Separate disabled-by-default Appwrite staff authentication with email OTP + TOTP, scope-enforced queues, private student PDFs, authorized EasyChair CSV imports, administrative audit and policy-bound quote/hold. Build assets with `npm run admin:build`; run `npm run test:admin`. [Provisioning and limitations](docs/ADMIN-SANDBOX.md) · [v7 security review](docs/SECURITY-REVIEW-v7.md). Do not deploy until all qualification gates pass.
 
 ### Registration lifecycle v8 (separate real sandbox Workers)
