@@ -209,10 +209,13 @@ p:last-child { margin-bottom: 0; }
 .eyebrow { text-transform: uppercase; letter-spacing: .18em; font-size: var(--text-xs); font-weight: 800; color: var(--ieee-blue); margin-bottom: .75rem; }
 .eyebrow.light { color: #bde7f7; }
 .hero-meta { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; font-weight: 700; font-size: .94rem; color: #fff; margin-bottom: 1.7rem; }
+.hero-venue { display: inline-grid; gap: .12rem; max-width: min(100%, 38rem); vertical-align: middle; }
+.hero-venue strong { font-weight: 800; }
+.hero-venue > span { display: block; max-width: 100%; font-size: .9rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 /* The separator is drawn as a dot rather than emitted as `content: '•'`:
    generated text content is exposed to assistive technology and would be
    announced between every meta item. Empty content announces nothing. */
-.hero-meta span + span::before {
+.hero-meta > span + span:not(.hero-venue)::before {
   content: "";
   display: inline-block;
   width: .32rem;
@@ -641,8 +644,9 @@ p:last-child { margin-bottom: 0; }
   .home-hero-content { padding-block: 3.5rem 3rem; }
   .home-hero h1 { font-size: clamp(2.4rem, 13vw, 4rem); }
   .home-hero-lead { font-size: 1.06rem; }
-  .hero-meta { display: grid; gap: .35rem; }
-  .hero-meta span + span::before { display: none; }
+  .hero-meta { display: grid; align-items: start; gap: .55rem; }
+  .hero-meta .hero-venue { max-width: 100%; }
+  .hero-meta > span + span::before { display: none; }
   .hero-actions { display: grid; grid-template-columns: 1fr; max-width: 330px; }
   .announcement-inner { grid-template-columns: 1fr; gap: .35rem; }
   .announcement-label { width: fit-content; }
