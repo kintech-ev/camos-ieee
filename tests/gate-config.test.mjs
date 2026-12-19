@@ -293,10 +293,34 @@ test("CodeQL workflow blocks on the SARIF artifact instead of requiring the CLI 
     analyzePart && gatePart,
     "workflow must define separate analyze and gate jobs",
   );
+  const sourceStep = analyzePart
+    .split("      - name: Check out source")[1]
+    ?.split("\n      - name:")[0];
+  assert.ok(sourceStep, "analysis must check out the PR source");
+  assert.doesNotMatch(
+    sourceStep,
+    /\b(?:ref|path):/,
+    "analysis source must remain the default PR merge checkout",
+  );
   assert.match(
     analyzePart,
-    /config-file:\s*\.\/\.github\/codeql\/codeql-config\.yml/,
-    "GitHub analysis must use the shared CodeQL file exclusions",
+    /name: Check out trusted CodeQL configuration\n\s+uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+ref:\s*\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\|\|\s*github\.sha\s*\}\}\n\s+path:\s*codeql-policy\n\s+sparse-checkout:\s*\.github\/codeql\/codeql-config\.yml/,
+    "CodeQL configuration must come from the trusted base commit",
+  );
+  assert.match(
+    analyzePart,
+    /name: Reserve trusted CodeQL configuration path[\s\S]*?if \[\[ -e codeql-policy \|\| -L codeql-policy \]\]/,
+    "trusted policy checkout must fail rather than overwrite a PR-owned path",
+  );
+  assert.match(
+    analyzePart,
+    /name: Prepare trusted CodeQL configuration[\s\S]*?cp codeql-policy\/\.github\/codeql\/codeql-config\.yml[\s\S]*?paths-ignore:\s*\n\s+- preview\/index\.html/,
+    "missing base configuration must use the fixed preview-only fallback",
+  );
+  assert.match(
+    analyzePart,
+    /config-file:\s*\$\{\{\s*runner\.temp\s*\}\}\/codeql-config\.yml/,
+    "GitHub analysis must use the prepared trusted configuration outside PR source",
   );
   assert.match(
     read(".github/codeql/codeql-config.yml"),
