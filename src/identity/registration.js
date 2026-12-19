@@ -18,6 +18,23 @@ const money = (n) =>
         currency: "EUR",
       }).format(n / 100)
     : "Not yet quoted";
+// Provider redirects report only where the participant came from; they never confirm payment.
+export const paymentReturnNotice = (search) => {
+  const q = new URLSearchParams(search);
+  const providerKey = q.get("provider");
+  if (
+    !["stripe", "paypal"].includes(providerKey) ||
+    !q.has("result") ||
+    !q.has("registration")
+  )
+    return null;
+  const provider = providerKey === "paypal" ? "PayPal" : "Stripe";
+  if (q.get("result") === "returned")
+    return `Returned from ${provider}. Check the current registration status; a provider redirect does not confirm payment.`;
+  if (q.get("result") === "cancelled")
+    return `Checkout with ${provider} was reported cancelled. Check the current registration status before trying again; the provider redirect does not confirm that no payment exists.`;
+  return null;
+};
 export function createRegistrationUI({
   request,
   run,
@@ -25,10 +42,13 @@ export function createRegistrationUI({
   msg,
   profile,
   signout,
+  search = "",
 }) {
   let saved = null,
     step = 0,
-    providerState = null;
+    providerState = null,
+    returnNotice = paymentReturnNotice(search),
+    returnRegistrationId = new URLSearchParams(search).get("registration");
   const api = (op = "", body) =>
     request("/api/registration" + (op ? "/" + op : ""), body);
   const category = () =>
@@ -47,6 +67,8 @@ export function createRegistrationUI({
     $("reg-final-summary").replaceChildren();
     $("reg-contact-email").textContent = "";
     $("reg-payment-status").textContent = "";
+    $("reg-return-notice").textContent = "";
+    $("reg-return-notice").hidden = true;
     $("reg-status").textContent = "";
     $("reg-document-file").value = "";
     $("reg-document-status").textContent = "";
@@ -78,6 +100,7 @@ export function createRegistrationUI({
       input.name = "reg-category";
       input.value = cat.key;
       input.checked = f.category === cat.key;
+      input.required = true;
       input.addEventListener("change", conditional);
       const title = document.createElement("span");
       title.className = "category-title";
@@ -113,6 +136,8 @@ export function createRegistrationUI({
     const payer = $("reg-payerType").value,
       other = ["institution", "individual"].includes(payer);
     $("reg-payer-fields").hidden = !other;
+    for (const n of ["payerName", "payerEmail", "payerCountry"])
+      $("reg-" + n).required = other;
     if (!other)
       for (const n of ["payerName", "payerEmail", "payerCountry"])
         $("reg-" + n).value = "";
@@ -124,6 +149,35 @@ export function createRegistrationUI({
       fieldNames.map((n) => [n, $("reg-" + n).value.trim()]),
     ),
   });
+  function clearValidation() {
+    const errors = {
+      "reg-categories": "reg-category-error",
+      "reg-name": "reg-name-error",
+      "reg-country": "reg-country-error",
+      "reg-paperId": "reg-paperId-error",
+      "reg-payerType": "reg-payerType-error",
+      "reg-payerName": "reg-payerName-error",
+      "reg-payerEmail": "reg-payerEmail-error",
+      "reg-payerCountry": "reg-payerCountry-error",
+      "reg-accept": "reg-accept-error",
+    };
+    for (const [id, errorId] of Object.entries(errors)) {
+      $(id).removeAttribute("aria-invalid");
+      $(errorId).hidden = true;
+    }
+  }
+  function rejectField(id, fallbackMessage) {
+    const field = $(id),
+      error = $(id === "reg-categories" ? "reg-category-error" : id + "-error");
+    field.setAttribute("aria-invalid", "true");
+    if (error) error.hidden = false;
+    const target =
+      id === "reg-categories"
+        ? field.querySelector('input[type="radio"]')
+        : field;
+    target?.focus();
+    throw new Error(error?.textContent.trim() || fallbackMessage);
+  }
   function summary(box, f) {
     const cat = saved.catalog.categories.find((c) => c.key === f.category);
     const pairs = [
@@ -415,30 +469,43 @@ export function createRegistrationUI({
         : "Awaiting applicable requirements and approved quote. No payment is available.";
   }
   function stepValid() {
+    clearValidation();
     if (step === 0 && !category())
-      throw new Error("Choose a registration category.");
-    if (
-      step === 1 &&
-      (!$("reg-name").value.trim() || !$("reg-country").value.trim())
-    )
-      throw new Error("Enter your full name and country.");
+      rejectField("reg-categories", "Choose a registration category.");
+    if (step === 1) {
+      if (!$("reg-name").value.trim())
+        rejectField("reg-name", "Enter your full name.");
+      if (!$("reg-country").value.trim())
+        rejectField("reg-country", "Enter your country.");
+    }
     if (step === 2) {
       const p = $("reg-payerType").value;
-      if (!p) throw new Error("Choose who will pay.");
-      if (
-        p !== "self" &&
-        (!["payerName", "payerEmail", "payerCountry"].every((n) =>
-          $("reg-" + n).value.trim(),
-        ) ||
-          !$("reg-payerEmail").checkValidity())
-      )
-        throw new Error("Enter the payer name, email and country.");
+      if (!p) rejectField("reg-payerType", "Choose who will pay.");
+      if (["institution", "individual"].includes(p)) {
+        if (!$("reg-payerName").value.trim())
+          rejectField("reg-payerName", "Enter the payer name or organization.");
+        if (!$("reg-payerEmail").value.trim())
+          rejectField("reg-payerEmail", "Enter a valid billing email.");
+        if (!$("reg-payerCountry").value.trim())
+          rejectField("reg-payerCountry", "Enter the billing country.");
+        if (!$("reg-payerEmail").checkValidity())
+          rejectField("reg-payerEmail", "Enter a valid billing email.");
+      }
     }
     for (const input of $("reg-" + steps[step] + "-step").querySelectorAll(
-      "input:not([type=radio])",
+      "input:not([type=radio]), select",
     ))
-      if (!input.closest("[hidden]") && !input.reportValidity())
+      if (!input.closest("[hidden]") && !input.checkValidity()) {
+        const error = $(input.id + "-error");
+        if (error) rejectField(input.id, "Check the highlighted field.");
+        input.reportValidity();
         throw new Error("Check the highlighted field.");
+      }
+  }
+  function focusStep() {
+    $("reg-" + steps[step] + "-step")
+      .querySelector("legend")
+      .focus();
   }
   async function save() {
     saved = await api("save", { version: saved.version, fields: collect() });
@@ -447,6 +514,14 @@ export function createRegistrationUI({
   async function open() {
     const value = await api();
     clear();
+    const shouldShowReturnNotice =
+      returnNotice && value.registrationId === returnRegistrationId;
+    if (shouldShowReturnNotice) {
+      $("reg-return-notice").textContent = returnNotice;
+      $("reg-return-notice").hidden = false;
+    }
+    returnNotice = null;
+    returnRegistrationId = null;
     saved = value;
     populate(saved);
     view("registration");
@@ -461,18 +536,23 @@ export function createRegistrationUI({
     }
   }
   $("registration-form").onsubmit = (e) => e.preventDefault();
+  if (returnNotice) {
+    history.replaceState(null, "", location.pathname);
+  }
   $("reg-next").onclick = () =>
     run(async () => {
       stepValid();
       await save();
       step++;
       render();
+      focusStep();
     });
   $("reg-back").onclick = () =>
     run(async () => {
       await save();
       step--;
       render();
+      focusStep();
     });
   $("reg-save").onclick = () =>
     run(async () => {
@@ -487,8 +567,9 @@ export function createRegistrationUI({
     });
   $("reg-submit").onclick = () =>
     run(async () => {
+      clearValidation();
       if (!$("reg-accept").checked)
-        throw new Error("Accept the registration policies first.");
+        rejectField("reg-accept", "Accept the registration policies first.");
       saved = await api("submit", {
         version: saved.version,
         policyVersion: saved.catalog.policyVersion,
@@ -496,6 +577,7 @@ export function createRegistrationUI({
         ...(saved.catalog.periodId ? { periodId: saved.catalog.periodId } : {}),
       });
       render();
+      $("reg-status").focus();
       msg("Registration submitted.");
       if (saved.receipt.enabled && !saved.receipt.accepted) {
         try {

@@ -7,5 +7,6 @@
 - [x] Transactional admin audit, quote authorization/eligible renewal/hold, newest author source enforcement.
 - [x] Private new-sandbox schema and regression tests.
 - [x] Local source review, configuration/remaining-risk guide.
-- [ ] Qualify real Appwrite, MFA, SMTP, AV/storage, transactions, providers, UI browser and full release gate.
-- [ ] Implement policy-approved remaining lifecycle and operational recovery flows (see ADMIN-SANDBOX).
+- [x] Run local static analysis, dependency audit, build and release gates.
+- [ ] Qualify real Appwrite, MFA, SMTP, AV/storage, transactions, providers and UI browser in the authorized sandbox.
+- [x] Implement the remaining lifecycle and operational recovery flows in code; see the v8/v9 lifecycle and operations changes.

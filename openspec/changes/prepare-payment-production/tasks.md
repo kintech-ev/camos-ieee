@@ -20,7 +20,7 @@
 
 ## 4. Wrangler And Appwrite
 
-- [ ] 4.1 Add a production environment to `wrangler.payments.jsonc` and the matching private service binding in the identity configuration, with all live mutation flags false, and verify config tests and both environment dry runs.
+- [x] 4.1 Add a production environment to `wrangler.payments.jsonc` and the matching private service binding in the identity configuration, with all live mutation flags false, and verify config tests and both environment dry runs.
 - [x] 4.2 Extend the local Appwrite schema generator to emit credential-free sandbox or production manifests, keep remote application out of scope, and verify schema tests and generated output contain no secrets.
 - [x] 4.3 Document production Wrangler secret names, isolated Appwrite provisioning, webhook registration, observability, rate-limit and rollback steps, and verify each command against the installed Wrangler version.
 

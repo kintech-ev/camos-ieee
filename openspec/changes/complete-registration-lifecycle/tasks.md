@@ -7,7 +7,9 @@
 - [x] Scoped staff management, check-in, certificate issuance/revocation and private verification.
 - [x] Retry receipt delivery and limited dual-control registration-data redaction.
 - [x] Private schema additions, UI routes, adversarial regression tests and operator documentation.
-- [ ] Qualify migrations, provider sandbox interoperability and full release gate in configured environment.
+- [x] Run strict OpenSpec validation and the complete local release gate.
+- [ ] Qualify Appwrite migrations and provider sandbox interoperability against configured services.
+- [ ] Complete browser acceptance in an authorized environment.
 - [ ] Committee-approved policies, retention/deletion scope, production enablement and operational sign-off.
 
 ## Operational recovery increment (v9)

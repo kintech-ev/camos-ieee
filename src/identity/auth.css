@@ -1,4 +1,5 @@
 :root {
+  --focus: #00629b;
   font-family:
     system-ui,
     -apple-system,
@@ -119,8 +120,11 @@ button:disabled {
   cursor: wait;
 }
 button:focus-visible,
-input:focus-visible {
-  outline: 3px solid #e79a23;
+input:focus-visible,
+select:focus-visible,
+legend:focus,
+#reg-status:focus {
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .providers button {
@@ -170,6 +174,23 @@ input:focus-visible {
 }
 label {
   font-weight: 600;
+}
+.field-label {
+  font-weight: 600;
+  margin: 0;
+}
+.field-error {
+  color: #9c2c24;
+  font-size: 0.9rem;
+  margin: -6px 0 0;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: #9c2c24;
+}
+.category-list[aria-invalid="true"] {
+  outline: 2px solid #9c2c24;
+  outline-offset: 4px;
 }
 input:not([type="checkbox"]) {
   min-width: 0;
@@ -310,10 +331,6 @@ select {
   min-height: 44px;
   color: inherit;
   width: 100%;
-}
-select:focus-visible {
-  outline: 3px solid #e79a23;
-  outline-offset: 3px;
 }
 .category-list {
   display: grid;

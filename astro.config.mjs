@@ -2,6 +2,7 @@ import { defineConfig } from "astro/config";
 import { access, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { pingAppwrite } from "./scripts/appwrite-client.mjs";
 
 // Routes that must exist for local review but never ship.
 // `/design-system` stays routable under `npm run dev` because it is the canonical
@@ -124,6 +125,14 @@ const devUrlAliases = () => ({
   },
 });
 
+const devAppwritePing = () => ({
+  name: "dev-appwrite-ping",
+  apply: "serve",
+  configureServer() {
+    void pingAppwrite();
+  },
+});
+
 export default defineConfig({
   output: "static",
   site,
@@ -137,5 +146,5 @@ export default defineConfig({
     format: "directory",
   },
   integrations: [excludeInternalRoutes()],
-  vite: { plugins: [devUrlAliases()] },
+  vite: { plugins: [devUrlAliases(), devAppwritePing()] },
 });

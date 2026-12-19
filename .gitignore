@@ -53,6 +53,7 @@ screenshots/
 __pycache__/
 .vscode/
 *env*
+!/.env.example
 *.pyc
 *.pyo
 *.pyd

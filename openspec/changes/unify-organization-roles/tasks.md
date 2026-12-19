@@ -14,5 +14,5 @@
 - [x] 2.2 Run `npm run check` and `npm run build`.
 - [x] 2.3 Run the mobile visual checks and capture Organization at 390 and 320 pixels.
 - [x] 2.4 Verify the two-column table has no horizontal overflow at 320 and 390 pixels and recapture desktop and mobile.
-- [ ] 2.5 Update the confirmed venue, remove the repeated TPC eyebrow, and verify all nine approved requests.
+- [x] 2.5 Update the confirmed venue, remove the repeated TPC eyebrow, and verify all nine approved requests.
 - [x] 2.6 Add Dr. Charles Steinmetz to the TPC without displaying his reference email; verify the roster and run the project checks.

@@ -20,6 +20,29 @@ The site is served at the domain root (`base: '/'` in `astro.config.mjs`), match
 
 Legacy `/camos-ieee/...` URLs are rewritten to the root in the local dev server.
 
+On startup, the local development server sends one Appwrite SDK ping to the
+owner-supplied test project and logs the result. A failed ping does not block
+development. This check is not included in the public site or production
+preview, and it does not verify project permissions or authentication.
+
+### Environment reference
+
+[`.env.example`](.env.example) lists the optional site settings and the
+configuration and secret names used by the separate Workers. It is an
+inventory, not a single configuration file for all services: all entries are
+commented out. Configure each Worker and environment separately, with the
+least-privilege keys it needs; never put real credentials in the example.
+Local Wrangler secrets belong in ignored `.dev.vars` files, while deployed
+secrets belong in the approved Cloudflare secret store. Wrangler can load a
+root `.env` if no `.dev.vars` exists, so do not put unrelated Worker secrets in
+one shared file. `npm run appwrite:schema` reads its settings from the process
+environment and does not automatically load `.env`.
+
+The Appwrite OTP SMTP credential is configured in Appwrite, not in these
+Workers. A successful SDK ping does not provision the database, verify project
+isolation, or enable authentication or payments. Production and live payment
+activation remain subject to the existing approvals and qualification.
+
 To preview a project-site base path instead (for example after a repository rename), set `PUBLIC_BASE_PATH` to a clean absolute path:
 
 ```bash
@@ -189,6 +212,23 @@ npm run hooks:install
 ```
 
 Stage the intended files, ask the `security-engineer` subagent to review the staged changes and write `.security/pre-commit-review.json`, then commit. The hook checks the staged diff hash, rejects unstaged tracked changes, and runs `npm run ci:local`. Changing the staged diff invalidates the review. The receipt is local and ignored by Git; it is an assertion, not cryptographic proof that an agent performed a review. Skills in `.agents/skills/` are also local and ignored by Git.
+
+The stale-review error is intentional. The receipt records the SHA-256 of
+`git diff --cached --binary`; editing or staging anything after the review
+changes that hash. The hook then blocks the commit because an approval for the
+old diff must not be reused for a different set of files. Resolve it by
+finishing the edits, staging the intended files, rerunning the independent
+security review for the new staged diff, and regenerating the receipt. Do not
+manually update only the hash.
+
+`npm run ci:local` runs on every commit because this repository handles
+authentication, personal data and payment workflows. A successful unit test or
+build does not by itself validate permissions, secret handling, dependency
+risk, provider boundaries, Worker packaging or release configuration. The full
+gate validates OpenSpec, security tests, secret scanning, OpenGrep, CodeQL,
+dependency advisories, whitespace, Astro and Worker builds, and Wrangler dry
+runs. These checks do not publish, deploy or contact payment providers; the
+dependency audit and provider-independent dry runs are validation only.
 
 The local hook can be bypassed. Configure branch protection to require the application CI and CodeQL gate checks. Full `security-audit` is a separate six-phase workflow only when explicitly requested. See [SECURITY.md](SECURITY.md) and [local CI guide](docs/LOCAL-CI-AND-SECURITY.md) for false-positive review and setup.
 

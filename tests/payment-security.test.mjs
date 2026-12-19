@@ -1814,3 +1814,202 @@ test("real Appwrite dispute adapter freezes payment and registration in one tran
     ),
   );
 });
+
+test("real Appwrite dispute flag rolls back the payment freeze when the registration write fails", async () => {
+  const calls = [];
+  const settings = {
+    ...env,
+    APPWRITE_ENDPOINT: "https://appwrite.example.test/v1",
+    APPWRITE_DATABASE_ID: "db",
+    REGISTRATION_TABLE_ID: "registrations",
+    PAYMENT_TABLE_ID: "payments",
+    IDENTITY_TABLE_ID: "identities",
+    PAYMENT_EVENT_TABLE_ID: "events",
+  };
+  const fetcher = async (url, options) => {
+    const path = new URL(url).pathname;
+    const body = options.body ? JSON.parse(options.body) : null;
+    calls.push({ path, method: options.method, body });
+    if (path.endsWith("/transactions") && options.method === "POST")
+      return Response.json({ $id: "tx1" });
+    if (path.endsWith("/registrations/rows/reg1") && options.method === "PATCH")
+      return Response.json({ message: "unavailable" }, { status: 503 });
+    return Response.json({ ok: true });
+  };
+  const store = makeStore(settings, fetcher);
+  await assert.rejects(
+    store.flagDispute({ $id: "reg1" }, { $id: "reg1" }, "dispute1"),
+  );
+  assert.ok(
+    calls.some(
+      (c) =>
+        c.method === "PATCH" &&
+        c.body?.transactionId === "tx1" &&
+        c.path.endsWith("/payments/rows/reg1"),
+    ),
+  );
+  assert.ok(
+    calls.some(
+      (c) =>
+        c.method === "PATCH" &&
+        c.body?.rollback === true &&
+        c.path.endsWith("/transactions/tx1"),
+    ),
+  );
+  assert.equal(
+    calls.some((c) => c.method === "PATCH" && c.body?.commit === true),
+    false,
+  );
+});
+
+const disputeFake = () => {
+  const rows = new Map();
+  const settings = {
+    ...env,
+    APPWRITE_ENDPOINT: "https://appwrite.example.test/v1",
+    APPWRITE_DATABASE_ID: "db",
+    DISPUTE_TABLE_ID: "disputes",
+    REGISTRATION_TABLE_ID: "registrations",
+    PAYMENT_TABLE_ID: "payments",
+    IDENTITY_TABLE_ID: "identities",
+    PAYMENT_EVENT_TABLE_ID: "events",
+  };
+  const fetcher = async (url, options) => {
+    const u = new URL(url),
+      body = options.body ? JSON.parse(options.body) : {},
+      m = u.pathname.match(/\/tables\/([^/]+)\/rows(?:\/([^/]+))?$/);
+    if (u.pathname.endsWith("/transactions") && options.method === "POST")
+      return Response.json({ $id: "tx1" });
+    if (u.pathname.endsWith("/transactions/tx1")) return Response.json({});
+    if (!m) return Response.json({ ok: true });
+    const [, table, rowId] = m;
+    const key = table + "/" + rowId;
+    if (options.method === "GET" && rowId) {
+      return rows.has(key)
+        ? Response.json(rows.get(key))
+        : Response.json({ message: "not found" }, { status: 404 });
+    }
+    if (options.method === "POST" && !rowId) {
+      if (rows.has(table + "/" + body.rowId))
+        return Response.json({ message: "conflict" }, { status: 409 });
+      rows.set(table + "/" + body.rowId, { $id: body.rowId, ...body.data });
+      return Response.json(rows.get(table + "/" + body.rowId));
+    }
+    if (options.method === "PATCH" && rowId) {
+      const current = rows.get(key) ?? {};
+      if (!body.transactionId || true) {
+        rows.set(key, { ...current, ...body.data });
+      }
+      return Response.json(rows.get(key));
+    }
+    return Response.json({ ok: true });
+  };
+  return { rows, store: makeStore(settings, fetcher) };
+};
+const disputeRecord = {
+  provider: "stripe",
+  providerRef: "dp_1",
+  paymentRef: "pi_1",
+  amountMinor: 1000,
+  currency: "EUR",
+  status: "needs_response",
+};
+const disputeOwner = { $id: "reg1", ownerId: "owner1", eventId: env.EVENT_ID };
+const disputeAttempt = {
+  $id: "reg1",
+  provider: "stripe",
+  paymentRef: "pi_1",
+  providerRef: "cs_1",
+  ownerId: "owner1",
+  eventId: env.EVENT_ID,
+};
+
+test("real Appwrite dispute adapter creates a dispute once and rejects a repeat with different evidence", async () => {
+  const { rows, store } = disputeFake();
+  const data = {
+    registrationId: "reg1",
+    ownerId: "owner1",
+    eventId: env.EVENT_ID,
+    providerRef: "dp_1",
+    paymentRef: "pi_1",
+    status: "needs_response",
+    amountMinor: 1000,
+    checkedAt: "2027-01-01T00:00:00.000Z",
+  };
+  await store.recordDispute(disputeOwner, disputeAttempt, "d1", data);
+  assert.equal(rows.get("disputes/d1").status, "needs_response");
+  await store.recordDispute(disputeOwner, disputeAttempt, "d1", data);
+  assert.equal(
+    [...rows.keys()].filter((k) => k.startsWith("disputes/")).length,
+    1,
+  );
+  await assert.rejects(
+    store.recordDispute(disputeOwner, disputeAttempt, "d1", {
+      ...data,
+      providerRef: "dp_other",
+    }),
+    (error) =>
+      error instanceof Fault && error.code === "dispute_storage_mismatch",
+  );
+  assert.equal(rows.get("disputes/d1").providerRef, "dp_1");
+});
+
+test("real Appwrite dispute adapter clears a prior review when the dispute status changes", async () => {
+  const { rows, store } = disputeFake();
+  const data = {
+    registrationId: "reg1",
+    ownerId: "owner1",
+    eventId: env.EVENT_ID,
+    providerRef: "dp_1",
+    paymentRef: "pi_1",
+    status: "needs_response",
+    amountMinor: 1000,
+    checkedAt: "2027-01-01T00:00:00.000Z",
+  };
+  await store.recordDispute(disputeOwner, disputeAttempt, "d1", data);
+  rows.get("disputes/d1").reviewedAt = "2027-01-02T00:00:00.000Z";
+  rows.get("disputes/d1").reviewedBy = "staff1";
+  rows.get("disputes/d1").reviewedStatus = "needs_response";
+  await store.recordDispute(disputeOwner, disputeAttempt, "d1", {
+    ...data,
+    status: "won",
+  });
+  assert.equal(rows.get("disputes/d1").status, "won");
+  assert.equal(rows.get("disputes/d1").reviewedAt, null);
+  assert.equal(rows.get("disputes/d1").reviewedBy, null);
+  assert.equal(rows.get("disputes/d1").reviewedStatus, null);
+});
+
+test("real Appwrite dispute adapter refuses to record without a distinct dispute table", async () => {
+  const { rows, store } = disputeFake();
+  const data = {
+    registrationId: "reg1",
+    ownerId: "owner1",
+    eventId: env.EVENT_ID,
+    providerRef: "dp_1",
+    paymentRef: "pi_1",
+    status: "needs_response",
+    amountMinor: 1000,
+    checkedAt: "2027-01-01T00:00:00.000Z",
+  };
+  const misconfigured = makeStore(
+    {
+      ...env,
+      APPWRITE_ENDPOINT: "https://appwrite.example.test/v1",
+      APPWRITE_DATABASE_ID: "db",
+      APPWRITE_PROJECT_ID: "p",
+      DISPUTE_TABLE_ID: "registrations",
+      REGISTRATION_TABLE_ID: "registrations",
+      PAYMENT_TABLE_ID: "payments",
+      PAYMENT_EVENT_TABLE_ID: "events",
+      IDENTITY_TABLE_ID: "identities",
+    },
+    async () => Response.json({ ok: true }),
+  );
+  await assert.rejects(
+    misconfigured.recordDispute(disputeOwner, disputeAttempt, "d2", data),
+    (error) =>
+      error instanceof Fault && error.code === "dispute_config_required",
+  );
+  assert.equal(rows.has("disputes/d2"), false);
+});

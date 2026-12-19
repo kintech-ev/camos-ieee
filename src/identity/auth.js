@@ -229,6 +229,7 @@ const registration = createRegistrationUI({
     $("verified-email").textContent = "";
     await load();
   },
+  search: location.search,
 });
 $("open-registration").onclick = () => run(() => registration.open());
 $("reg-account").onclick = () =>

@@ -26,3 +26,22 @@ The system SHALL derive owner identity from the session and store editable parti
 
 - **WHEN** a verified ORCID identity has accessible affiliation data and the institution field is empty
 - **THEN** the system may suggest a value and allow manual edits.
+
+### Requirement: Accessible participant registration wizard
+
+The participant registration wizard SHALL expose required fields and validation errors programmatically, and SHALL move keyboard focus to the active step after navigation and to the submission status after a successful submission.
+
+#### Scenario: Required registration field is missing
+
+- **WHEN** a participant attempts to continue with a missing required field
+- **THEN** the field is identified as invalid, its associated error is exposed, and focus moves to that field.
+
+#### Scenario: Participant changes registration step
+
+- **WHEN** a participant continues to or returns to a wizard step
+- **THEN** focus moves to that step's heading.
+
+#### Scenario: Registration is submitted
+
+- **WHEN** the server accepts the registration
+- **THEN** focus moves to the registration status announcement without claiming payment or attendance confirmation.

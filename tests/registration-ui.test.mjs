@@ -1,24 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRegistrationUI } from "../src/identity/registration.js";
+import {
+  createRegistrationUI,
+  paymentReturnNotice,
+} from "../src/identity/registration.js";
 // DOM contract test; this does not simulate CSS, browser security headers or layout.
 const html = readFileSync(
   new URL("../src/identity/index.html", import.meta.url),
   "utf8",
 );
-function fixture() {
+const css = readFileSync(
+  new URL("../src/identity/auth.css", import.meta.url),
+  "utf8",
+);
+function fixture({ search = "" } = {}) {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
   assert.equal(new Set(ids).size, ids.length);
+  let doc;
   class Element {
     constructor() {
       this.value = "";
       this.hidden = false;
+      this.valid = true;
       this.children = [];
       this.attrs = {};
+      this.events = {};
       this.checked = false;
       this.textContent = "";
       this.classList = { toggle() {} };
+    }
+    focus() {
+      doc.activeElement = this;
     }
     append(...children) {
       this.children.push(...children);
@@ -32,7 +45,9 @@ function fixture() {
     removeAttribute(k) {
       delete this.attrs[k];
     }
-    addEventListener() {}
+    addEventListener(type, handler) {
+      this.events[type] = handler;
+    }
     querySelectorAll() {
       return [];
     }
@@ -40,18 +55,64 @@ function fixture() {
       return true;
     }
     checkValidity() {
-      return true;
+      return this.valid;
     }
-    closest() {
+    closest(selector) {
+      if (
+        selector === "[hidden]" &&
+        this.id === "reg-paperId" &&
+        get("reg-paper-box").hidden
+      )
+        return get("reg-paper-box");
+      return null;
+    }
+    querySelector(selector) {
+      if (selector === "legend")
+        return (
+          this.children.find((child) => child.tagName === "LEGEND") || null
+        );
+      if (selector === 'input[type="radio"]')
+        return (
+          this.children
+            .map((child) => child.children?.[0])
+            .find((child) => child?.type === "radio") || null
+        );
       return null;
     }
   }
   const els = Object.fromEntries(ids.map((id) => [id, new Element()]));
+  for (const [id, element] of Object.entries(els)) element.id = id;
   const get = (id) => {
     assert.ok(els[id], id);
     return els[id];
   };
   get("reg-steps").children = Array.from({ length: 4 }, () => new Element());
+  for (const step of ["category", "participant", "billing", "review"]) {
+    const fieldset = get("reg-" + step + "-step");
+    const controls = {
+      category: ["reg-paperId"],
+      participant: ["reg-name", "reg-institution", "reg-country"],
+      billing: [
+        "reg-payerType",
+        "reg-payerName",
+        "reg-payerEmail",
+        "reg-payerCountry",
+      ],
+      review: [],
+    }[step];
+    fieldset.querySelectorAll = (selector) => {
+      assert.equal(selector, "input:not([type=radio]), select");
+      return controls.map(get);
+    };
+    const legend = {
+      id: "reg-" + step + "-legend",
+      focus() {
+        doc.activeElement = this;
+      },
+    };
+    fieldset.querySelector = (selector) =>
+      selector === "legend" ? legend : null;
+  }
   get("registration-form").reset = () => {
     for (const n of [
       "name",
@@ -65,7 +126,7 @@ function fixture() {
     ])
       get("reg-" + n).value = "";
   };
-  const doc = {
+  doc = {
     getElementById: get,
     createElement: () => new Element(),
     querySelector: (q) => {
@@ -170,10 +231,14 @@ function fixture() {
       loggedOut = true;
       ui.clear();
     },
+    search,
   });
   const choose = (key) => {
-    for (const l of get("reg-categories").children)
-      l.children[0].checked = l.children[0].value === key;
+    for (const label of get("reg-categories").children) {
+      const input = label.children[0];
+      input.checked = input.value === key;
+      if (input.checked) input.events.change?.();
+    }
   };
   return {
     ui,
@@ -209,6 +274,12 @@ function fixture() {
     get msg() {
       return msgText;
     },
+    get focused() {
+      return doc.activeElement?.id;
+    },
+    get focusedType() {
+      return doc.activeElement?.type;
+    },
   };
 }
 test("real registration UI step events: save and exit, resume, review then submit", async () => {
@@ -219,6 +290,7 @@ test("real registration UI step events: save and exit, resume, review then submi
   f.choose("full-regular");
   await f.get("reg-next").onclick();
   assert.equal(f.get("reg-participant-step").hidden, false);
+  assert.equal(f.focused, "reg-participant-legend");
   f.get("reg-name").value = "Edited participant";
   await f.get("reg-save").onclick();
   assert.equal(f.loggedOut, true);
@@ -229,13 +301,18 @@ test("real registration UI step events: save and exit, resume, review then submi
   await f.get("reg-next").onclick();
   await f.get("reg-next").onclick();
   assert.equal(f.get("reg-billing-step").hidden, false);
+  assert.equal(f.focused, "reg-billing-legend");
   f.get("reg-payerType").value = "self";
   await f.get("reg-next").onclick();
   assert.equal(f.get("reg-review-step").hidden, false);
+  assert.equal(f.focused, "reg-review-legend");
   await assert.rejects(f.get("reg-submit").onclick(), /Accept/);
+  assert.equal(f.focused, "reg-accept");
+  assert.equal(f.get("reg-accept").attrs["aria-invalid"], "true");
   f.get("reg-accept").checked = true;
   await f.get("reg-submit").onclick();
   assert.equal(f.get("reg-submitted").hidden, false);
+  assert.equal(f.focused, "reg-status");
   assert.equal(f.get("reg-editor").hidden, true);
   assert.ok(
     f
@@ -248,6 +325,135 @@ test("real registration UI step events: save and exit, resume, review then submi
   assert.equal(f.get("reg-final-summary").children.length, 0);
   assert.equal(f.get("reg-contact-email").textContent, "owner2@example.test");
   delete globalThis.document;
+});
+
+test("registration validation identifies and focuses invalid fields", async () => {
+  const f = fixture();
+  await f.ui.open();
+  f.choose("full-regular");
+  await f.get("reg-next").onclick();
+  f.get("reg-name").value = "";
+  f.get("reg-country").value = "";
+
+  await assert.rejects(f.get("reg-next").onclick(), /Enter your full name/);
+  assert.equal(f.focused, "reg-name");
+  assert.equal(f.get("reg-name").attrs["aria-invalid"], "true");
+  assert.equal(f.get("reg-name-error").hidden, false);
+  assert.equal(f.get("reg-country-error").hidden, true);
+
+  f.get("reg-name").value = "Sample Participant";
+  f.get("reg-country").value = "Brazil";
+  await f.get("reg-next").onclick();
+  f.get("reg-payerType").value = "institution";
+  f.get("reg-payerType").onchange();
+  assert.equal(f.get("reg-payerName").required, true);
+  assert.equal(f.get("reg-payerEmail").required, true);
+  assert.equal(f.get("reg-payerCountry").required, true);
+  await assert.rejects(
+    f.get("reg-next").onclick(),
+    /payer name or organization/,
+  );
+  assert.equal(f.focused, "reg-payerName");
+  assert.equal(f.get("reg-payerName").attrs["aria-invalid"], "true");
+  assert.equal(f.get("reg-payerName-error").hidden, false);
+  await f.get("reg-back").onclick();
+  assert.equal(f.focused, "reg-participant-legend");
+  delete globalThis.document;
+});
+
+test("registration validation focuses missing categories and invalid paper references", async () => {
+  const f = fixture();
+  await f.ui.open();
+  await assert.rejects(
+    f.get("reg-next").onclick(),
+    /Choose a registration category/,
+  );
+  assert.equal(f.get("reg-categories").attrs["aria-invalid"], "true");
+  assert.equal(f.get("reg-category-error").hidden, false);
+  assert.equal(f.focusedType, "radio");
+
+  f.choose("full-student-author");
+  f.get("reg-paperId").value = "invalid paper reference";
+  f.get("reg-paperId").valid = false;
+  await assert.rejects(
+    f.get("reg-next").onclick(),
+    /Check the highlighted field/,
+  );
+  assert.equal(f.get("reg-paperId").attrs["aria-invalid"], "true");
+  assert.equal(f.get("reg-paperId-error").hidden, false);
+  assert.equal(f.focused, "reg-paperId");
+  delete globalThis.document;
+});
+
+test("billing validation focuses malformed email and missing country", async () => {
+  const f = fixture();
+  await f.ui.open();
+  f.choose("full-regular");
+  await f.get("reg-next").onclick();
+  f.get("reg-name").value = "Sample Participant";
+  f.get("reg-country").value = "Brazil";
+  await f.get("reg-next").onclick();
+  f.get("reg-payerType").value = "institution";
+  f.get("reg-payerType").onchange();
+  f.get("reg-payerName").value = "Example University";
+  f.get("reg-payerEmail").value = "invalid email";
+  f.get("reg-payerEmail").valid = false;
+  f.get("reg-payerCountry").value = "Brazil";
+
+  await assert.rejects(f.get("reg-next").onclick(), /valid billing email/);
+  assert.equal(f.get("reg-payerEmail").attrs["aria-invalid"], "true");
+  assert.equal(f.get("reg-payerEmail-error").hidden, false);
+  assert.equal(f.focused, "reg-payerEmail");
+
+  f.get("reg-payerEmail").value = "valid@example.test";
+  f.get("reg-payerEmail").valid = true;
+  f.get("reg-payerCountry").value = "";
+  await assert.rejects(
+    f.get("reg-next").onclick(),
+    /Enter the billing country/,
+  );
+  assert.equal(f.get("reg-payerCountry").attrs["aria-invalid"], "true");
+  assert.equal(f.get("reg-payerCountry-error").hidden, false);
+  assert.equal(f.focused, "reg-payerCountry");
+  delete globalThis.document;
+});
+
+test("registration required fields have accessible semantics and contact email is not a label", () => {
+  assert.match(html, /id="reg-name"[^>]*required/);
+  assert.match(html, /id="reg-country"[^>]*required/);
+  assert.match(html, /id="reg-payerType"[^>]*required/);
+  assert.match(html, /id="reg-name"[^>]*autocomplete="name"/);
+  assert.match(html, /id="reg-name"[^>]*aria-describedby="reg-name-error"/);
+  assert.match(
+    html,
+    /id="reg-payerEmail"[^>]*aria-describedby="reg-payerEmail-error"/,
+  );
+  assert.match(html, /<p[^>]*>Verified contact email<\/p>/);
+  assert.doesNotMatch(html, /<label>Verified contact email<\/label>/);
+});
+
+test("registration focus indicator has at least 3:1 contrast on light surfaces", () => {
+  const focusColor = css.match(/--focus:\s*(#[\da-f]{6})/i)?.[1];
+  assert.ok(focusColor);
+  assert.match(css, /outline:\s*3px solid var\(--focus\)/);
+  const luminance = (hex) => {
+    const [r, g, b] = hex.match(/[\da-f]{2}/gi).map((value) => {
+      const channel = parseInt(value, 16) / 255;
+      return channel <= 0.04045
+        ? channel / 12.92
+        : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const background of ["#ffffff", "#eef4f8", "#eaf4fa"]) {
+    const contrast =
+      (Math.max(luminance(focusColor), luminance(background)) + 0.05) /
+      (Math.min(luminance(focusColor), luminance(background)) + 0.05);
+    assert.ok(
+      contrast >= 3,
+      `${focusColor} against ${background}: ${contrast}`,
+    );
+  }
 });
 test("registration UI accepts only checkout hosts for the returned payment environment", async () => {
   const f = fixture(),
@@ -304,5 +510,85 @@ test("registration UI reports provider verification without sandbox or attendanc
     f.get("reg-payment-status").textContent,
     /sandbox|attendance confirmed/i,
   );
+  delete globalThis.document;
+});
+
+test("provider return notice never claims payment and ignores unknown outcomes", () => {
+  const returned = paymentReturnNotice(
+    "?registration=r1&provider=stripe&result=returned",
+  );
+  const cancelled = paymentReturnNotice(
+    "?registration=r1&provider=paypal&result=cancelled",
+  );
+  assert.match(returned, /redirect does not confirm payment/);
+  assert.match(cancelled, /does not confirm that no payment exists/);
+  assert.doesNotMatch(
+    returned + cancelled,
+    /payment (?:is|was) (?:confirmed|recorded)/i,
+  );
+  assert.equal(
+    paymentReturnNotice("?registration=r1&provider=stripe&result=paid"),
+    null,
+  );
+  assert.equal(paymentReturnNotice("?provider=stripe&result=returned"), null);
+  assert.equal(
+    paymentReturnNotice("?registration=r1&provider=other&result=returned"),
+    null,
+  );
+});
+
+test("clearing registration state removes stale provider return notices", () => {
+  const f = fixture();
+  const notice = f.get("reg-return-notice");
+  notice.textContent = "Stale checkout notice";
+  notice.hidden = false;
+
+  f.ui.clear();
+
+  assert.equal(notice.textContent, "");
+  assert.equal(notice.hidden, true);
+  delete globalThis.document;
+});
+
+test("registration displays a provider return notice after loading and consumes it", async () => {
+  globalThis.history = { replaceState: () => {} };
+  globalThis.location = { pathname: "/participant" };
+  const f = fixture({
+    search: "?registration=sample-owner1&provider=paypal&result=returned",
+  });
+
+  await f.ui.open();
+
+  const notice = f.get("reg-return-notice");
+  assert.equal(notice.hidden, false);
+  assert.match(notice.textContent, /redirect does not confirm payment/);
+
+  await f.ui.open();
+  assert.equal(notice.hidden, true);
+  assert.equal(notice.textContent, "");
+  delete globalThis.history;
+  delete globalThis.location;
+  delete globalThis.document;
+});
+
+test("provider return notice is not shown for another registration", async () => {
+  globalThis.history = { replaceState: () => {} };
+  globalThis.location = { pathname: "/participant" };
+  const f = fixture({
+    search: "?registration=sample-owner1&provider=paypal&result=returned",
+  });
+  f.owner("owner2");
+
+  await f.ui.open();
+
+  const notice = f.get("reg-return-notice");
+  assert.equal(notice.hidden, true);
+  assert.equal(notice.textContent, "");
+  f.owner("owner1");
+  await f.ui.open();
+  assert.equal(notice.hidden, true);
+  assert.equal(notice.textContent, "");
+  delete globalThis.history;
+  delete globalThis.location;
   delete globalThis.document;
 });

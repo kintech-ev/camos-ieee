@@ -20,4 +20,4 @@
 
 ## 3. Production domain
 
-- [ ] 3.1 Connect the production domain in GitHub Pages after registrar and DNS setup
+- [x] 3.1 Verify the production domain connection in GitHub Pages after registrar and DNS setup. GitHub Pages reports `camos.ieee.org` with HTTPS enforcement; DNS resolves to GitHub Pages and the public site returns HTTP 200 (verified 2026-12-19).
