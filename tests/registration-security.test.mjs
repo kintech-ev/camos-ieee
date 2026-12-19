@@ -5,8 +5,8 @@ import {
   registrationPolicy,
   registrationId,
   handleRegistration,
-} from "../workers/identity/registration.mjs";
-import { Fault } from "../workers/registration-payment/security.mjs";
+} from "../workers/identity/registration/registration.mjs";
+import { Fault } from "../workers/security/security.mjs";
 const now = Date.parse("2026-12-16T20:00:00Z"),
   origin = "https://auth.example.test";
 const catalog = {

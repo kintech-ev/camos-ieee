@@ -1,11 +1,11 @@
-import { demand, id } from "../registration-payment/security.mjs";
-import { domainKey, random } from "../identity/crypto.mjs";
+import { demand, id } from "../security/security.mjs";
+import { domainKey, random } from "../crypto/crypto.mjs";
 import { evidenceStore } from "../identity/evidence.mjs";
 import { privacyStore } from "../identity/privacy.mjs";
 import { lifecycleStore } from "../registration-payment/lifecycle.mjs";
 import { queueStatusNotice } from "../identity/status-notices.mjs";
 import { iso } from "../identity/util.mjs";
-import { privateDb, equal, order, limit } from "./db.mjs";
+import { privateDb, equal, order, limit } from "../persistence/db.mjs";
 import { roleStore } from "./roles.mjs";
 
 const hash = (...x) => domainKey(...x);

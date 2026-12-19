@@ -5,7 +5,7 @@ import {
   fixedUrl,
   outbound,
   Fault,
-} from "../registration-payment/security.mjs";
+} from "../security/security.mjs";
 export const equal = (column, value) => ({
   method: "equal",
   column,

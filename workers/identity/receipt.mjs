@@ -1,10 +1,5 @@
 // Transactional acknowledgement only. Appwrite+Resend SMTP handles authentication OTP.
-import {
-  demand,
-  id,
-  outbound,
-  Fault,
-} from "../registration-payment/security.mjs";
+import { demand, id, outbound, Fault } from "../security/security.mjs";
 import { address } from "./util.mjs";
 export async function sendRegistrationReceipt({
   env,

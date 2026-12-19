@@ -1,4 +1,4 @@
-import { demand, outbound, assertUpstream } from "./security.mjs";
+import { demand, outbound, assertUpstream } from "../security/security.mjs";
 export const validOrcid = (v) => {
   if (typeof v !== "string" || !/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(v))
     return false;

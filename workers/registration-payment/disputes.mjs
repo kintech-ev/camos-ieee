@@ -1,7 +1,6 @@
-// Minimal provider-confirmed dispute ledger; never store buyer messages/evidence.
-// An acknowledgement is administrative only, never a provider resolution.
-import { demand, id, providerId, validAmount } from "./security.mjs";
-import { domainKey } from "../identity/crypto.mjs";
+import { demand, id, providerId, validAmount } from "../security/security.mjs";
+import { domainKey } from "../crypto/crypto.mjs";
+import { normalizedReason } from "../validation/reason.mjs";
 export const disputeKey = (provider, ref) =>
   domainKey("dispute-v1", provider, ref);
 const statusOk = (x) => typeof x === "string" && /^[A-Za-z_]{2,40}$/.test(x);
@@ -44,10 +43,7 @@ export async function acknowledgeDispute(store, r, actor, body, now) {
       Object.keys(body).length === 3 &&
       id(body.disputeId) &&
       typeof body.expectedStatus === "string" &&
-      typeof body.reason === "string" &&
-      body.reason.trim().length >= 5 &&
-      body.reason.length <= 500 &&
-      !/[\u0000-\u001f\u007f]/.test(body.reason),
+      normalizedReason(body) !== null,
     400,
     "invalid_dispute_acknowledgement",
   );

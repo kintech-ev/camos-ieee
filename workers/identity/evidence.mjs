@@ -6,9 +6,9 @@ import {
   readBounded,
   Fault,
   blockingCancellation,
-} from "../registration-payment/security.mjs";
-import { privateDb } from "../admin/db.mjs";
-import { domainKey } from "./crypto.mjs";
+} from "../security/security.mjs";
+import { privateDb } from "../persistence/db.mjs";
+import { domainKey } from "../crypto/crypto.mjs";
 export const MAX_EVIDENCE = 2 * 1024 * 1024;
 export const studentCategory = (c) =>
   ["full-student-author", "student-non-author"].includes(c);

@@ -13,7 +13,7 @@ import {
   paymentCronTasks,
 } from "../workers/registration-payment/index.mjs";
 import paymentWorker from "../workers/registration-payment/index.mjs";
-import { Fault } from "../workers/registration-payment/security.mjs";
+import { Fault } from "../workers/security/security.mjs";
 
 const read = (name) => {
   const text = readFileSync(

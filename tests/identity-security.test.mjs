@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { createAuthHandler } from "../workers/identity/index.mjs";
 import { IdentityState } from "../workers/identity/state.mjs";
 import { identityStore, linkDigest } from "../workers/identity/appwrite.mjs";
-import { Fault } from "../workers/registration-payment/security.mjs";
+import { Fault } from "../workers/security/security.mjs";
 import {
   authorizationUrl,
   providerConfig,
   validateIdToken,
   exchangeProvider,
 } from "../workers/identity/providers.mjs";
-import { b64, random } from "../workers/identity/crypto.mjs";
+import { b64, random } from "../workers/crypto/crypto.mjs";
 const origin = "https://auth.example.test",
   fixed = Date.now(),
   env = {

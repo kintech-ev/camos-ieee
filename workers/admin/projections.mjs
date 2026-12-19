@@ -4,11 +4,11 @@ import {
   id,
   validAmount,
   blockingCancellation,
-} from "../registration-payment/security.mjs";
+} from "../security/security.mjs";
 import {
   registrationId,
   registrationPolicy,
-} from "../identity/registration.mjs";
+} from "../identity/registration/registration.mjs";
 import { getEvidence, evidenceVersion } from "../identity/evidence.mjs";
 import { attendancePolicy } from "./attendance.mjs";
 import {

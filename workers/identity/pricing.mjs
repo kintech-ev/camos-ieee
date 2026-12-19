@@ -1,10 +1,5 @@
 // Approved, versioned fee windows. No implicit defaults or public coupon input.
-import {
-  demand,
-  id,
-  validAmount,
-  fixedUrl,
-} from "../registration-payment/security.mjs";
+import { demand, id, validAmount, fixedUrl } from "../security/security.mjs";
 const cats = [
   "full-author",
   "full-student-author",

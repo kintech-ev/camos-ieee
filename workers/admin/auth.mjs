@@ -5,7 +5,7 @@ import {
   id,
   fixedUrl,
   outbound,
-} from "../registration-payment/security.mjs";
+} from "../security/security.mjs";
 export const roleLabels = Object.freeze({
   "camos-registration-manager": ["registrations.read", "registrations.contact"],
   "camos-document-reviewer": ["eligibility.read", "eligibility.review"],

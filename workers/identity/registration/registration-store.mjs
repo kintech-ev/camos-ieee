@@ -4,9 +4,9 @@ import {
   Fault,
   fixedUrl,
   outbound,
-} from "../registration-payment/security.mjs";
-import { privateDb } from "../admin/db.mjs";
-import { domainKey } from "./crypto.mjs";
+} from "../../security/security.mjs";
+import { privateDb } from "../../persistence/db.mjs";
+import { domainKey } from "../../crypto/crypto.mjs";
 import { emptyFields, fields } from "./registration-fields.mjs";
 
 const hash = (...v) => domainKey(...v);

@@ -260,7 +260,7 @@ test("tracked preview embeds the current client script, styles and matching CSP 
 });
 
 test("CodeQL gate analyzes tracked dense source and excludes the generated preview", () => {
-  const script = read("scripts/codeql-local.mjs");
+  const script = read("scripts/codeql/codeql-local.mjs");
   assert.match(
     script,
     /CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES:\s*["']true["']/,
@@ -347,7 +347,10 @@ test("CodeQL workflow blocks on the SARIF artifact instead of requiring the CLI 
     /actions\/download-artifact@[0-9a-f]{40}/,
     "download-artifact must be pinned to a full SHA",
   );
-  assert.match(gatePart, /node scripts\/codeql-sarif-gate\.mjs codeql-results/);
+  assert.match(
+    gatePart,
+    /node scripts\/codeql\/codeql-sarif-gate\.mjs codeql-results/,
+  );
   assert.doesNotMatch(
     gatePart,
     /codeql:local|codeql-action\/init/,
@@ -355,13 +358,44 @@ test("CodeQL workflow blocks on the SARIF artifact instead of requiring the CLI 
   );
   assert.equal(
     pkg.scripts["codeql:sarif-gate"],
-    "node scripts/codeql-sarif-gate.mjs",
+    "node scripts/codeql/codeql-sarif-gate.mjs",
   );
+});
+
+test("CodeQL workflow runs the gate from either base-commit layout", () => {
+  const workflow = read(".github/workflows/codeql.yml");
+  const command = workflow.match(
+    /- name: Fail on unreviewed CodeQL security findings\n\s+run: \|\n((?: {10}.+\n)+)/,
+  )?.[1];
+  assert.ok(command, "workflow must select the gate from the checked-out base");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "camos-codeql-layout-"));
+  const run = () =>
+    spawnSync("sh", ["-c", command], { cwd: dir, encoding: "utf8" });
+  try {
+    fs.mkdirSync(path.join(dir, "scripts", "codeql"), { recursive: true });
+    const gate = (layout) =>
+      `if (process.argv[2] !== "codeql-results") process.exit(1); console.log("${layout}");\n`;
+    const legacy = path.join(dir, "scripts/codeql-sarif-gate.mjs");
+    const current = path.join(dir, "scripts/codeql/codeql-sarif-gate.mjs");
+    fs.writeFileSync(legacy, gate("legacy"));
+    let result = run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /legacy/);
+    fs.writeFileSync(current, gate("current"));
+    result = run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /current/);
+    fs.rmSync(legacy);
+    fs.rmSync(current);
+    assert.notEqual(run().status, 0, "missing base policy must fail closed");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("SARIF gate fails on an unreviewed finding and passes on an approved fingerprint", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "camos-sarif-"));
-  const gate = path.join(root, "scripts/codeql-sarif-gate.mjs");
+  const gate = path.join(root, "scripts/codeql/codeql-sarif-gate.mjs");
   const sarif = (ruleId, fingerprint) =>
     JSON.stringify({
       runs: [

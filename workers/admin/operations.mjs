@@ -5,13 +5,13 @@ import {
   jsonBody,
   requirementsSatisfied,
   blockingCancellation,
-} from "../registration-payment/security.mjs";
+} from "../security/security.mjs";
 import { discountPrice, lockedQuote } from "../identity/pricing.mjs";
 import {
   registrationPolicy,
   registrationId,
-} from "../identity/registration.mjs";
-import { hexDigest, random } from "../identity/crypto.mjs";
+} from "../identity/registration/registration.mjs";
+import { hexDigest, random } from "../crypto/crypto.mjs";
 import {
   getEvidence,
   verifiedEvidenceBytes,

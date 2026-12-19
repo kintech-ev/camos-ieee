@@ -4,8 +4,8 @@ import {
   fixedUrl,
   outbound,
   Fault,
-} from "../registration-payment/security.mjs";
-import { hexDigest } from "./crypto.mjs";
+} from "../security/security.mjs";
+import { hexDigest } from "../crypto/crypto.mjs";
 export const linkDigest = (proof) =>
   hexDigest(JSON.stringify([proof.provider, proof.issuer, proof.subject]));
 const clean = (v, max) =>

@@ -1,12 +1,12 @@
 // Bounded persistent, idempotent acknowledgement queue. No arbitrary messages.
-import { privateDb, equal, order, limit } from "../admin/db.mjs";
+import { privateDb, equal, order, limit } from "../persistence/db.mjs";
 import {
   id,
   demand,
   outbound,
   Fault,
   blockingCancellation,
-} from "../registration-payment/security.mjs";
+} from "../security/security.mjs";
 import { sendRegistrationReceipt } from "./receipt.mjs";
 import { iso, userReader } from "./util.mjs";
 export function notificationStore(env, fetcher = fetch) {

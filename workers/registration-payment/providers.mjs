@@ -7,7 +7,7 @@ import {
   outbound,
   assertUpstream,
   paymentEnvironment,
-} from "./security.mjs";
+} from "../security/security.mjs";
 const stripeBase = "https://api.stripe.com/v1";
 const stripeId = (v, contract) =>
   providerId(v) && v.startsWith(contract.stripeSessionPrefix);

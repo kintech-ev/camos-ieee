@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { disputeKey } from "../workers/registration-payment/disputes.mjs";
 import { archiveKey } from "../workers/registration-payment/recovery.mjs";
 import { certificateNameHash } from "../workers/admin/attendance.mjs";
-import { registrationId } from "../workers/identity/registration.mjs";
+import { registrationId } from "../workers/identity/registration/registration.mjs";
 import { uploadEvidence } from "../workers/identity/evidence.mjs";
 import { purgeSupersededDocuments } from "../workers/identity/retention.mjs";
-import { hexDigest } from "../workers/identity/crypto.mjs";
+import { hexDigest } from "../workers/crypto/crypto.mjs";
 
 const now = Date.parse("2027-02-01T10:00:00Z");
 const sha = "9ee34f84cf10ffbda82edd84be5ffa3047b90f9fc262433df95fed337572f8c0";

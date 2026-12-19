@@ -7,7 +7,7 @@ import {
   stripeSignature,
   providerId,
   paymentEnvironment,
-} from "./security.mjs";
+} from "../security/security.mjs";
 import { acquireAttemptLease, archiveKey } from "./recovery.mjs";
 import { recordDispute, disputeKey } from "./disputes.mjs";
 

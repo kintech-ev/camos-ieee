@@ -8,22 +8,22 @@ import {
   jsonBody,
   requirementsSatisfied,
   blockingCancellation,
-} from "../registration-payment/security.mjs";
-import { privacyPolicy, privacyStore, requestPrivacy } from "./privacy.mjs";
-import { priceLock, priceContract } from "./pricing.mjs";
+} from "../../security/security.mjs";
+import { privacyPolicy, privacyStore, requestPrivacy } from "../privacy.mjs";
+import { priceLock, priceContract } from "../pricing.mjs";
 import {
   cancellationPolicy,
   cancellationDetails,
   requestCancellation,
   lifecycleStore,
-} from "../registration-payment/lifecycle.mjs";
-import { sendRegistrationReceipt } from "./receipt.mjs";
+} from "../../registration-payment/lifecycle.mjs";
+import { sendRegistrationReceipt } from "../receipt.mjs";
 import {
   evidenceStatus,
   uploadEvidence,
   studentCategory,
   evidenceStore,
-} from "./evidence.mjs";
+} from "../evidence.mjs";
 import {
   keys,
   fields,
@@ -32,7 +32,7 @@ import {
   QUOTE_LEAD_MS,
   QUOTE_TTL_MS,
 } from "./registration-fields.mjs";
-import { domainKey } from "./crypto.mjs";
+import { domainKey } from "../../crypto/crypto.mjs";
 import {
   MAX_VERSION,
   registrationId,

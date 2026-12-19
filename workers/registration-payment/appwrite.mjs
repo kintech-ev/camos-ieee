@@ -1,6 +1,12 @@
 import { queueStatusNotice } from "../identity/status-notices.mjs";
-import { privateDb } from "../admin/db.mjs";
-import { demand, id, fixedUrl, outbound, Fault } from "./security.mjs";
+import { privateDb } from "../persistence/db.mjs";
+import {
+  demand,
+  id,
+  fixedUrl,
+  outbound,
+  Fault,
+} from "../security/security.mjs";
 export function makeStore(env, fetcher = fetch) {
   const endpoint = fixedUrl(env.APPWRITE_ENDPOINT);
   demand(

@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  Fault,
-  requirementsSatisfied,
-} from "../workers/registration-payment/security.mjs";
+import { Fault, requirementsSatisfied } from "../workers/security/security.mjs";
 import {
   recoverAttempt,
   retiredReference,
@@ -23,7 +20,7 @@ import {
 import { makeProviders } from "../workers/registration-payment/providers.mjs";
 import { processAccountDeletion } from "../workers/identity/account-deletion.mjs";
 import { requestPrivacy } from "../workers/identity/privacy.mjs";
-import { privateDb } from "../workers/admin/db.mjs";
+import { privateDb } from "../workers/persistence/db.mjs";
 const now = Date.parse("2027-01-10T12:00:00Z"),
   iso = (n) => new Date(n).toISOString();
 const env = {

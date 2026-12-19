@@ -1,9 +1,5 @@
-import {
-  demand,
-  id,
-  validAmount,
-  providerId,
-} from "../registration-payment/security.mjs";
+import { demand, id, validAmount, providerId } from "../security/security.mjs";
+import { normalizedReason } from "../validation/reason.mjs";
 const csvCell = (value) => {
   const s = value == null ? "" : String(value);
   // Spreadsheet applications may interpret strings beginning with control or formula prefixes.
@@ -16,10 +12,7 @@ export async function financeReport(store, body, env, actor, now, verify) {
   demand(
     Object.keys(body).length === 2 &&
       (body.cursor === null || id(body.cursor)) &&
-      typeof body.reason === "string" &&
-      body.reason.trim().length >= 5 &&
-      body.reason.length <= 500 &&
-      !/[\u0000-\u001f\u007f]/.test(body.reason),
+      normalizedReason(body) !== null,
     400,
     "invalid_report_request",
   );

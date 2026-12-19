@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SH8yh1sDiyoYTJwbC3TPlJ9z1962ZKK7NIGv8RO9Ljg='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"><title>CAMoS 2027 — Registration design preview</title><style>:root {
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tW1pySahzVdxcp/c1nwTF4chMcEPP3uAbTZODc9C2X0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"><title>CAMoS 2027 — Registration design preview</title><style>:root {
   --navy-950: #071b2f;
   --navy-900: #0b2d4d;
   --navy-800: #123e66;
@@ -3679,38 +3679,41 @@ p:last-child {
           "'": "&#39;",
         })[a],
     );
-  const icons = {
-    arrow: "M5 12h14m-6-6 6 6-6 6",
-    back: "M19 12H5m6-6-6 6 6 6",
-    check: "m5 12 4 4L19 6",
-    menu: "M4 6h16M4 12h16M4 18h16",
-    user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
-    users:
-      "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-    grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-    file: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
-    wallet: "M3 6h18v14H3zM3 6l15-4v4M21 11h-6v5h6",
-    chart: "M4 3v18h17M8 16v-4m5 4V8m5 8V5",
-    settings:
-      "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2",
-    shield: "M12 22s8-4 8-12V5l-8-3-8 3v5c0 8 8 12 8 12m-3-11 2 2 4-4",
-    mail: "M3 5h18v14H3zM3 5l9 8 9-8",
-    clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m0-16v6l4 2",
-    pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0m-8-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
-    calendar: "M3 5h18v16H3zM7 2v6m10-6v6M3 10h18",
-    external: "M14 3h7v7m0-7L10 14m7-1v8H3V7h8",
-    search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16m6-2 5 5",
-    download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
-    alert: "M12 3 2 21h20L12 3zm0 6v5m0 3h.01",
-    close: "m6 6 12 12M6 18 18 6",
-    upload: "M12 16V3m-5 5 5-5 5 5M4 17v4h16v-4",
-    chevron: "m9 5 7 7-7 7",
-    help: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-3-13a3 3 0 1 1 5 2.3c-1 .8-2 1.2-2 3.7m0 3h.01",
-  };
-  const ic = (n) =>
-    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
-    (icons[n] ? '<path d="' + icons[n] + '"/>' : "") +
-    "</svg>";
+  // Keep the icon renderer inline: this client is embedded as a raw script.
+  const ic = (() => {
+    const icons = {
+      arrow: "M5 12h14m-6-6 6 6-6 6",
+      back: "M19 12H5m6-6-6 6 6 6",
+      check: "m5 12 4 4L19 6",
+      menu: "M4 6h16M4 12h16M4 18h16",
+      user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+      users:
+        "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+      grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+      file: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
+      wallet: "M3 6h18v14H3zM3 6l15-4v4M21 11h-6v5h6",
+      chart: "M4 3v18h17M8 16v-4m5 4V8m5 8V5",
+      settings:
+        "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2",
+      shield: "M12 22s8-4 8-12V5l-8-3-8 3v5c0 8 8 12 8 12m-3-11 2 2 4-4",
+      mail: "M3 5h18v14H3zM3 5l9 8 9-8",
+      clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m0-16v6l4 2",
+      pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0m-8-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+      calendar: "M3 5h18v16H3zM7 2v6m10-6v6M3 10h18",
+      external: "M14 3h7v7m0-7L10 14m7-1v8H3V7h8",
+      search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16m6-2 5 5",
+      download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+      alert: "M12 3 2 21h20L12 3zm0 6v5m0 3h.01",
+      close: "m6 6 12 12M6 18 18 6",
+      upload: "M12 16V3m-5 5 5-5 5 5M4 17v4h16v-4",
+      chevron: "m9 5 7 7-7 7",
+      help: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-3-13a3 3 0 1 1 5 2.3c-1 .8-2 1.2-2 3.7m0 3h.01",
+    };
+    return (n) =>
+      '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
+      (icons[n] ? '<path d="' + icons[n] + '"/>' : "") +
+      "</svg>";
+  })();
   const money = (n) => "€" + n / 100;
   const cat = (id) => d.categories.find((x) => x.id === id) || d.categories[2],
     per = (id) => d.periods.find((x) => x.id === id) || d.periods[0];

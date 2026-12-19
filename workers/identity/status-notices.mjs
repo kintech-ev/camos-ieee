@@ -1,5 +1,5 @@
 // Transactional status outbox, fixed templates only; no arbitrary recipients or content.
-import { privateDb, equal, order, limit } from "../admin/db.mjs";
+import { privateDb, equal, order, limit } from "../persistence/db.mjs";
 import {
   demand,
   id,
@@ -8,8 +8,8 @@ import {
   requirementsSatisfied,
   outbound,
   blockingCancellation,
-} from "../registration-payment/security.mjs";
-import { domainKey } from "./crypto.mjs";
+} from "../security/security.mjs";
+import { domainKey } from "../crypto/crypto.mjs";
 import { iso, address, userReader } from "./util.mjs";
 const kinds = [
   "payment_verified",

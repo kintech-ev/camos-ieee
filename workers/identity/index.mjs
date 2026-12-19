@@ -4,11 +4,11 @@ import {
   jsonBody,
   id,
   fixedUrl,
-} from "../registration-payment/security.mjs";
+} from "../security/security.mjs";
 import { getAffiliations, validOrcid } from "../registration-payment/orcid.mjs";
 import { identityStore } from "./appwrite.mjs";
 import { durableState, IdentityState } from "./state.mjs";
-import { random, keyed } from "./crypto.mjs";
+import { random, keyed } from "../crypto/crypto.mjs";
 import {
   providerConfig,
   authorizationUrl,
@@ -20,7 +20,10 @@ import { runAccountDeletion } from "./account-deletion.mjs";
 import { runPrivacyQueue, privacyStore } from "./privacy.mjs";
 import { drainNotifications, notificationStore } from "./notifications.mjs";
 import { purgeSupersededDocuments, retentionStore } from "./retention.mjs";
-import { handleRegistration, registrationStore } from "./registration.mjs";
+import {
+  handleRegistration,
+  registrationStore,
+} from "./registration/registration.mjs";
 export { IdentityState };
 const FLOW = "__Host-camos-flow",
   SESSION = "__Host-camos-session";

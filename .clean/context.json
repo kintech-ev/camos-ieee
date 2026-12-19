@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "generated_by": "clean-code skill / detect_stack.py",
+  "root": "/home/alley/Code/alley/pultojs/camos-ieee",
+  "confidence": "inferred from file layout; verify before relying on it",
+  "primary_language": "JavaScript",
+  "languages": {
+    "JavaScript": 81,
+    "Astro": 14,
+    "HTML": 4,
+    "CSS": 3,
+    "TypeScript": 3
+  },
+  "ecosystems": ["Node.js"],
+  "manifests": [
+    {
+      "path": "package.json",
+      "ecosystem": "Node.js",
+      "suggested_verify_command": "npm test",
+      "depth": 0
+    }
+  ],
+  "frameworks": [],
+  "packs": ["references/languages/javascript.md"],
+  "pack_scopes": {},
+  "test_runners": [],
+  "tests": {
+    "test_file_count": 15,
+    "test_directories": ["tests"]
+  },
+  "dependencies": [
+    {
+      "name": "astro",
+      "version": "^7.5.2",
+      "manifest": "package.json"
+    },
+    {
+      "name": "@astrojs/check",
+      "version": "^0.9.12",
+      "manifest": "package.json"
+    },
+    {
+      "name": "prettier",
+      "version": "^3.10.3",
+      "manifest": "package.json"
+    },
+    {
+      "name": "prettier-plugin-astro",
+      "version": "^1.1.2",
+      "manifest": "package.json"
+    },
+    {
+      "name": "typescript",
+      "version": "^5.9.2",
+      "manifest": "package.json"
+    },
+    {
+      "name": "wrangler",
+      "version": "4.172.1",
+      "manifest": "package.json"
+    }
+  ],
+  "suggested_verify_commands": ["npm test"],
+  "source_roots": ["src"],
+  "layer_candidates": {},
+  "quality_tools": ["Prettier"],
+  "existing_context_files": ["AGENTS.md", ".github/copilot-instructions.md"],
+  "purpose": {
+    "signals": ["CI configured"],
+    "note": "Purpose is inferred from layout only. Confirm it with the user before letting it influence a design decision."
+  },
+  "files_scanned": 247,
+  "scan_truncated": false
+}

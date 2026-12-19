@@ -6,7 +6,7 @@ import { adminOperations } from "../workers/admin/operations.mjs";
 import { createAdminHandler } from "../workers/admin/index.mjs";
 import { permissions, staffStore } from "../workers/admin/auth.mjs";
 import { parsePaperCsv } from "../workers/admin/papers.mjs";
-import { registrationId } from "../workers/identity/registration.mjs";
+import { registrationId } from "../workers/identity/registration/registration.mjs";
 import {
   uploadEvidence,
   verifiedEvidenceBytes,

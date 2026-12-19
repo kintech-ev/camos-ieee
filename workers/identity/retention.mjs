@@ -1,13 +1,8 @@
 // Explicit retention for superseded document bytes. Current proof, financial,
 // identity, scientific and audit records are never automatically deleted.
-import { privateDb, equal, order, limit } from "../admin/db.mjs";
-import {
-  demand,
-  id,
-  fixedUrl,
-  outbound,
-} from "../registration-payment/security.mjs";
-import { domainKey } from "./crypto.mjs";
+import { privateDb, equal, order, limit } from "../persistence/db.mjs";
+import { demand, id, fixedUrl, outbound } from "../security/security.mjs";
+import { domainKey } from "../crypto/crypto.mjs";
 import { iso } from "./util.mjs";
 export function retentionStore(env, fetcher = fetch) {
   const db = privateDb(env, env.RETENTION_ROW_KEY, fetcher),

@@ -4,7 +4,7 @@ import {
   Fault,
   requirementsSatisfied,
   blockingCancellation,
-} from "../workers/registration-payment/security.mjs";
+} from "../workers/security/security.mjs";
 import {
   requestCancellation,
   decideCancellation,
@@ -28,6 +28,7 @@ import {
   updateRoles,
   assignableRoles,
 } from "../workers/admin/roles.mjs";
+import { reason as adminReason } from "../workers/admin/validate.mjs";
 import {
   attendancePayment,
   certificateNameHash,
@@ -36,7 +37,7 @@ import {
 import { uploadEvidence, getEvidence } from "../workers/identity/evidence.mjs";
 import { drainNotifications } from "../workers/identity/notifications.mjs";
 import { purgeSupersededDocuments } from "../workers/identity/retention.mjs";
-import { hexDigest } from "../workers/identity/crypto.mjs";
+import { hexDigest } from "../workers/crypto/crypto.mjs";
 import { reconcilePayments } from "../workers/registration-payment/index.mjs";
 const now = Date.parse("2027-01-10T12:00:00Z"),
   iso = (n) => new Date(n).toISOString();
@@ -173,6 +174,46 @@ async function approve(f, decision = "approve_refund") {
     now,
   );
 }
+test("admin and cancellation reasons preserve validation and trimming", async () => {
+  const invalid = [
+    undefined,
+    null,
+    12345,
+    "",
+    "    ",
+    " abcd ",
+    "a".repeat(501),
+    " " + "a".repeat(500),
+    ...Array.from(
+      { length: 32 },
+      (_, code) => "valid" + String.fromCharCode(code),
+    ),
+    "valid\u007f",
+  ];
+  const isReasonFault = (error) =>
+    error instanceof Fault &&
+    error.status === 400 &&
+    error.code === "reason_required";
+  for (const value of invalid) {
+    assert.throws(() => adminReason({ reason: value }), isReasonFault);
+    const f = fixture();
+    await assert.rejects(
+      requestCancellation(f.store, f.r, { reason: value }, env, now),
+      isReasonFault,
+    );
+    assert.equal(f.job, null);
+  }
+  for (const value of ["abcde", "  valid reason  ", "a".repeat(500)]) {
+    const expected = value.trim();
+    assert.equal(adminReason({ reason: value }), expected);
+    const f = fixture();
+    assert.deepEqual(
+      await requestCancellation(f.store, f.r, { reason: value }, env, now),
+      { state: "REQUESTED" },
+    );
+    assert.equal(f.job.reason, expected);
+  }
+});
 test("cancellation is disabled by default, rejects client-supplied amount, and freezes the quote", async () => {
   const f = fixture();
   assert.equal(
@@ -1307,6 +1348,87 @@ import {
   decidePrivacy,
   processPrivacy,
 } from "../workers/identity/privacy.mjs";
+test("privacy decisions validate reasons before accessing storage", async () => {
+  const invalid = [
+    undefined,
+    null,
+    12345,
+    "",
+    "    ",
+    " abcd ",
+    "a".repeat(501),
+    " " + "a".repeat(500),
+    ...Array.from(
+      { length: 32 },
+      (_, code) => "valid" + String.fromCharCode(code),
+    ),
+    "valid\u007f",
+  ];
+  const store = {
+    get: async () => assert.fail("invalid reasons must not access storage"),
+  };
+  for (const reason of invalid) {
+    for (const op of ["review-privacy", "authorize-privacy"]) {
+      await assert.rejects(
+        decidePrivacy(store, {}, { reason }, actor("staff1"), op, env, now),
+        (error) =>
+          error instanceof Fault &&
+          error.status === 400 &&
+          error.code === "reason_required",
+      );
+    }
+  }
+});
+test("privacy review and authorization audit trimmed reasons", async () => {
+  const e = {
+    ...env,
+    ENABLE_PRIVACY_REQUESTS: "true",
+    PRIVACY_POLICY_JSON: JSON.stringify({
+      version: "privacy1",
+      redactionNotBefore: iso(now),
+    }),
+  };
+  for (const reason of ["abcde", "  valid reason  ", "a".repeat(500)]) {
+    for (const op of ["review-privacy", "authorize-privacy"]) {
+      const { r } = fixture(false);
+      r.cancellationState = "CANCELLED_UNPAID";
+      r.privacyState = op === "review-privacy" ? "REQUESTED" : "APPROVED";
+      const job = {
+        $id: r.$id,
+        registrationId: r.$id,
+        ownerId: r.ownerId,
+        eventId: r.eventId,
+        state: r.privacyState,
+        policyVersion: "privacy1",
+        approvedBy: "staff1",
+      };
+      let audited;
+      const store = {
+        get: async () => job,
+        payment: async () => null,
+        transition: async (_id, _patch, event) => {
+          audited = event.reason;
+        },
+      };
+      const body =
+        op === "review-privacy" ? { decision: "approve", reason } : { reason };
+      const result = await decidePrivacy(
+        store,
+        r,
+        body,
+        actor("staff2"),
+        op,
+        e,
+        now,
+      );
+      assert.equal(
+        result.state,
+        op === "review-privacy" ? "APPROVED" : "READY",
+      );
+      assert.equal(audited, reason.trim());
+    }
+  }
+});
 test("privacy redaction is limited to approved unpaid nonauthor registration, requires two staff, redacts all revisions", async () => {
   const f = fixture(false),
     r = f.r;

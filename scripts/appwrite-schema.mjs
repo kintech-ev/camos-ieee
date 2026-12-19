@@ -1,11 +1,7 @@
 // Generate a local, credential-free Appwrite schema for a new isolated project.
 // Does not connect, modify a cloud project, or write local secrets.
 import { fileURLToPath } from "node:url";
-import {
-  id,
-  fixedUrl,
-  demand,
-} from "../workers/registration-payment/security.mjs";
+import { id, fixedUrl, demand } from "../workers/security/security.mjs";
 const col = (key, type, required = true, extra = {}) => ({
   key,
   type,

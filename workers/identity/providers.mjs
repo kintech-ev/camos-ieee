@@ -3,9 +3,9 @@ import {
   outbound,
   assertUpstream,
   fixedUrl,
-} from "../registration-payment/security.mjs";
+} from "../security/security.mjs";
 import { validOrcid } from "../registration-payment/orcid.mjs";
-import { digest, jwtParts, verifyRsa } from "./crypto.mjs";
+import { digest, jwtParts, verifyRsa } from "../crypto/crypto.mjs";
 const tenantPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const text = (v, max = 200) =>

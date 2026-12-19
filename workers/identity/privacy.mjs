@@ -1,10 +1,11 @@
 // Request/approval and conservative automated redaction of eligible registration data.
 // Not a general account-deletion API: external provider, financial, scientific,
 // authentication and audit records have independent retention obligations.
-import { demand, id, Fault } from "../registration-payment/security.mjs";
-import { privateDb, equal, order, limit } from "../admin/db.mjs";
-import { domainKey } from "./crypto.mjs";
+import { demand, id, Fault } from "../security/security.mjs";
+import { privateDb, equal, order, limit } from "../persistence/db.mjs";
+import { domainKey } from "../crypto/crypto.mjs";
 import { iso } from "./util.mjs";
+import { normalizedReason } from "../validation/reason.mjs";
 const key = (r, action) => domainKey("privacy-v1", r, action);
 const action = (r, actor, name, result, now) => ({
   eventId: r.eventId,
@@ -154,14 +155,8 @@ export async function requestPrivacy(store, r, body, env, now) {
   return { state: "REQUESTED" };
 }
 export async function decidePrivacy(store, r, body, actor, op, env, now) {
-  demand(
-    typeof body.reason === "string" &&
-      body.reason.trim().length >= 5 &&
-      body.reason.length <= 500 &&
-      !/[\u0000-\u001f\u007f]/.test(body.reason),
-    400,
-    "reason_required",
-  );
+  const reason = normalizedReason(body);
+  demand(reason !== null, 400, "reason_required");
   const p = privacyPolicy(env),
     j = await store.get(r.$id);
   demand(
@@ -188,7 +183,7 @@ export async function decidePrivacy(store, r, body, actor, op, env, now) {
       { state, approvedBy: actor.id },
       {
         ...action(r, actor.id, "PRIVACY_REVIEW", state, now),
-        reason: body.reason.trim(),
+        reason,
       },
     );
     return { state };
@@ -208,7 +203,7 @@ export async function decidePrivacy(store, r, body, actor, op, env, now) {
     { state: "READY", authorizedBy: actor.id },
     {
       ...action(r, actor.id, "PRIVACY_AUTHORIZED", "READY", now),
-      reason: body.reason.trim(),
+      reason,
     },
   );
   return { state: "READY" };

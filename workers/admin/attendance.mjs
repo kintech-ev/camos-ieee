@@ -4,10 +4,10 @@ import {
   validAmount,
   Fault,
   blockingCancellation,
-} from "../registration-payment/security.mjs";
-import { hexDigest } from "../identity/crypto.mjs";
-import { requirementsSatisfied } from "../registration-payment/security.mjs";
-import { privateDb } from "./db.mjs";
+} from "../security/security.mjs";
+import { hexDigest } from "../crypto/crypto.mjs";
+import { requirementsSatisfied } from "../security/security.mjs";
+import { privateDb } from "../persistence/db.mjs";
 const stamp = (v) =>
   typeof v === "string" &&
   Number.isFinite(Date.parse(v)) &&

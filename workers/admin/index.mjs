@@ -1,11 +1,6 @@
-import {
-  Fault,
-  demand,
-  id,
-  fixedUrl,
-} from "../registration-payment/security.mjs";
+import { Fault, demand, id, fixedUrl } from "../security/security.mjs";
 import { IdentityState, durableState } from "../identity/state.mjs";
-import { random, keyed } from "../identity/crypto.mjs";
+import { random, keyed } from "../crypto/crypto.mjs";
 import { staffStore } from "./auth.mjs";
 import { adminOperations, adminStore } from "./operations.mjs";
 import { createStaffSession, readCookies } from "./session.mjs";

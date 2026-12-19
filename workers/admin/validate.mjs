@@ -1,5 +1,6 @@
-import { demand } from "../registration-payment/security.mjs";
+import { demand } from "../security/security.mjs";
 import { studentCategory } from "../identity/evidence.mjs";
+import { normalizedReason } from "../validation/reason.mjs";
 
 export const cats = [
   "full-author",
@@ -20,13 +21,7 @@ export const exact = (b, ks) =>
 export const permitted = (a, p) =>
   demand(a.permissions.includes(p), 403, "permission_denied");
 export const reason = (b) => {
-  demand(
-    typeof b.reason === "string" &&
-      b.reason.trim().length >= 5 &&
-      b.reason.length <= 500 &&
-      !/[\u0000-\u001f\u007f]/.test(b.reason),
-    400,
-    "reason_required",
-  );
-  return b.reason.trim();
+  const value = normalizedReason(b);
+  demand(value !== null, 400, "reason_required");
+  return value;
 };

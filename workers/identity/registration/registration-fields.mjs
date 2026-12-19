@@ -4,8 +4,8 @@ import {
   validAmount,
   fixedUrl,
   Fault,
-} from "../registration-payment/security.mjs";
-import { periodPolicy } from "./pricing.mjs";
+} from "../../security/security.mjs";
+import { periodPolicy } from "../pricing.mjs";
 
 export const CATEGORIES = Object.freeze([
   "full-author",

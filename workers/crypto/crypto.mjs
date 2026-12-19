@@ -1,4 +1,4 @@
-import { demand } from "../registration-payment/security.mjs";
+import { demand } from "../security/security.mjs";
 const enc = new TextEncoder(),
   dec = new TextDecoder("utf-8", { fatal: true });
 export const b64 = (bytes) =>

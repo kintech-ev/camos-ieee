@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHandler } from "../workers/registration-payment/index.mjs";
-import { Fault } from "../workers/registration-payment/security.mjs";
+import { Fault } from "../workers/security/security.mjs";
 import { makeStore } from "../workers/registration-payment/appwrite.mjs";
 import {
   makeProviders,
@@ -11,7 +11,7 @@ import {
   stripeSignature,
   checkoutUrl,
   readBounded,
-} from "../workers/registration-payment/security.mjs";
+} from "../workers/security/security.mjs";
 import {
   parseAffiliations,
   validOrcid,

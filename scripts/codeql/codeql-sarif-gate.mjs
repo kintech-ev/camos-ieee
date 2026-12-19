@@ -8,10 +8,12 @@ import {
   readSarifDirectory,
 } from "./codeql-findings.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const dir = process.argv[2];
 if (!dir) {
-  console.error("usage: node scripts/codeql-sarif-gate.mjs <sarif-directory>");
+  console.error(
+    "usage: node scripts/codeql/codeql-sarif-gate.mjs <sarif-directory>",
+  );
   process.exit(2);
 }
 

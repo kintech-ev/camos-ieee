@@ -1,5 +1,5 @@
-import { Fault, demand, jsonBody } from "../registration-payment/security.mjs";
-import { random } from "../identity/crypto.mjs";
+import { Fault, demand, jsonBody } from "../security/security.mjs";
+import { random } from "../crypto/crypto.mjs";
 import { exact } from "./validate.mjs";
 
 export const FLOW = "__Host-camos-staff-flow";

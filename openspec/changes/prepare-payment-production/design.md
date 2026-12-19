@@ -74,13 +74,13 @@ accounts. The numbered external tasks remain open until their evidence exists.
 
 | Requirement scenarios | Implementation | Evidence |
 |---|---|---|
-| Missing or inconsistent mode | `workers/registration-payment/security.mjs`, `workers/registration-payment/index.mjs` | `tests/payment-security.test.mjs`: owner restriction and configuration checks |
+| Missing or inconsistent mode | `workers/security/security.mjs`, `workers/registration-payment/index.mjs` | `tests/payment-security.test.mjs`: owner restriction and configuration checks |
 | Sandbox and production Stripe evidence | `workers/registration-payment/providers.mjs`, `workers/registration-payment/webhooks.mjs` | `tests/payment-security.test.mjs`, `tests/lifecycle-security.test.mjs`, `tests/operational-security.test.mjs`: mode-specific checkout, settlement, webhook, refund and dispute fixtures |
-| Sandbox and production PayPal destinations | `workers/registration-payment/security.mjs`, `workers/registration-payment/providers.mjs` | `tests/payment-security.test.mjs`: mode-specific API, checkout and certificate host fixtures |
+| Sandbox and production PayPal destinations | `workers/security/security.mjs`, `workers/registration-payment/providers.mjs` | `tests/payment-security.test.mjs`: mode-specific API, checkout and certificate host fixtures |
 | Disabled production checkout or capture | `workers/registration-payment/index.mjs`, `wrangler.payments.jsonc` | `tests/payment-security.test.mjs`: disabled creation and capture fixtures |
 | Disabled production refund | `workers/registration-payment/lifecycle.mjs` | `tests/lifecycle-security.test.mjs`: deferred creation and pending-refund verification |
-| Valid and invalid or cross-mode checkout URL | `workers/identity/registration-payment.mjs`, `src/identity/registration.js` | `tests/registration-security.test.mjs`, `tests/registration-ui.test.mjs`: bridge and browser destination fixtures |
-| Incomplete production Appwrite configuration | `workers/registration-payment/security.mjs`, `workers/registration-payment/appwrite.mjs` | `tests/adapter-contract.test.mjs`, `tests/payment-security.test.mjs`: missing configuration fails closed; real project qualification is task 5.1 |
+| Valid and invalid or cross-mode checkout URL | `workers/identity/registration/registration-payment.mjs`, `src/identity/registration.js` | `tests/registration-security.test.mjs`, `tests/registration-ui.test.mjs`: bridge and browser destination fixtures |
+| Incomplete production Appwrite configuration | `workers/security/security.mjs`, `workers/registration-payment/appwrite.mjs` | `tests/adapter-contract.test.mjs`, `tests/payment-security.test.mjs`: missing configuration fails closed; real project qualification is task 5.1 |
 | Credential-free production schema | `scripts/appwrite-schema.mjs` | `tests/registration-security.test.mjs`: production schema contains no fixture credentials |
 | Incomplete qualification | `wrangler.payments.jsonc`, `README.md` | Live checkout defaults to false. Tasks 5.1–5.5 and owner-controlled release procedures remain open; the flag does not automatically verify qualification evidence. |
 

@@ -1,4 +1,4 @@
-import { demand } from "../registration-payment/security.mjs";
+import { demand } from "../security/security.mjs";
 const HEAD = ["paper_id", "status", "author_name", "author_email"];
 const statuses = new Set([
   "submitted",

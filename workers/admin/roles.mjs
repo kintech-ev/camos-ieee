@@ -1,10 +1,6 @@
-import {
-  demand,
-  id,
-  fixedUrl,
-  outbound,
-} from "../registration-payment/security.mjs";
-import { random, hexDigest } from "../identity/crypto.mjs";
+import { demand, id, fixedUrl, outbound } from "../security/security.mjs";
+import { random, hexDigest } from "../crypto/crypto.mjs";
+import { normalizedReason } from "../validation/reason.mjs";
 // High-privilege role managers are provisioned only outside the application.
 export const assignableRoles = Object.freeze([
   "camos-registration-manager",
@@ -91,10 +87,7 @@ export async function updateRoles({ roles, k, actor, body, env, store, now }) {
       [...body.roles, ...body.expected].every((x) =>
         assignableRoles.includes(x),
       ) &&
-      typeof body.reason === "string" &&
-      body.reason.trim().length >= 5 &&
-      body.reason.length <= 500 &&
-      !/[\u0000-\u001f\u007f]/.test(body.reason),
+      normalizedReason(body) !== null,
     400,
     "invalid_role_request",
   );

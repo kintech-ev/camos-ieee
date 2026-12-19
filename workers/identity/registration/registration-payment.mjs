@@ -6,7 +6,7 @@ import {
   checkoutUrl,
   clientAddress,
   outbound,
-} from "../registration-payment/security.mjs";
+} from "../../security/security.mjs";
 import { keys } from "./registration-fields.mjs";
 
 export async function handlePaymentBridge({

@@ -7,11 +7,12 @@ import {
   Fault,
   blockingCancellation,
   paymentMutationsEnabled,
-} from "./security.mjs";
-import { privateDb, equal, order, limit } from "../admin/db.mjs";
+} from "../security/security.mjs";
+import { privateDb, equal, order, limit } from "../persistence/db.mjs";
 import { queueStatusNotice } from "../identity/status-notices.mjs";
-import { domainKey } from "../identity/crypto.mjs";
+import { domainKey } from "../crypto/crypto.mjs";
 import { iso } from "../identity/util.mjs";
+import { normalizedReason } from "../validation/reason.mjs";
 const exact = (b, k) =>
   b &&
   typeof b === "object" &&
@@ -248,15 +249,9 @@ export const refundAmount = (p, a, d) =>
       ? Math.floor((a.amountMinor * p.partialRefundBps) / 10000)
       : 0;
 const safeReason = (b) => {
-  demand(
-    typeof b.reason === "string" &&
-      b.reason.trim().length >= 5 &&
-      b.reason.length <= 500 &&
-      !/[\u0000-\u001f\u007f]/.test(b.reason),
-    400,
-    "reason_required",
-  );
-  return b.reason.trim();
+  const value = normalizedReason(b);
+  demand(value !== null, 400, "reason_required");
+  return value;
 };
 export async function requestCancellation(store, r, b, env, now) {
   const p = cancellationPolicy(env, now);

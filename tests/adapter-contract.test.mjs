@@ -9,11 +9,11 @@ import { privacyStore } from "../workers/identity/privacy.mjs";
 import { notificationStore } from "../workers/identity/notifications.mjs";
 import { statusNoticeStore } from "../workers/identity/status-notices.mjs";
 import { accountDeletionStore } from "../workers/identity/account-deletion.mjs";
-import { registrationStore } from "../workers/identity/registration.mjs";
+import { registrationStore } from "../workers/identity/registration/registration.mjs";
 import { identityStore } from "../workers/identity/appwrite.mjs";
 import { makeStore } from "../workers/registration-payment/appwrite.mjs";
 import { durableState } from "../workers/identity/state.mjs";
-import { Fault } from "../workers/registration-payment/security.mjs";
+import { Fault } from "../workers/security/security.mjs";
 
 const env = {
   APPWRITE_ENDPOINT: "https://appwrite.example.test/v1",

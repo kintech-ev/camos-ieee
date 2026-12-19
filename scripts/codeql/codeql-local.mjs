@@ -10,7 +10,7 @@ import {
   readBaseline,
 } from "./codeql-findings.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const cli = process.env.CODEQL_BIN || "codeql";
 const skipped = new Set(["preview/index.html"]);
 const suite =

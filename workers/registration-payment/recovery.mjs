@@ -6,8 +6,8 @@ import {
   providerId,
   validAmount,
   blockingCancellation,
-} from "./security.mjs";
-import { domainKey, random } from "../identity/crypto.mjs";
+} from "../security/security.mjs";
+import { domainKey, random } from "../crypto/crypto.mjs";
 import { durableState } from "../identity/state.mjs";
 export const archiveKey = (provider, ref) =>
   domainKey("retired-payment-v1", provider, ref);

@@ -8,7 +8,7 @@ import {
 import { createAdminHandler } from "../workers/admin/index.mjs";
 import { adminOperations } from "../workers/admin/operations.mjs";
 import { createHandler as createPaymentHandler } from "../workers/registration-payment/index.mjs";
-import { Fault } from "../workers/registration-payment/security.mjs";
+import { Fault } from "../workers/security/security.mjs";
 
 const fixed = Date.parse("2027-02-01T10:00:00Z"),
   iso = (t) => new Date(t).toISOString();

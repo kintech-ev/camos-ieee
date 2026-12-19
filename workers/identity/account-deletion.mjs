@@ -6,9 +6,9 @@ import {
   fixedUrl,
   outbound,
   Fault,
-} from "../registration-payment/security.mjs";
-import { privateDb, equal, limit } from "../admin/db.mjs";
-import { domainKey } from "./crypto.mjs";
+} from "../security/security.mjs";
+import { privateDb, equal, limit } from "../persistence/db.mjs";
+import { domainKey } from "../crypto/crypto.mjs";
 import { privacyPolicy } from "./privacy.mjs";
 import { iso } from "./util.mjs";
 const auditKey = (r, what) => domainKey("account-deletion-v1", r, what);
