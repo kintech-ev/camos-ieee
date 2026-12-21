@@ -255,6 +255,88 @@ test("disabled service, exact Origin, strict bodies and no cross-origin mutation
   );
   assert.equal(f.counts().sent, 0);
 });
+test("sandbox loopback HTTP origin is exact while production and non-loopback HTTP stay rejected", async () => {
+  const local = "http://localhost:8788";
+  const localEnv = { ...env, AUTH_ORIGIN: local };
+  for (const p of ["google", "microsoft", "orcid"])
+    assert.equal(
+      providerConfig(p, localEnv).redirect,
+      local + "/api/auth/callback/" + p,
+    );
+  assert.equal(
+    providerConfig("google", {
+      ...localEnv,
+      AUTH_ORIGIN: "http://127.0.0.1:8788",
+    }).redirect,
+    "http://127.0.0.1:8788/api/auth/callback/google",
+  );
+  assert.equal(
+    providerConfig("google", {
+      ...localEnv,
+      AUTH_ORIGIN: "http://[::1]:8788",
+    }).redirect,
+    "http://[::1]:8788/api/auth/callback/google",
+  );
+  for (const [mode, authOrigin] of [
+    ["production", local],
+    ["sandbox", "http://auth.example.test"],
+    ["sandbox", "http://localhost.evil.test:8788"],
+    ["sandbox", "http://user@localhost:8788"],
+    ["sandbox", "http://localhost:8788/"],
+  ])
+    assert.throws(
+      () =>
+        providerConfig("google", {
+          ...env,
+          APPWRITE_ENV: mode,
+          AUTH_ORIGIN: authOrigin,
+        }),
+      /invalid_auth_origin/,
+    );
+
+  const assets = {
+    fetch: async (req) =>
+      new Response("asset:" + new URL(req.url).pathname, {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+  };
+  const handler = createAuthHandler();
+  const served = await handler(new Request(local + "/"), {
+    ...localEnv,
+    ASSETS: assets,
+  });
+  assert.equal(served.status, 200);
+  assert.equal(await served.text(), "asset:/");
+  assert.equal(served.headers.get("Content-Type"), "text/html; charset=utf-8");
+  assert.match(
+    served.headers.get("Content-Security-Policy"),
+    /font-src 'self'/,
+  );
+  const font = await handler(new Request(local + "/inter-variable.ttf"), {
+    ...localEnv,
+    ASSETS: assets,
+  });
+  assert.equal(font.status, 200);
+  assert.equal(await font.text(), "asset:/inter-variable.ttf");
+  const unlisted = await handler(new Request(local + "/OFL.txt"), {
+    ...localEnv,
+    ASSETS: assets,
+  });
+  assert.equal(unlisted.status, 404);
+  const wrongHost = await handler(new Request("http://localhost:9999/"), {
+    ...localEnv,
+    ASSETS: assets,
+  });
+  assert.equal(wrongHost.status, 403);
+  assert.equal((await wrongHost.json()).error, "invalid_origin");
+  const production = await handler(new Request(local + "/"), {
+    ...localEnv,
+    APPWRITE_ENV: "production",
+    ASSETS: assets,
+  });
+  assert.equal(production.status, 503);
+  assert.equal((await production.json()).error, "invalid_auth_origin");
+});
 test("Appwrite sessions authenticate only in explicit sandbox or production mode", async () => {
   const calls = [],
     state = stateFixture();
@@ -517,6 +599,37 @@ test("first OAuth login requires explicit email proof; later login uses trusted 
   const logged = await f.callback(second.state, second.cookie);
   assert.equal(logged.headers.get("Location"), "/?status=signed-in");
   assert.equal(f.counts().custom, 1);
+});
+test("Google and Microsoft sign-in require verified contact before linking and reuse its owner", async () => {
+  for (const provider of ["google", "microsoft"]) {
+    const f = fixture();
+    const started = await f.start(provider);
+    const pending = await f.callback(started.state, started.cookie, provider);
+    assert.equal(pending.headers.get("Location"), "/?status=verify-contact");
+    assert.equal(f.mapping.size, 0);
+
+    const email = await f.call(
+      "/api/auth/email/start",
+      { email: "user@example.test", link: true },
+      cookieFrom(pending, flowName),
+    );
+    const verified = await f.call(
+      "/api/auth/email/verify",
+      { code: "123456" },
+      cookieFrom(email, flowName),
+    );
+    assert.equal(verified.status, 200);
+    assert.equal(f.mapping.get(proof.subject).ownerId, "owner1");
+    assert.equal(f.mapping.get(proof.subject).provider, provider);
+
+    const repeat = await f.start(provider);
+    const signedIn = await f.callback(repeat.state, repeat.cookie, provider);
+    assert.equal(signedIn.headers.get("Location"), "/?status=signed-in");
+    assert.equal(
+      cookieFrom(signedIn, sessionName),
+      `${sessionName}=session-one`,
+    );
+  }
 });
 test("conflicting external identity link is refused and new session revoked", async () => {
   const f = fixture();

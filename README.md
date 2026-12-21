@@ -35,8 +35,9 @@ least-privilege keys it needs; never put real credentials in the example.
 Local Wrangler secrets belong in ignored `.dev.vars` files, while deployed
 secrets belong in the approved Cloudflare secret store. Wrangler can load a
 root `.env` if no `.dev.vars` exists, so do not put unrelated Worker secrets in
-one shared file. `npm run appwrite:schema` reads its settings from the process
-environment and does not automatically load `.env`.
+one shared file. `npm run appwrite:schema` and `npm run appwrite:apply` read
+their settings from the process environment and do not automatically load
+`.env`.
 
 The Appwrite OTP SMTP credential is configured in Appwrite, not in these
 Workers. A successful SDK ping does not provision the database, verify project
@@ -86,8 +87,10 @@ Install Node.js 22.23.4 or newer, Git, npm, OpenGrep 2.1.0, the OpenSpec CLI and
 | `npm run test:security` / `npm run test:site` / `npm run test:gates`                                                                                                                                           | Run security suites / site configuration tests / gate configuration tests.                                                                               |
 | `npm run test:payments`, `test:identity`, `test:registration`, `test:portal`, `test:admin`, `test:lifecycle`, `test:operational`, `test:adapters`, `test:scheduled`, `test:keys`, `test:routes`, `test:guards` | Run an individual suite; prefix each with `npm run`.                                                                                                     |
 | `npm run identity:build` / `npm run admin:build`                                                                                                                                                               | Build the corresponding sandbox assets.                                                                                                                  |
+| `npm run identity:dev`                                                                                                                                                                                         | Run the identity Worker locally on `http://localhost:8788` using ignored `.dev.vars.identity`.                                                           |
 | `npm run portal:preview`                                                                                                                                                                                       | Regenerate the offline prototype (`npm run check` fails if `preview/index.html` is stale).                                                               |
-| `npm run appwrite:schema`                                                                                                                                                                                      | Run the Appwrite schema tool; inspect its options and target before provisioning.                                                                        |
+| `npm run appwrite:schema`                                                                                                                                                                                      | Print the credential-free Appwrite schema manifest as JSON from process environment settings.                                                                                    |
+| `npm run appwrite:apply`                                                                                                                                                                                       | Reconcile the configured Appwrite database, tables, columns and indexes with the generated manifest; prints a plan unless `--apply` is passed.                                    |
 | `npm run deploy` / `npm run deploy:cloudflare`                                                                                                                                                                 | Deployment commands; see the deployment section before running.                                                                                          |
 | `node scripts/prune-local-skills.mjs`                                                                                                                                                                          | Preview removal of selected local skills; append `--apply` to remove them.                                                                               |
 
@@ -113,6 +116,30 @@ provider configure its client ID and secret; Microsoft also requires
 credentials. A provider client or Appwrite key cannot be identified as
 production merely from its opaque value: verify its provenance and permissions
 in the respective service.
+
+The public site stays on GitHub Pages at `https://camos.ieee.org`; GitHub Pages
+cannot serve OAuth callbacks, API routes or webhooks. Run the participant
+identity Worker on its own exact origin. For local sandbox testing, build the
+staging assets with `npm run identity:build`, configure the ignored
+`.dev.vars.identity` file for `http://localhost:8788`, and run
+`npm run identity:dev`.
+Register the exact callbacks
+`http://localhost:8788/api/auth/callback/{google,microsoft,orcid}` with the
+selected providers when they accept localhost callbacks. Sandbox accepts HTTP
+only for exact loopback origins (`localhost`, `127.0.0.1` or `[::1]`);
+production requires HTTPS. The sandbox
+configuration exposes `https://camos-identity-sandbox.lpds-cb4.workers.dev`
+through `workers_dev`; set `AUTH_ORIGIN` to the deployed origin, register the
+matching HTTPS callbacks, provide the Appwrite settings and secrets through the
+approved process, and keep `AUTH_ENABLED` disabled until the sandbox is ready
+to qualify. The production environment remains `workers_dev: false` with
+authentication disabled. Link the public Pages site to an approved HTTPS
+identity origin only after sandbox qualification by setting
+`PUBLIC_PARTICIPANT_AUTH_ENABLED=true` and
+`PUBLIC_PARTICIPANT_AUTH_ORIGIN=<origin>` in the Pages build; do not place
+`/api/auth/*` or callback routes on `camos.ieee.org`. An IEEE-controlled
+subdomain such as `auth.camos.ieee.org` can replace the workers.dev origin
+later if IEEE DNS delegates it to the Worker.
 
 For staff authentication, configure distinct HTTPS `ADMIN_ORIGIN` and
 `PARTICIPANT_ORIGIN`, the participant/data project settings, and
@@ -145,11 +172,19 @@ an operator must select account-unique namespaces before deployment. Review the
 qualification and approval prerequisites in
 [`prepare-payment-production`](openspec/changes/prepare-payment-production/tasks.md).
 
-The schema generator is local and does not apply changes. To redirect valid JSON,
+The schema generator is local and credential-free. To redirect valid JSON,
 set `APPWRITE_ENV`, `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` and
-`APPWRITE_DATABASE_ID`, then use `npm run --silent appwrite:schema`. Review and
-qualify the manifest against the target Appwrite version before applying it.
-Never put credentials in the manifest or command line.
+`APPWRITE_DATABASE_ID`, then use `npm run --silent appwrite:schema`.
+To reconcile an existing Appwrite project with that manifest, add
+`APPWRITE_API_KEY` for a least-privilege administration key and run
+`npm run --silent appwrite:apply`. Without `--apply` it only prints the plan
+and makes no changes. `--apply` creates missing databases, tables, columns and
+indexes, updates names, permissions, row security, column requirements and
+varchar sizes, and replaces mismatched indexes. It never deletes columns or
+tables; incompatible type or array changes are reported as conflicts and abort
+before any mutation. Extra remote columns or indexes are reported and left
+unchanged. Applying to a production project also requires
+`--confirm-production`. Never put credentials in the manifest or command line.
 
 For rollback, disable `ENABLE_LIVE_CHECKOUT` before rolling back Worker code.
 This stops checkout, capture and refund creation; existing provider evidence must

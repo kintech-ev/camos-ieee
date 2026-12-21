@@ -1,6 +1,37 @@
-import { demand, id, fixedUrl, outbound } from "../security/security.mjs";
+import {
+  Fault,
+  demand,
+  id,
+  fixedUrl,
+  outbound,
+} from "../security/security.mjs";
 
 export const iso = (n) => new Date(n).toISOString();
+
+const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+export function authOrigin(env) {
+  let origin;
+  try {
+    origin = new URL(env.AUTH_ORIGIN);
+  } catch {
+    throw new Fault(503, "invalid_auth_origin");
+  }
+  demand(
+    (origin.protocol === "https:" ||
+      (env.APPWRITE_ENV === "sandbox" &&
+        origin.protocol === "http:" &&
+        loopbackHosts.has(origin.hostname))) &&
+      origin.origin === env.AUTH_ORIGIN &&
+      origin.pathname === "/" &&
+      !origin.username &&
+      !origin.password &&
+      !origin.hash &&
+      !origin.search,
+    503,
+    "invalid_auth_origin",
+  );
+  return origin;
+}
 
 export const address = (v) =>
   typeof v === "string" &&

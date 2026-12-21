@@ -314,13 +314,23 @@ test("CodeQL workflow blocks on the SARIF artifact instead of requiring the CLI 
   );
   assert.match(
     analyzePart,
+    /name: Reserve trusted CodeQL configuration path[\s\S]*?if \[\[ -e \.codeql-config\.yml \|\| -L \.codeql-config\.yml \]\]/,
+    "trusted configuration must fail rather than overwrite or follow a PR-owned file, directory or symlink",
+  );
+  assert.match(
+    analyzePart,
     /name: Prepare trusted CodeQL configuration[\s\S]*?cp codeql-policy\/\.github\/codeql\/codeql-config\.yml[\s\S]*?paths-ignore:\s*\n\s+- preview\/index\.html/,
     "missing base configuration must use the fixed preview-only fallback",
   );
   assert.match(
     analyzePart,
-    /config-file:\s*\$\{\{\s*runner\.temp\s*\}\}\/codeql-config\.yml/,
-    "GitHub analysis must use the prepared trusted configuration outside PR source",
+    /name: Prepare trusted CodeQL configuration[\s\S]*?if \[\[ ! -f \.codeql-config\.yml \|\| -L \.codeql-config\.yml \]\]/,
+    "prepared configuration must be verified as a regular file",
+  );
+  assert.match(
+    analyzePart,
+    /config-file:\s*\.codeql-config\.yml/,
+    "GitHub analysis must use the prepared trusted configuration within the workspace",
   );
   assert.match(
     read(".github/codeql/codeql-config.yml"),

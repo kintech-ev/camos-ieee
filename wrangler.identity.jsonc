@@ -2,7 +2,7 @@
   "name": "camos-identity-sandbox",
   "main": "workers/identity/index.mjs",
   "compatibility_date": "2026-12-07",
-  "workers_dev": false,
+  "workers_dev": true,
   "observability": {
     "enabled": true,
     "traces": {
@@ -30,6 +30,7 @@
   ],
   "vars": {
     "EVENT_ID": "camos-2027",
+    "AUTH_ORIGIN": "https://camos-identity-sandbox.lpds-cb4.workers.dev",
     "AUTH_ENABLED": "false",
     "APPWRITE_ENV": "sandbox",
     "ENABLE_PAYMENT_JWT": "false",

@@ -432,6 +432,95 @@ test("registration required fields have accessible semantics and contact email i
   assert.doesNotMatch(html, /<label>Verified contact email<\/label>/);
 });
 
+test("provider sign-in buttons use brand labels and decorative logos", () => {
+  const providers = [
+    ...html.matchAll(
+      /<button[^>]*data-provider="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g,
+    ),
+  ];
+  assert.deepEqual(
+    providers.map((match) => match[1]),
+    ["orcid", "google", "microsoft"],
+  );
+  const labels = Object.fromEntries(
+    providers.map((match) => [
+      match[1],
+      match[2]
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    ]),
+  );
+  assert.deepEqual(labels, {
+    orcid: "Sign in with ORCID iD",
+    google: "Continue with Google",
+    microsoft: "Sign in with Microsoft",
+  });
+  for (const [, , body] of providers)
+    assert.match(body, /<svg[^>]*aria-hidden="true"[^>]*focusable="false"/);
+});
+
+test("provider sign-in buttons share typography and icon sizing", () => {
+  const providerStyles = css.slice(
+    css.indexOf(".provider-button"),
+    css.indexOf(".separator"),
+  );
+  assert.match(providerStyles, /font-family:\s*inherit;/);
+  assert.match(providerStyles, /font-size:\s*15px;/);
+  assert.match(providerStyles, /font-weight:\s*600;/);
+  assert.match(providerStyles, /width:\s*22px;/);
+  assert.match(providerStyles, /height:\s*22px;/);
+  assert.equal(
+    (providerStyles.match(/font-(?:family|size|weight):/g) || []).length,
+    3,
+  );
+});
+
+test("sign-in screen uses an accessible segmented control and form-first layout", () => {
+  const script = readFileSync(
+    new URL("../src/identity/auth.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(html, /role="tablist"[^>]*aria-label="Account access"/);
+  assert.match(
+    html,
+    /id="login-tab"[^>]*role="tab"[^>]*aria-selected="true"[^>]*aria-controls="access-panel"/,
+  );
+  assert.match(
+    html,
+    /id="register-tab"[^>]*role="tab"[^>]*aria-selected="false"[^>]*aria-controls="access-panel"/,
+  );
+  assert.match(
+    html,
+    /id="access-panel"[^>]*role="tabpanel"[^>]*aria-labelledby="login-tab"/,
+  );
+  assert.doesNotMatch(html, /id="access-switch"/);
+  assert.match(script, /\$\("access-panel"\)\.setAttribute\(/);
+  assert.match(script, /ArrowRight/);
+  assert.match(html, /id="email"[^>]*aria-describedby="email-help"/);
+  assert.match(
+    html,
+    /id="email-help"[^>]*>[\s\S]*?six-digit verification code[\s\S]*?No password/,
+  );
+  assert.match(
+    script,
+    /Creating an account is separate from conference registration/,
+  );
+  assert.match(
+    css,
+    /grid-template-columns:\s*minmax\(0,\s*45fr\)\s*minmax\(0,\s*55fr\);/,
+  );
+  assert.match(css, /\.workspace\s*\{[^}]*order:\s*-1;/);
+  assert.match(css, /\.environment\s*\{[^}]*border-top:/);
+  assert.match(css, /\.environment\s*\{[^}]*color:\s*var\(--muted\)/);
+  assert.doesNotMatch(css, /\.auth-switch/);
+  assert.match(
+    css,
+    /@font-face\s*\{[^}]*font-family:\s*"Inter"[^}]*src:\s*url\("\/inter-variable\.ttf"\)/,
+  );
+  assert.match(css, /font-family:\s*Inter,/);
+});
+
 test("registration focus indicator has at least 3:1 contrast on light surfaces", () => {
   const focusColor = css.match(/--focus:\s*(#[\da-f]{6})/i)?.[1];
   assert.ok(focusColor);

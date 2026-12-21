@@ -146,20 +146,46 @@ for (const button of document.querySelectorAll("[data-provider]"))
         throw new Error("Unsafe provider redirect");
       location.assign(u.href);
     });
-$("login-tab").onclick = () => {
-  $("access-title").textContent = "Sign in to CAMoS";
-  $("access-copy").textContent =
-    "Use your academic identity or a one-time email code.";
-  $("login-tab").setAttribute("aria-pressed", "true");
-  $("register-tab").setAttribute("aria-pressed", "false");
+const accessTabs = { login: $("login-tab"), register: $("register-tab") };
+const accessModes = {
+  login: {
+    title: "Sign in to your account",
+    copy: "Use your preferred identity provider or email address.",
+  },
+  register: {
+    title: "Create your account",
+    copy: "Verify your email address to create your CAMoS account. If the email is already registered, your existing account is used. Creating an account is separate from conference registration.",
+  },
 };
-$("register-tab").onclick = () => {
-  $("access-title").textContent = "Create your CAMoS account";
-  $("access-copy").textContent =
-    "Verify an email address to create an account. If this email is already registered, the same account is used.";
-  $("login-tab").setAttribute("aria-pressed", "false");
-  $("register-tab").setAttribute("aria-pressed", "true");
-};
+let accessMode = "login";
+function selectAccessMode(mode, moveFocus = false) {
+  accessMode = mode;
+  $("access-title").textContent = accessModes[mode].title;
+  $("access-copy").textContent = accessModes[mode].copy;
+  $("access-panel").setAttribute("aria-labelledby", accessTabs[mode].id);
+  for (const [name, tab] of Object.entries(accessTabs)) {
+    const selected = name === mode;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  if (moveFocus) accessTabs[mode].focus();
+}
+for (const [name, tab] of Object.entries(accessTabs)) {
+  tab.onclick = () => selectAccessMode(name);
+  tab.onkeydown = (event) => {
+    const names = Object.keys(accessTabs);
+    const current = names.indexOf(accessMode);
+    let next;
+    if (event.key === "ArrowRight") next = (current + 1) % names.length;
+    else if (event.key === "ArrowLeft")
+      next = (current - 1 + names.length) % names.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = names.length - 1;
+    else return;
+    event.preventDefault();
+    selectAccessMode(names[next], true);
+  };
+}
 $("email-form").onsubmit = (e) => {
   e.preventDefault();
   run(async () => {

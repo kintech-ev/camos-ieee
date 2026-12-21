@@ -2816,7 +2816,7 @@ p:last-child {
 }
 .p-admin-top b {
   margin: 0 7px;
-  color: #9caeba;
+  color: var(--p-muted);
 }
 .p-admin-user {
   display: flex;

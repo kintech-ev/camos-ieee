@@ -103,6 +103,44 @@ dependency-inversion campaign for the remaining Worker feature cycle.
 
 ---
 
+## 2026-12-19 - Appwrite schema provisioning boundary
+
+**Decision**: Keep `scripts/appwrite-schema.mjs` credential-free and place
+remote reconciliation in `scripts/appwrite-schema-plan.mjs` (pure planner) and
+`scripts/appwrite-apply.mjs` (REST executor and CLI), with dry-run as the
+default and explicit `--apply`/`--confirm-production` gates.
+
+**Context**: The manifest generator owns the desired schema but must not read
+API keys or connect to Appwrite. Provisioning needs drift detection, additive
+updates and fail-closed handling for incompatible changes.
+
+**Consequences**: Existing schema tests and output remain unchanged; operators
+can preview drift and apply only compatible changes. Extra remote resources and
+incompatible column type/array changes are never deleted automatically.
+
+---
+
+## 2026-12-19 - Appwrite native participant OAuth remains blocked
+
+**Decision**: Keep participant Google and Microsoft OAuth on the existing
+direct-provider flow and do not implement or enable Appwrite's native OAuth
+flow in the identity Worker.
+
+**Context**: Verification of the installed `appwrite@30.1.0` contract showed
+that `createOAuth2Session` matches existing users by provider email when there
+is no active Appwrite session, both native OAuth endpoints are browser redirect
+flows, token association occurs before Worker inspection, and the SDK exposes
+identity inspection or deletion only after a session exists. This conflicts
+with explicit consent, verified-contact ownership and existing private mapping
+continuity.
+
+**Consequences**: The `migrate-participant-oauth-to-appwrite` tasks 2.1–2.3 and
+qualification tasks stay blocked and production auth remains disabled. ORCID
+and portal behavior stay unchanged; revisit only after re-verifying a compatible
+server-mediated Appwrite contract.
+
+---
+
 ## Open questions
 
 - Should the `.agents/` and `openspec/` directories be included in a future

@@ -40,6 +40,18 @@ test("identity cron triggers match the registered tasks and declare the event id
   assert.equal(wrangler.vars.APPWRITE_ENV, "sandbox");
 });
 
+test("identity sandbox exposes its dedicated workers.dev origin without exposing production", () => {
+  const wrangler = read("wrangler.identity.jsonc");
+  assert.equal(wrangler.workers_dev, true);
+  assert.equal(
+    wrangler.vars.AUTH_ORIGIN,
+    "https://camos-identity-sandbox.lpds-cb4.workers.dev",
+  );
+  assert.equal(wrangler.vars.AUTH_ENABLED, "false");
+  assert.equal(wrangler.env.production.workers_dev, false);
+  assert.equal(wrangler.env.production.vars.AUTH_ENABLED, "false");
+});
+
 test("payment cron triggers match the registered tasks and declare the event id", () => {
   const wrangler = read("wrangler.payments.jsonc");
   assert.deepEqual(

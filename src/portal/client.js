@@ -231,6 +231,7 @@
     search: "",
     filter: "All statuses",
     detail: null,
+    detailTrigger: null,
     notice: "",
     provider: "",
     importPreview: false,
@@ -270,6 +271,7 @@
     state.activeAccount = key;
     state.staff = false;
     state.detail = null;
+    state.detailTrigger = null;
     state.profile = { ...account.profile };
     state.draft = { ...account.draft };
     state.step =
@@ -433,18 +435,22 @@
   const top = () =>
     '<header class="p-top"><a href="#welcome" aria-label="Preview home">' +
     logo() +
-    '</a><nav aria-label="Participant navigation">' +
+    '</a><button type="button" class="p-hamburger" id="portal-nav-toggle" data-act="toggle-menu" aria-controls="portal-nav" aria-expanded="' +
+    state.mobile +
+    '" aria-label="' +
+    (state.mobile ? "Close navigation" : "Open navigation") +
+    '">' +
+    ic(state.mobile ? "close" : "menu") +
+    '</button><nav id="portal-nav" aria-label="Participant navigation">' +
     (state.activeAccount
       ? '<a href="#participant">My registration</a>' +
         btn("Sign out", "logout", "secondary")
       : '<a href="#account-create">Register</a><a href="#login">Sign in</a>') +
-    '</nav><button class="p-hamburger" data-act="toggle-menu" aria-label="Open navigation">' +
-    ic("menu") +
-    "</button></header>";
+    "</nav></header>";
   function welcome() {
     return (
       top() +
-      '<main id="portal-main" class="p-public"><section class="p-hero" style="--hero:url(' +
+      '<main id="portal-main" tabindex="-1" class="p-public"><section class="p-hero" style="--hero:url(' +
       e(d.photo) +
       ')"><div class="p-hero-content">' +
       meta() +
@@ -508,7 +514,7 @@
   }
   function authLayout(body) {
     return (
-      '<main id="portal-main" class="p-login"><section class="p-login-visual" style="--hero:url(' +
+      '<main id="portal-main" tabindex="-1" class="p-login"><section class="p-login-visual" style="--hero:url(' +
       e(d.photo) +
       ')"><div>' +
       logo(true) +
@@ -832,7 +838,7 @@
         " required> I confirm this is fictitious information for the preview.</label>";
     return (
       top() +
-      '<main id="portal-main" class="p-workspace p-form-page">' +
+      '<main id="portal-main" tabindex="-1" class="p-workspace p-form-page">' +
       heading(
         "Conference registration",
         "Step " +
@@ -881,7 +887,7 @@
     const sub = state.participantTab;
     return (
       top() +
-      '<main id="portal-main" class="p-workspace">' +
+      '<main id="portal-main" tabindex="-1" class="p-workspace">' +
       heading(
         "My registration",
         state.profile.name + " · " + e(c.shortName),
@@ -1102,7 +1108,7 @@
       return participant();
     return (
       top() +
-      '<main id="portal-main" class="p-workspace">' +
+      '<main id="portal-main" tabindex="-1" class="p-workspace">' +
       heading(
         "Payment",
         "Review the amount and choose a payment provider. No funds are collected in this preview.",
@@ -1619,7 +1625,7 @@
               : "<p>No sample decisions recorded yet.</p>"),
         );
     return (
-      '<div class="p-admin"><aside class="p-sidebar ' +
+      '<div class="p-admin"><aside id="portal-admin-menu" class="p-sidebar ' +
       (state.mobile ? "open" : "") +
       '"><a href="#welcome" class="p-side-brand">' +
       logo(true) +
@@ -1645,11 +1651,15 @@
         .join("") +
       '</nav><div class="p-side-bottom"><button data-act="staff-exit">' +
       ic("back") +
-      ' Exit staff preview</button><span>Local design preview</span></div></aside><div class="p-admin-main"><header class="p-admin-top"><button class="p-hamburger" data-act="toggle-menu" aria-label="Open admin menu">' +
-      ic("menu") +
-      "</button><span>Administration <b>/</b> " +
+      ' Exit staff preview</button><span>Local design preview</span></div></aside><div class="p-admin-main"><header class="p-admin-top"><button type="button" class="p-hamburger" id="portal-admin-nav-toggle" data-act="toggle-menu" aria-controls="portal-admin-menu" aria-expanded="' +
+      state.mobile +
+      '" aria-label="' +
+      (state.mobile ? "Close admin menu" : "Open admin menu") +
+      '">' +
+      ic(state.mobile ? "close" : "menu") +
+      '</button><span>Administration <b aria-hidden="true">/</b> ' +
       e(label) +
-      '</span><div class="p-admin-user"><span class="p-avatar">AC</span><div><strong>CAMoS staff</strong><small>Demo access</small></div></div></header><main id="portal-main" class="p-admin-content">' +
+      '</span><div class="p-admin-user"><span class="p-avatar">AC</span><div><strong>CAMoS staff</strong><small>Demo access</small></div></div></header><main id="portal-main" tabindex="-1" class="p-admin-content">' +
       content +
       "</main></div></div>" +
       (state.detail ? detail() : "")
@@ -1792,6 +1802,52 @@
     if (state.mobile && v !== "admin") root.classList.add("p-mobile-open");
     else root.classList.remove("p-mobile-open");
   }
+  const drawerControls = () =>
+    [
+      ...root.querySelectorAll(
+        ".p-drawer a[href],.p-drawer button,.p-drawer textarea,.p-drawer input,.p-drawer select",
+      ),
+    ].filter((el) => !el.disabled);
+  const adminMenuControls = () =>
+    [
+      ...root.querySelectorAll(
+        "#portal-admin-menu a[href],#portal-admin-menu button,#portal-admin-menu input,#portal-admin-menu select,#portal-admin-menu textarea",
+      ),
+    ].filter((el) => !el.disabled);
+  function trapFocus(ev, controls) {
+    if (!controls.length) return;
+    let index = controls.indexOf(document.activeElement);
+    let target =
+      index === -1
+        ? ev.shiftKey
+          ? controls.at(-1)
+          : controls[0]
+        : ev.shiftKey && index === 0
+          ? controls.at(-1)
+          : !ev.shiftKey && index === controls.length - 1
+            ? controls[0]
+            : null;
+    if (!target) return;
+    ev.preventDefault();
+    target.focus();
+  }
+  function closeDetail() {
+    let trigger = state.detailTrigger;
+    state.detail = null;
+    state.detailTrigger = null;
+    render();
+    if (!trigger) return;
+    let matches = [...root.querySelectorAll('[data-act^="detail:"]')].filter(
+      (el) => el.dataset.act === trigger,
+    );
+    let target =
+      matches.find(
+        (el) =>
+          typeof el.getClientRects !== "function" ||
+          el.getClientRects().length > 0,
+      ) || matches[0];
+    target?.focus();
+  }
   function action(act) {
     let [a, ...rest] = act.split(":"),
       v = rest.join(":");
@@ -1856,6 +1912,7 @@
           state.search = "";
           state.filter = "All statuses";
           state.detail = null;
+          state.detailTrigger = null;
         }
         state.mobile = false;
         state.notice = "";
@@ -1887,6 +1944,7 @@
         state.history = [];
         state.staff = false;
         state.detail = null;
+        state.detailTrigger = null;
         state.selectedCategory = null;
         state.importPreview = false;
         state.checkoutProvider = "Stripe";
@@ -1912,6 +1970,7 @@
       case "staff-exit":
         state.staff = false;
         state.detail = null;
+        state.detailTrigger = null;
         route("welcome");
         break;
       case "resend":
@@ -2022,12 +2081,12 @@
         break;
       case "detail":
         state.detail = v;
+        state.detailTrigger = act;
         render();
         root.querySelector(".p-drawer")?.focus();
         break;
       case "close-detail":
-        state.detail = null;
-        render();
+        closeDetail();
         break;
       case "decision":
       case "match":
@@ -2105,9 +2164,12 @@
       case "toggle-menu":
         state.mobile = !state.mobile;
         render();
+        if (state.mobile && root.dataset.view === "admin")
+          adminMenuControls()[0]?.focus();
+        else root.querySelector(".p-hamburger")?.focus();
         break;
       case "skip":
-        root.querySelector("h1")?.focus();
+        root.querySelector("#portal-main")?.focus();
         break;
       case "dismiss":
         state.notice = "";
@@ -2255,27 +2317,22 @@
     window.scrollTo(0, 0);
   });
   document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && state.mobile) {
+      state.mobile = false;
+      render();
+      root.querySelector(".p-hamburger")?.focus();
+      return;
+    }
+    if (state.mobile && root.dataset.view === "admin" && ev.key === "Tab") {
+      trapFocus(ev, adminMenuControls());
+      return;
+    }
     if (!state.detail) return;
     if (ev.key === "Escape") {
-      state.detail = null;
-      render();
-      root.querySelector('[data-act^="detail:"]')?.focus();
+      closeDetail();
+      return;
     }
-    if (ev.key === "Tab") {
-      let a = [
-        ...root.querySelectorAll(
-          ".p-drawer button,.p-drawer textarea,.p-drawer input,.p-drawer select",
-        ),
-      ];
-      if (!a.length) return;
-      if (ev.shiftKey && document.activeElement === a[0]) {
-        ev.preventDefault();
-        a.at(-1).focus();
-      } else if (!ev.shiftKey && document.activeElement === a.at(-1)) {
-        ev.preventDefault();
-        a[0].focus();
-      }
-    }
+    if (ev.key === "Tab") trapFocus(ev, drawerControls());
   });
   render();
 })();

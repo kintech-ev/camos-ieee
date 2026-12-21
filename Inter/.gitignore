@@ -1,0 +1,6 @@
+# Track only the variable fonts and license used by the identity build.
+*
+!/.gitignore
+!/Inter-VariableFont_opsz,wght.ttf
+!/Inter-Italic-VariableFont_opsz,wght.ttf
+!/OFL.txt

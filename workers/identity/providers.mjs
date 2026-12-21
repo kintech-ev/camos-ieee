@@ -1,9 +1,5 @@
-import {
-  demand,
-  outbound,
-  assertUpstream,
-  fixedUrl,
-} from "../security/security.mjs";
+import { demand, outbound, assertUpstream } from "../security/security.mjs";
+import { authOrigin } from "./util.mjs";
 import { validOrcid } from "../registration-payment/orcid.mjs";
 import { digest, jwtParts, verifyRsa } from "../crypto/crypto.mjs";
 const tenantPattern =
@@ -25,21 +21,7 @@ export function providerConfig(provider, env) {
   const id = env[provider.toUpperCase() + "_CLIENT_ID"],
     secret = env[provider.toUpperCase() + "_CLIENT_SECRET"];
   demand(credential(id) && credential(secret), 503, "provider_unavailable");
-  demand(
-    env.APPWRITE_ENV !== "production" ||
-      (typeof env.AUTH_ORIGIN === "string" &&
-        env.AUTH_ORIGIN.startsWith("https://")),
-    503,
-    "invalid_auth_origin",
-  );
-  const origin = fixedUrl(env.AUTH_ORIGIN);
-  demand(
-    origin.origin === env.AUTH_ORIGIN &&
-      origin.pathname === "/" &&
-      (env.APPWRITE_ENV !== "production" || origin.protocol === "https:"),
-    503,
-    "invalid_auth_origin",
-  );
+  const origin = authOrigin(env);
   const redirect = origin.origin + "/api/auth/callback/" + provider;
   if (provider === "orcid") {
     demand(

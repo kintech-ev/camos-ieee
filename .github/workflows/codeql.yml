@@ -45,6 +45,10 @@ jobs:
             echo "CodeQL policy checkout path already exists in source." >&2
             exit 1
           fi
+          if [[ -e .codeql-config.yml || -L .codeql-config.yml ]]; then
+            echo "Trusted CodeQL configuration path already exists in source." >&2
+            exit 1
+          fi
 
       - name: Check out trusted CodeQL configuration
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -58,13 +62,17 @@ jobs:
       - name: Prepare trusted CodeQL configuration
         run: |
           if [[ -f codeql-policy/.github/codeql/codeql-config.yml ]]; then
-            cp codeql-policy/.github/codeql/codeql-config.yml "$RUNNER_TEMP/codeql-config.yml"
+            cp codeql-policy/.github/codeql/codeql-config.yml .codeql-config.yml
           else
-            cat > "$RUNNER_TEMP/codeql-config.yml" <<'YAML'
+            cat > .codeql-config.yml <<'YAML'
           name: CAMoS CodeQL configuration
           paths-ignore:
             - preview/index.html
           YAML
+          fi
+          if [[ ! -f .codeql-config.yml || -L .codeql-config.yml ]]; then
+            echo "Trusted CodeQL configuration was not created as a regular file." >&2
+            exit 1
           fi
 
       - name: Initialize CodeQL
@@ -72,7 +80,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
-          config-file: ${{ runner.temp }}/codeql-config.yml
+          config-file: .codeql-config.yml
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

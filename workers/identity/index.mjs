@@ -1,10 +1,5 @@
-import {
-  Fault,
-  demand,
-  jsonBody,
-  id,
-  fixedUrl,
-} from "../security/security.mjs";
+import { Fault, demand, jsonBody, id } from "../security/security.mjs";
+import { authOrigin } from "./util.mjs";
 import { getAffiliations, validOrcid } from "../registration-payment/orcid.mjs";
 import { identityStore } from "./appwrite.mjs";
 import { durableState, IdentityState } from "./state.mjs";
@@ -87,7 +82,7 @@ const headers = () =>
     "Strict-Transport-Security": "max-age=31536000",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy":
-      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "Permissions-Policy":
       "camera=(), microphone=(), geolocation=(), payment=()",
   });
@@ -134,14 +129,8 @@ export function createAuthHandler({
   return async (req, env) => {
     let callback = false;
     try {
-      const origin = fixedUrl(env.AUTH_ORIGIN);
-      demand(
-        origin.origin === env.AUTH_ORIGIN &&
-          origin.pathname === "/" &&
-          new URL(req.url).origin === origin.origin,
-        403,
-        "invalid_origin",
-      );
+      const origin = authOrigin(env);
+      demand(new URL(req.url).origin === origin.origin, 403, "invalid_origin");
       const url = new URL(req.url),
         path = url.pathname;
       if (!path.startsWith("/api/")) {
@@ -160,6 +149,8 @@ export function createAuthHandler({
               "/verify.js",
               "/logo.webp",
               "/photo.webp",
+              "/inter-variable.ttf",
+              "/inter-variable-italic.ttf",
             ].includes(path),
           404,
           "not_found",

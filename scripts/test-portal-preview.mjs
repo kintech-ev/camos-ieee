@@ -7,6 +7,10 @@ const source = readFileSync(
   new URL("../src/portal/client.js", import.meta.url),
   "utf8",
 );
+const styles = readFileSync(
+  new URL("../src/styles.css", import.meta.url),
+  "utf8",
+);
 const storage = new Map();
 function launch(
   initial = "welcome",
@@ -14,29 +18,143 @@ function launch(
   data = model((n) => "asset/" + n),
 ) {
   const handlers = {},
-    tables = [],
-    root = {
-      dataset: { initial },
-      classList: { add() {}, remove() {} },
-      innerHTML: "",
-      addEventListener: (name, cb) => (handlers[name] = cb),
-      querySelector: (q) => {
-        assert.ok(!q.includes("+n+"));
-        if (q === "#p-table") {
-          const el = { innerHTML: "" };
-          tables.push(el);
-          return el;
-        }
-        return q === "#p-reason"
-          ? {
-              value: "Synthetic review",
-              focus() {},
-              setCustomValidity() {},
-              reportValidity() {},
-            }
-          : null;
+    docHandlers = {},
+    focused = [],
+    classes = new Set(),
+    tables = [];
+  let root;
+  const attributes = (text) =>
+    Object.fromEntries(
+      [...text.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]),
+    );
+  const region = (html, open, close) => {
+    const start = html.indexOf(open);
+    if (start === -1) return "";
+    const end = html.indexOf(close, start + open.length);
+    return html.slice(start, end === -1 ? html.length : end);
+  };
+  const tags = (html, names) =>
+    [...html.matchAll(/<(a|button|textarea|input|select)\b([^>]*)>/gi)]
+      .filter((m) => names.includes(m[1].toLowerCase()))
+      .map((m) => ({ tag: m[1].toLowerCase(), attrs: attributes(m[2]) }));
+  const element = (label, dataset = {}) => {
+    const el = {
+      label,
+      dataset,
+      getClientRects: () => [{}],
+      focus() {
+        focused.push(label);
+        document.activeElement = el;
       },
     };
+    return el;
+  };
+  let cachedHtml = null;
+  const cache = new Map();
+  const queryAll = (q) => {
+    if (root.innerHTML !== cachedHtml) {
+      cachedHtml = root.innerHTML;
+      cache.clear();
+    }
+    const key = q.includes(".p-drawer")
+      ? "drawer"
+      : q.includes("#portal-admin-menu")
+        ? "admin"
+        : q.includes('[data-act^="detail:"]')
+          ? "detail"
+          : "other:" + q;
+    if (cache.has(key)) return cache.get(key);
+    let result = [];
+    if (key === "drawer") {
+      const html = region(
+        root.innerHTML,
+        '<section class="p-drawer"',
+        "</section>",
+      );
+      if (html)
+        result = tags(html, ["a", "button", "textarea", "input", "select"]).map(
+          ({ tag, attrs }) => {
+            const act = attrs["data-act"];
+            return element(
+              act
+                ? "drawer:" + act
+                : "drawer:" + (attrs.id || attrs.name || tag),
+              act ? { act } : {},
+            );
+          },
+        );
+    } else if (key === "admin") {
+      const html = region(
+        root.innerHTML,
+        '<aside id="portal-admin-menu"',
+        "</aside>",
+      );
+      if (html)
+        result = tags(html, ["a", "button", "textarea", "input", "select"])
+          .filter(({ tag, attrs }) => tag !== "a" || attrs.href)
+          .map(({ tag, attrs }) => {
+            const act = attrs["data-act"];
+            const label = (attrs.class || "").includes("p-side-brand")
+              ? "sidebar:brand"
+              : act
+                ? "sidebar:" + act
+                : "sidebar:" + tag;
+            return element(label, act ? { act } : {});
+          });
+    } else if (key === "detail") {
+      result = tags(root.innerHTML, ["button", "a"])
+        .filter(({ attrs }) => (attrs["data-act"] || "").startsWith("detail:"))
+        .map(({ attrs }) => {
+          const act = attrs["data-act"];
+          return element(act, { act });
+        });
+    }
+    cache.set(key, result);
+    return result;
+  };
+  const document = {
+    activeElement: null,
+    querySelector: (s) =>
+      s === "#portal" ? root : { textContent: JSON.stringify(data) },
+    addEventListener: (name, cb) => (docHandlers[name] = cb),
+  };
+  root = {
+    dataset: { initial },
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (c) => classes.delete(c),
+    },
+    innerHTML: "",
+    addEventListener: (name, cb) => (handlers[name] = cb),
+    querySelector: (q) => {
+      assert.ok(!q.includes("+n+"));
+      if (q === "#p-table") {
+        const el = { innerHTML: "" };
+        tables.push(el);
+        return el;
+      }
+      if (q === "#portal-main")
+        return root.innerHTML.includes('id="portal-main"') ? element(q) : null;
+      if (q === ".p-hamburger")
+        return root.innerHTML.includes('class="p-hamburger"')
+          ? element(q)
+          : null;
+      if (q === ".p-drawer")
+        return root.innerHTML.includes('class="p-drawer"') ? element(q) : null;
+      return q === "#p-reason"
+        ? {
+            value: "Synthetic review",
+            focus() {},
+            setCustomValidity() {},
+            reportValidity() {},
+          }
+        : null;
+    },
+    querySelectorAll: (q) => {
+      assert.ok(!q.includes("+n+"));
+      return queryAll(q);
+    },
+  };
   const location = {
     get hash() {
       return hash;
@@ -44,11 +162,6 @@ function launch(
     set hash(v) {
       hash = v.startsWith("#") ? v : "#" + v;
     },
-  };
-  const document = {
-    querySelector: (s) =>
-      s === "#portal" ? root : { textContent: JSON.stringify(data) },
-    addEventListener() {},
   };
   vm.runInNewContext(source, {
     document,
@@ -98,6 +211,21 @@ function launch(
     search: (value) =>
       handlers.input({ target: { id: "p-search", dataset: {}, value } }),
     change: (name, value) => handlers.change({ target: { name, value } }),
+    focused,
+    classes,
+    activeLabel: () => document.activeElement?.label || null,
+    find: (selector, index = 0) => queryAll(selector)[index] || null,
+    keydown: (key, options = {}) => {
+      let prevented = false;
+      docHandlers.keydown({
+        key,
+        shiftKey: !!options.shiftKey,
+        preventDefault() {
+          prevented = true;
+        },
+      });
+      return prevented;
+    },
   };
 }
 let t = launch();
@@ -305,3 +433,98 @@ t.submit();
 assert.equal(t.root.innerHTML.split(escaped).length - 1, 2);
 t.lacks("<img src=x");
 console.log("PASS: direct admin route and hostile embedded catalog text.");
+
+storage.clear();
+t = launch("welcome");
+t.has('<main id="portal-main" tabindex="-1"');
+t.has('class="skip-link" href="#portal-main" data-act="skip"');
+t.click("skip");
+assert.equal(t.focused.at(-1), "#portal-main");
+t.has('id="portal-nav-toggle"');
+t.has('aria-controls="portal-nav"');
+t.has('aria-expanded="false"');
+t.has('aria-label="Open navigation"');
+t.lacks('aria-expanded="true"');
+t.click("toggle-menu");
+t.has('aria-expanded="true"');
+t.has('aria-label="Close navigation"');
+assert.ok(t.classes.has("p-mobile-open"));
+assert.equal(t.focused.at(-1), ".p-hamburger");
+t.keydown("Escape");
+t.has('aria-expanded="false"');
+t.has('aria-label="Open navigation"');
+assert.ok(!t.classes.has("p-mobile-open"));
+assert.equal(t.focused.at(-1), ".p-hamburger");
+t.click("participant");
+t.has('<main id="portal-main" tabindex="-1" class="p-login"');
+t.click("skip");
+assert.equal(t.focused.at(-1), "#portal-main");
+t.click("account-create");
+t.click("signin:ORCID");
+t.has('<main id="portal-main" tabindex="-1" class="p-workspace p-form-page"');
+t.click("skip");
+assert.equal(t.focused.at(-1), "#portal-main");
+t.click("admin");
+t.has('<main id="portal-main" tabindex="-1" class="p-login"');
+t.click("staff-enter");
+t.has('<main id="portal-main" tabindex="-1" class="p-admin-content"');
+t.click("skip");
+assert.equal(t.focused.at(-1), "#portal-main");
+t.has('aria-controls="portal-admin-menu"');
+t.has('aria-expanded="false"');
+t.click("toggle-menu");
+t.has('aria-expanded="true"');
+t.has('aria-label="Close admin menu"');
+t.has('class="p-sidebar open"');
+assert.equal(t.activeLabel(), "sidebar:brand");
+assert.equal(t.keydown("Tab", { shiftKey: true }), true);
+assert.equal(t.activeLabel(), "sidebar:staff-exit");
+assert.equal(t.keydown("Tab"), true);
+assert.equal(t.activeLabel(), "sidebar:brand");
+assert.equal(t.keydown("Tab"), false);
+t.keydown("Escape");
+t.has('aria-expanded="false"');
+t.has('aria-label="Open admin menu"');
+t.lacks('class="p-sidebar open"');
+assert.equal(t.focused.at(-1), ".p-hamburger");
+assert.equal(t.activeLabel(), ".p-hamburger");
+console.log(
+  "PASS: skip link focuses the main landmark on every view; mobile navigation exposes disclosure state, moves focus into the admin menu, traps Tab within it, restores focus after toggling and closes on Escape.",
+);
+
+storage.clear();
+t = launch("welcome");
+t.click("admin");
+t.click("staff-enter");
+t.has('<b aria-hidden="true">/</b>');
+const separatorRule = styles.match(/\.p-admin-top b\s*\{([^}]*)\}/)?.[1] || "";
+assert.ok(
+  separatorRule.includes("var(--p-muted)"),
+  "admin header separator uses the accessible muted token",
+);
+assert.ok(
+  !separatorRule.includes("#9caeba"),
+  "admin header separator no longer uses the low-contrast gray",
+);
+t.click("admin:verification");
+t.click("detail:REG-2051");
+assert.equal(t.activeLabel(), ".p-drawer");
+assert.equal(t.keydown("Tab", { shiftKey: true }), true);
+assert.equal(t.activeLabel(), "drawer:decision:Rejected");
+assert.equal(t.keydown("Tab"), true);
+assert.equal(t.activeLabel(), "drawer:close-detail");
+assert.equal(t.keydown("Tab", { shiftKey: true }), true);
+assert.equal(t.activeLabel(), "drawer:decision:Rejected");
+t.keydown("Escape");
+t.lacks('class="p-drawer"');
+assert.equal(t.activeLabel(), "detail:REG-2051");
+t.click("detail:REG-2051");
+assert.equal(t.activeLabel(), ".p-drawer");
+assert.equal(t.keydown("Tab"), true);
+assert.equal(t.activeLabel(), "drawer:close-detail");
+t.click("close-detail");
+t.lacks('class="p-drawer"');
+assert.equal(t.activeLabel(), "detail:REG-2051");
+console.log(
+  "PASS: drawer traps immediate and boundary Tab/Shift+Tab, and Escape and close restore focus to the originating trigger; admin separator is decorative and AA contrast.",
+);

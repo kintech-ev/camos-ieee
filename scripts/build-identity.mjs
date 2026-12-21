@@ -12,10 +12,16 @@ for (const name of [
 ])
   copyFileSync(new URL("src/identity/" + name, root), new URL(name, out));
 for (const [src, dest] of [
-  ["camos-footer.webp", "logo.webp"],
-  ["split-hero.webp", "photo.webp"],
+  ["public/assets/camos-footer.webp", "logo.webp"],
+  ["public/assets/split-hero.webp", "photo.webp"],
+  ["Inter/Inter-VariableFont_opsz,wght.ttf", "inter-variable.ttf"],
+  [
+    "Inter/Inter-Italic-VariableFont_opsz,wght.ttf",
+    "inter-variable-italic.ttf",
+  ],
+  ["Inter/OFL.txt", "OFL.txt"],
 ])
-  copyFileSync(new URL("public/assets/" + src, root), new URL(dest, out));
+  copyFileSync(new URL(src, root), new URL(dest, out));
 console.log(
   "Built staging identity assets in auth-dist (not part of the institutional build).",
 );
