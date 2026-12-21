@@ -1,12 +1,13 @@
 ## Why
 
-Organization currently separates scientific and operational leadership, making the complete hierarchy harder to scan. The approved appointments require a cross-area chair and a regional publicity chair and TPC member.
+Organization currently separates scientific and operational leadership, making the complete hierarchy harder to scan. The approved appointments require a cross-area chair, regional publicity and South Asia liaison roles, and TPC membership.
 
 ## What Changes
 
 - Combine the leadership and operational tables under `Scientific, Administrative and Operational Roles`, with Role and Person columns.
 - Include each scientific area in its leadership role label, retaining the approved shared area data for other consumers.
 - Present General Chairs, General Co-Chairs, the Cross-Chair and then operational roles, using the approved roster in `src/content.ts`.
+- Retain Dr. Alfin Hikmaturokhman as Liaison Chair for South Asia and add Dr. Sane Yu as Co-Liaison Chair for South Asia immediately after him, without adding Sane to the TPC.
 - Remove Olga's Lecturer title, add the Women in Engineering Chair and Honorary Chairs, remove the vacant general Publicity Chair and the superseded TPC notice.
 - Publish the confirmed Radisson Blu Resort & Spa, Split venue and address on Venue & Registration.
 - Keep the TPC in its independent, unnumbered Name table and add the approved member once.

@@ -120,6 +120,10 @@ export const operationalRoles = [
     role: 'Liaison Chair for South Asia',
     name: alfinHikmaturokhman,
   },
+  {
+    role: 'Co-Liaison Chair for South Asia',
+    name: 'Dr. Sane Yu',
+  },
 ];
 
 export const technicalProgramCommittee = [

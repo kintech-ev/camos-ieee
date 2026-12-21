@@ -9,6 +9,7 @@
 - [ ] 1.5 Move scientific areas into Organization role labels, remove the Area column and hint, and verify Olga and Elena's approved roster entries.
 - [x] 1.6 Add Dr. Géza Várady as the thirteenth TPC member only, preserving the existing roster.
 - [x] 1.7 Display the approved hotel name and full address in the Home hero from shared venue content, preserving city and country references elsewhere.
+- [x] 1.9 Add Dr. Sane Yu as Co-Liaison Chair for South Asia immediately after Dr. Alfin Hikmaturokhman, without adding Sane to the TPC.
 
 ## 2. Validation
 
@@ -20,3 +21,4 @@
 - [x] 2.6 Add Dr. Charles Steinmetz to the TPC without displaying his reference email; verify the roster and run the project checks.
 - [x] 2.7 Validate the strict OpenSpec delta and run `npm run check` after the TPC and Home venue changes.
 - [x] 2.8 Verify Home, Organization and Venue & Registration at 320, 375, 390, 768, 1024 and 1440 pixels. The user manually reviewed the pages in Brave (not the Codex browser) and confirmed readable hotel details, contrast, working buttons and no cuts, overlaps or horizontal overflow; run `npm run check`.
+- [x] 2.9 Verify the South Asia liaison order, preserve the 13-member TPC, and run all required content, build, secret, OpenSpec and whitespace checks.
