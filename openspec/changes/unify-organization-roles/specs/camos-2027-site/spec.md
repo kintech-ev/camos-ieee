@@ -17,11 +17,13 @@ Organization SHALL display Olga Torstensson without the Lecturer title, include 
 - **AND** the Women in Engineering Chair follows Registration and Special Session Chair
 
 ### Requirement: Regional appointments and vacant role removal
-Organization SHALL display Prof. Priscila de Paula Silva as Publicity Chair for North America and TPC member, add Dr. Alfin Hikmaturokhman as Liaison Chair for South Asia and TPC member, and omit the vacant general Publicity Chair and appointment notice.
+Organization SHALL display Prof. Priscila de Paula Silva as Publicity Chair for North America and TPC member, retain Dr. Alfin Hikmaturokhman as Liaison Chair for South Asia and TPC member, add Dr. Sane Yu as Co-Liaison Chair for South Asia immediately after Alfin, and omit the vacant general Publicity Chair and appointment notice. Dr. Sane Yu SHALL NOT be added to the TPC.
 
 #### Scenario: Visitor reviews regional appointments
 - **WHEN** the unified table is displayed
-- **THEN** the North America and South Asia appointments appear with their approved names and titles
+- **THEN** the North America appointment appears with its approved name and title
+- **AND** Dr. Alfin Hikmaturokhman remains Liaison Chair for South Asia and Dr. Sane Yu appears immediately after him as Co-Liaison Chair for South Asia
+- **AND** Dr. Sane Yu does not appear in the TPC
 
 ### Requirement: Honorary chairs position
 Organization SHALL place Honorary Chairs as the final row of the unified roles table, immediately before the independent TPC section, with Prof. Dr. Ricardo Zelenovsky and Prof. Dr. Rafael Timóteo de Sousa Jr. in separate lines of the same Person cell.
