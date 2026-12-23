@@ -20,11 +20,11 @@ The site SHALL NOT reuse superseded conference dates, SHALL NOT claim confirmed 
 ## ADDED Requirements
 
 ### Requirement: Supporting Institution Logos
-Home SHALL display the authorized original logos listed in the conference content source, and the production artifact SHALL include their unmodified image files.
+Home SHALL display all seven authorized institutional logos listed in the conference content source, including FERIT, with text alternatives and preserved institutional colors and proportions. The FERIT logo SHALL link to the institution's official website, and the production artifact SHALL include its approved web image.
 
 #### Scenario: Responsive logo section
 - **WHEN** a visitor opens Home in development or in the production build
-- **THEN** each authorized logo is shown with a text alternative and its original colors and proportions in a responsive grid
+- **THEN** all seven logos appear in a responsive grid with text alternatives and their original colors and proportions, and the FERIT logo links to `https://www.ferit.unios.hr/`
 
 ### Requirement: Important Updates
 Home SHALL display the approved publication update first, followed by the template announcement only when the ZIP can be downloaded, followed by the existing rolling review and paper submission updates.

@@ -8,13 +8,29 @@ Organization SHALL present scientific, administrative and operational roles in o
 - **THEN** General Chairs appear before General Co-Chairs, followed by the Cross-Chair and operational roles, with names and areas from the approved roster
 - **AND** operational role labels do not gain an unassigned scientific area
 
-### Requirement: Scientific and cross-area appointments
-Organization SHALL display Olga Torstensson without the Lecturer title, include the Women in Engineering Chair, group Dr. Alexandre dos Santos Roque with Dr. Rui Fan as General Co-Chairs of Automation, and add Olaf Krause as Industry Chair of Connectivity between General Co-Chairs of Mobile Systems and Cross-Chair in Cybersecurity. Olaf SHALL NOT be added to the TPC.
+### Requirement: Scientific appointments
+Organization SHALL display Olga Torstensson without the Lecturer title, include the Women in Engineering Chair, group Dr. Alexandre dos Santos Roque with Dr. Rui Fan as General Co-Chairs of Automation, and add Olaf Krause as Industry Chair of Connectivity between General Co-Chairs of Mobile Systems and Cross-Chair in Cybersecurity. Olaf Krause SHALL NOT be added to the TPC.
 
 #### Scenario: Visitor reviews scientific appointments
 - **WHEN** the unified table is displayed
 - **THEN** Industry Chair of Connectivity appears after General Co-Chairs of Mobile Systems and before Cross-Chair in Cybersecurity
 - **AND** the Women in Engineering Chair follows Registration and Special Session Chair
+
+### Requirement: Cybersecurity cross-chair appointments
+Organization SHALL display Olga Torstensson as Cross-Chair in Cybersecurity and Jaqueline Damacena Duarte as Cross-Co-Chair in Cybersecurity immediately after Olga. Jaqueline Damacena Duarte SHALL NOT be added to the TPC.
+
+#### Scenario: Visitor reviews cybersecurity cross-chair appointments
+- **WHEN** the unified table is displayed
+- **THEN** Cross-Chair in Cybersecurity appears immediately before Cross-Co-Chair in Cybersecurity, with Olga Torstensson and Jaqueline Damacena Duarte respectively
+- **AND** Jaqueline Damacena Duarte does not appear in the TPC
+
+### Requirement: Local organizer name spelling
+Organization and Venue & Registration SHALL spell the Local Organizing Chair's name as Tomislav Matić while preserving the existing title, role, and surrounding content.
+
+#### Scenario: Visitor reads local organizer information
+- **WHEN** a visitor views the Organization roster or Venue & Registration local organizer description
+- **THEN** the name is written as Tomislav Matić
+- **AND** the existing Local Organizing Chairs role and other listed names remain unchanged
 
 ### Requirement: Regional appointments and vacant role removal
 Organization SHALL display Prof. Priscila de Paula Silva as Publicity Chair for North America and TPC member, retain Dr. Alfin Hikmaturokhman as Liaison Chair for South Asia and TPC member, add Dr. Sane Yu as Co-Liaison Chair for South Asia immediately after Alfin, and omit the vacant general Publicity Chair and appointment notice. Dr. Sane Yu SHALL NOT be added to the TPC.

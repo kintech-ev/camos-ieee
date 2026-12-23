@@ -77,6 +77,11 @@ export const scientificLeadership = [
     role: 'Cross-Chair in Cybersecurity',
     name: 'Olga Torstensson',
   },
+  {
+    area: 'All Areas',
+    role: 'Cross-Co-Chair in Cybersecurity',
+    name: 'Jaqueline Damacena Duarte',
+  },
 ];
 
 export const operationalRoles = [
@@ -86,7 +91,7 @@ export const operationalRoles = [
   },
   {
     role: 'Local Organizing Chairs',
-    name: 'Prof. Dr. Ivan Aleksi; Prof. Dr. Tomislav Matic; Prof. Dr. Vinko Lešić',
+    name: 'Prof. Dr. Ivan Aleksi; Prof. Dr. Tomislav Matić; Prof. Dr. Vinko Lešić',
   },
   {
     role: 'Web Chairs',

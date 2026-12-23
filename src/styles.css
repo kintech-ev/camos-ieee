@@ -336,6 +336,15 @@ p:last-child { margin-bottom: 0; }
   max-block-size: 6rem;
   object-fit: contain;
 }
+.supporting-institutions a {
+  display: grid;
+  place-items: center;
+}
+.supporting-institutions a:focus-visible {
+  outline: 3px solid var(--blue-600);
+  outline-offset: .25rem;
+  border-radius: var(--radius-sm);
+}
 /* The original IEEE artwork has white lettering and a transparent background. */
 .supporting-institutions img[src$="/ieee_logo.svg"] {
   inline-size: 100%;

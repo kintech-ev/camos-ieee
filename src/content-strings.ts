@@ -66,6 +66,11 @@ export const supportingInstitutions = [
   { name: 'Halmstad University', file: 'halmstad-university.svg' },
   { name: 'Future Industry Research Programme (FIRP)', file: 'future-industry-research-programme.jpeg' },
   { name: 'Politecnico di Milano', file: 'politecnico-di-milano.png' },
+  {
+    name: 'Faculty of Electrical Engineering, Computer Science and Information Technology Osijek (FERIT)',
+    file: 'ferit-logo.png',
+    href: 'https://www.ferit.unios.hr/',
+  },
 ];
 
 export const authorResources = {
