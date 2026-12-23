@@ -9,7 +9,7 @@ Authors need direct access to the conference template and a clear publication st
 - Update Home, Organization, Call for Papers, Venue & Registration, and the shared header and footer with the approved editorial changes.
 - Offer the IEEE LaTeX ZIP with its SyncTeX auxiliary file removed and the official IEEE templates page under Author Links. Add sections for pending author and special session details.
 - Update Important Updates with the approved IEEE publication wording and announce the conference template when its download is available.
-- Display all six authorized original logos on Home in both development and production.
+- Display the six existing authorized logos and the newly approved FERIT logo on Home in development and production. Link FERIT to its official website.
 - Use a platform-native path in the content guard.
 
 ## Capabilities

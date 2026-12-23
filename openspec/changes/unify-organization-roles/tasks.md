@@ -10,6 +10,8 @@
 - [x] 1.6 Add Dr. Géza Várady as the thirteenth TPC member only, preserving the existing roster.
 - [x] 1.7 Display the approved hotel name and full address in the Home hero from shared venue content, preserving city and country references elsewhere.
 - [x] 1.9 Add Dr. Sane Yu as Co-Liaison Chair for South Asia immediately after Dr. Alfin Hikmaturokhman, without adding Sane to the TPC.
+- [x] 1.10 Correct Tomislav Matic to Tomislav Matić in both existing site occurrences without changing his title or role.
+- [x] 1.11 Add Jaqueline Damacena Duarte as Cross-Co-Chair in Cybersecurity immediately after Olga Torstensson and update the Organization role filter; do not add her to the TPC.
 
 ## 2. Validation
 
@@ -22,3 +24,4 @@
 - [x] 2.7 Validate the strict OpenSpec delta and run `npm run check` after the TPC and Home venue changes.
 - [x] 2.8 Verify Home, Organization and Venue & Registration at 320, 375, 390, 768, 1024 and 1440 pixels. The user manually reviewed the pages in Brave (not the Codex browser) and confirmed readable hotel details, contrast, working buttons and no cuts, overlaps or horizontal overflow; run `npm run check`.
 - [x] 2.9 Verify the South Asia liaison order, preserve the 13-member TPC, and run all required content, build, secret, OpenSpec and whitespace checks.
+- [x] 2.10 Verify both cross-chair rows render in order, Tomislav's corrected spelling appears in both pages, and the 13-member TPC is unchanged; run all required checks.

@@ -172,8 +172,16 @@ const updates = importantUpdates.filter((item) => !item.requiresTemplate || temp
         <h2 id="supporting-institutions">Supporting institutions</h2>
       </div>
       <ul class="supporting-institutions" role="list">
-        {supportingInstitutions.map(({ name, file }) => (
-          <li><img src={withBase(`/assets/${file}`)} alt={name} loading="lazy" decoding="async" /></li>
+        {supportingInstitutions.map(({ name, file, href }) => (
+          <li>
+            {href ? (
+              <a href={href}>
+                <img src={withBase(`/assets/${file}`)} alt={name} loading="lazy" decoding="async" />
+              </a>
+            ) : (
+              <img src={withBase(`/assets/${file}`)} alt={name} loading="lazy" decoding="async" />
+            )}
+          </li>
         ))}
       </ul>
     </div>

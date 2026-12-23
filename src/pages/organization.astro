@@ -9,7 +9,7 @@ const orderedLeadership = [
   ...scientificLeadership.filter(({ role }) => role === 'General Chair'),
   ...scientificLeadership.filter(({ role }) => role.startsWith('General Co-Chair')),
   ...scientificLeadership.filter(({ role }) => role === 'Industry Chair of Connectivity'),
-  ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair')),
+  ...scientificLeadership.filter(({ role }) => role.startsWith('Cross-Chair') || role.startsWith('Cross-Co-Chair')),
 ];
 const organizationRoles = [
   ...orderedLeadership.map((item) => ({
