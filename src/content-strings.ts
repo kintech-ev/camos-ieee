@@ -66,6 +66,7 @@ export const supportingInstitutions = [
   { name: 'Halmstad University', file: 'halmstad-university.svg' },
   { name: 'Future Industry Research Programme (FIRP)', file: 'future-industry-research-programme.jpeg' },
   { name: 'Politecnico di Milano', file: 'politecnico-di-milano.png' },
+  { name: 'Lippe Innovations', file: 'lippe-innovations-logo.png' },
 ];
 
 export const authorResources = {
