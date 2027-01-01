@@ -343,6 +343,10 @@ p:last-child { margin-bottom: 0; }
   background: var(--navy-950);
   border-radius: var(--radius-sm);
 }
+.supporting-institutions img[src$="/lippe-innovations-logo.png"] {
+  background: #000;
+  border-radius: var(--radius-sm);
+}
 .supporting-institutions img[src$="/future-industry-research-programme.jpeg"] {
   max-block-size: 8.5rem;
 }
